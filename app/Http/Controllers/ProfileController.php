@@ -94,7 +94,7 @@ class ProfileController extends Controller
             ->route('pelamar.dashboard', ['tab' => 'profil'])
             ->with('success', 'Password berhasil diperbarui.');
     }
- 
+
     // MENAMPILKAN INFORMASI AKUN ADMIN
     public function adminProfile()
     {

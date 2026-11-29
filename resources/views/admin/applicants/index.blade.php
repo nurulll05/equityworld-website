@@ -248,7 +248,7 @@
     style="background-color: rgba(16, 29, 53, 0.55);"
     onclick="if(event.target === this) closeApplicantModal()"
 >
-    
+
     <div
         class="w-full max-w-3xl overflow-hidden rounded-2xl border border-slate-200 shadow-2xl"
         style="background-color: #F8FAFC; max-height: 90vh; opacity: 1;"
@@ -527,7 +527,7 @@ function showApplicant(id) {
 
 function closeApplicantModal() {
     const modal = document.getElementById('applicantModal');
-    
+
     modal.classList.add('hidden');
     modal.classList.remove('flex');
 

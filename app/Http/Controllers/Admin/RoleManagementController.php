@@ -89,5 +89,5 @@ class RoleManagementController extends Controller
         return redirect()
             ->route('admin.roles.index')
             ->with('success', 'Role berhasil diperbarui.');
-    } 
+    }
 }

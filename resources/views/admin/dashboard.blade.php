@@ -258,7 +258,7 @@
 
     <!-- GRAFIK DAN RINGKASAN -->
     <section class="mb-6 grid grid-cols-1 gap-5 xl:grid-cols-2">
-    
+
         <!-- Grafik Pertumbuhan Pengguna -->
         <div class="rounded-xl bg-white p-5 shadow-sm">
 
@@ -274,8 +274,8 @@
                         Jumlah akun berdasarkan periode registrasi
                     </p>
                 </div>
-              
-                
+
+
 <form method="GET" action="{{ url()->current() }}">
     <div class="relative">
 
