@@ -76,20 +76,44 @@
                 </svg>
                 User Management
             </a>
+         
+            @if(auth()->user()->is_super_admin)
+                {{-- Role Management untuk Super Admin --}}
+                <a href="{{ route('admin.roles.index') }}"
+                    class="sidebar-link {{ request()->routeIs('admin.roles.*') ? 'active' : '' }}">
 
-            <a href="{{ route('admin.roles.index') }}"
-                class="sidebar-link {{ request()->routeIs('admin.roles.*') ? 'active' : '' }}">
+                    <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="1.7"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="m12 3 9 5-9 5-9-5 9-5Z"/>
+                        <path d="m3 12 9 5 9-5"/>
+                        <path d="m3 16 9 5 9-5"/>
+                    </svg>
 
-                <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none"
-                    stroke="currentColor" stroke-width="1.7"
-                    stroke-linecap="round" stroke-linejoin="round">
-                    <path d="m12 3 9 5-9 5-9-5 9-5Z"/>
-                    <path d="m3 12 9 5 9-5"/>
-                    <path d="m3 16 9 5 9-5"/>
-                </svg>
+                    Role Management (RBAC)
+                </a>
+            @else
+                {{-- Role Management untuk Admin biasa: hanya ditampilkan --}}
+                <div
+                    class="sidebar-link cursor-not-allowed opacity-50"
+                    aria-disabled="true"
+                    title="Anda tidak memiliki hak akses untuk fitur ini">
 
-                Role Management (RBAC)
-            </a>
+                    <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="1.7"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="m12 3 9 5-9 5-9-5 9-5Z"/>
+                        <path d="m3 12 9 5 9-5"/>
+                        <path d="m3 16 9 5 9-5"/>
+                    </svg>
+
+                    <span class="flex-1">Role Management (RBAC)</span>
+
+                    <span class="text-[9px] font-medium text-orange-300">
+                        Tidak memiliki akses
+                    </span>
+                </div>
+            @endif
 
             @if(auth()->user()->hasPermission('applications.view'))
                 <a href="{{ route('admin.applicants.index') }}"
@@ -113,7 +137,8 @@
                 Audit & Keamanan
             </p>
 
-            <a href="#" class="sidebar-link">
+            <a href="{{ route('admin.audit-logs.index') }}"
+                class="sidebar-link {{ request()->routeIs('admin.audit-logs.*') ? 'active' : '' }}">
                 <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none"
                     stroke="currentColor" stroke-width="1.7"
                     stroke-linecap="round" stroke-linejoin="round">
@@ -124,27 +149,17 @@
                 </svg>
                 Audit Log Sistem
             </a>
+  
+            <a href="{{ route('admin.security.index') }}"
+                class="sidebar-link {{ request()->routeIs('admin.security.*') ? 'active' : '' }}">
 
-            <a href="#" class="sidebar-link">
                 <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none"
                     stroke="currentColor" stroke-width="1.7"
                     stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="9"/>
-                    <path d="M12 7v5l3 2"/>
+                    <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/>
+                    <path d="m9 12 2 2 4-4"/>
                 </svg>
-                Login Activity Monitor
-            </a>
 
-            <a href="#" class="sidebar-link">
-                <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none"
-                    stroke="currentColor" stroke-width="1.7"
-                    stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M12 22v-5"/>
-                    <path d="M9 8a3 3 0 1 1 6 0c0 2-3 3-3 5"/>
-                    <path d="M5 13a3 3 0 1 1 3 4"/>
-                    <path d="M19 13a3 3 0 1 0-3 4"/>
-                    <path d="M12 3v1"/>
-                </svg>
                 Security Management
             </a>
 

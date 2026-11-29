@@ -9,8 +9,10 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use App\Models\User;
+use App\Models\AuditLog;
 use Illuminate\Support\Carbon;
 use App\Models\JobApplication;
+use Illuminate\Validation\Rules\Password;
 
 class AuthController extends Controller
 {
@@ -68,7 +70,14 @@ class AuthController extends Controller
 
             // Periksa status akun.
             if (!$user->is_active) {
-                return redirect()->route('home')
+
+            $this->logFailedLogin(
+                $request,
+                'Login ditolak karena akun sedang dinonaktifkan.',
+                'Login Ditolak'
+            );
+
+            return redirect()->route('home')
                     ->withErrors([
                         'email' => 'Akun kamu sedang dinonaktifkan. Silakan hubungi administrator.'
                     ])
@@ -86,6 +95,12 @@ class AuthController extends Controller
                     ->gt(now()->subMinutes(30));
 
             if ($deviceIsActive) {
+
+            $this->logFailedLogin(
+                $request,
+                'Login ditolak karena akun sedang aktif di perangkat lain.',
+                'Login Ditolak'
+            );
                 return redirect()->route('home')
                     ->withErrors([
                         'email' => 'Akun ini sedang aktif di perangkat lain. Silakan logout terlebih dahulu dari perangkat tersebut.'
@@ -109,6 +124,20 @@ class AuthController extends Controller
             $user->save();
 
             $user = Auth::user();
+
+            // Catat login hanya untuk role yang dikenali sistem.
+            if (in_array($user->role, ['admin', 'hrd', 'pelamar'], true)) {
+                AuditLog::create([
+                    'user_id' => $user->id,
+                    'user_name' => $user->name,
+                    'user_role' => $user->role,
+                    'action' => 'Login',
+                    'module' => 'Autentikasi',
+                    'description' => 'Berhasil masuk ke dalam sistem.',
+                    'ip_address' => $request->ip(),
+                    'user_agent' => $request->userAgent(),
+                ]);
+            }
 
             if ($user->role === 'pelamar') {
 
@@ -168,6 +197,12 @@ class AuthController extends Controller
 
         RateLimiter::hit($key, 900);
 
+        // Catat percobaan login yang gagal.
+        $this->logFailedLogin(
+            $request,
+            'Percobaan login gagal karena email atau kata sandi tidak sesuai.'
+        );
+
         if (RateLimiter::tooManyAttempts($key, 3)) {
             return redirect()->route('home')
                 ->withErrors([
@@ -198,9 +233,29 @@ class AuthController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|email|max:255|unique:users,email',
             'phone' => 'required|string|max:20',
-            'password' => 'required|string|min:8|confirmed',
+            'password' => [
+                'required',
+                'string',
+                'confirmed',
+                Password::min(8)
+                    ->mixedCase()
+                    ->numbers()
+                    ->symbols(),
+            ],
             'agreement' => 'accepted',
         ]);
+
+        $messages = [
+            'password.required' => 'Password wajib diisi.',
+            'password.string' => 'Format password tidak valid.',
+            'password.confirmed' => 'Konfirmasi password tidak cocok.',
+            'password.min' => 'Password minimal 8 karakter.',
+            'password.mixed' => 'Password harus memiliki huruf besar dan kecil.',
+            'password.numbers' => 'Password harus memiliki angka.',
+            'password.symbols' => 'Password harus memiliki simbol.',
+        ];
+
+        $validator->setCustomMessages($messages);
 
         if ($validator->fails()) {
             return redirect()->route('home')
@@ -232,6 +287,20 @@ class AuthController extends Controller
     {
         $user = Auth::user();
 
+        // Catat aktivitas logout sebelum sesi dihapus.
+        if ($user) {
+            AuditLog::create([
+                'user_id' => $user->id,
+                'user_name' => $user->name,
+                'user_role' => $user->role,
+                'action' => 'Logout',
+                'module' => 'Autentikasi',
+                'description' => 'Berhasil keluar dari sistem.',
+                'ip_address' => $request->ip(),
+                'user_agent' => $request->userAgent(),
+            ]);
+        }
+
         // Hapus sesi aktif hanya jika ID sesi cocok.
         if (
             $user &&
@@ -253,6 +322,23 @@ class AuthController extends Controller
 
         return redirect()->route('home')
             ->with('success', 'Kamu berhasil logout.');
+    }
+
+    // MENCATAT PERCOBAAN LOGIN YANG GAGAL
+    private function logFailedLogin(Request $request, string $description, string $action = 'Login Gagal')
+    {
+        $user = User::where('email', $request->email)->first();
+
+        AuditLog::create([
+            'user_id' => $user?->id,
+            'user_name' => $user?->name ?? $request->email,
+            'user_role' => $user?->role ?? 'unknown',
+            'action' => $action,
+            'module' => 'Autentikasi',
+            'description' => $description,
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent(),
+        ]);
     }
 
 }
