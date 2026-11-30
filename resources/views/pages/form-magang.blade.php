@@ -3,7 +3,7 @@
 @section('content')
 
 @php
-    $kategoriMagang = request('kategori', 'Magang Mahasiswa');
+    $kategoriMagang = request('kategori', 'Magang Mhasiswa');
 
     if (!in_array($kategoriMagang, ['Magang SMA/SMK', 'Magang Mahasiswa'])) {
         $kategoriMagang = 'Magang Mahasiswa';
