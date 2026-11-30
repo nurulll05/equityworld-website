@@ -7,7 +7,7 @@
 
     <meta
         name="description"
-        content="@yield('meta_description', 'PT Equityworld Futures - Informasi perusahaan, layanan, legalitas, berita, dan peluang karier.')"
+        content="@yield('meta_description', 'PT Equityworld Futures - Informasi perusahaan, layanan, galeri magang, dokumentasi kegiatan, dan peluang karier.')"
     >
 
     <title>@yield('title', 'PT Equityworld Futures')</title>
@@ -76,10 +76,10 @@
                 Tentang Kami
             </a>
 
-            <a href="{{ route('legality') }}"
-               class="inline-flex items-center whitespace-nowrap rounded-full px-[14px] py-[10px] text-xs font-semibold text-slate-200 no-underline transition duration-200 hover:bg-white/10 hover:text-white {{ request()->routeIs('legality') ? 'bg-[#2868f4] text-white shadow-[0_3px_8px_rgba(0,0,0,0.15)]' : '' }}"
-               @if(request()->routeIs('legality')) aria-current="page" @endif>
-                Legalitas
+            <a href="{{ route('galeri-magang') }}"
+                class="inline-flex items-center whitespace-nowrap rounded-full px-[14px] py-[10px] text-xs font-semibold text-slate-200 no-underline transition duration-200 hover:bg-white/10 hover:text-white {{ request()->routeIs('galeri-magang') ? 'bg-[#2868f4] text-white shadow-[0_3px_8px_rgba(0,0,0,0.15)]' : '' }}"
+                @if(request()->routeIs('galeri-magang')) aria-current="page" @endif>
+                    Galeri Magang
             </a>
 
             <a href="{{ route('careers') }}"
@@ -88,10 +88,10 @@
                 Karier
             </a>
 
-            <a href="{{ route('news') }}"
-               class="inline-flex items-center whitespace-nowrap rounded-full px-[14px] py-[10px] text-xs font-semibold text-slate-200 no-underline transition duration-200 hover:bg-white/10 hover:text-white {{ request()->routeIs('news') ? 'bg-[#2868f4] text-white shadow-[0_3px_8px_rgba(0,0,0,0.15)]' : '' }}"
-               @if(request()->routeIs('news')) aria-current="page" @endif>
-                Berita
+            <a href="{{ route('dokumentasi') }}"
+                class="inline-flex items-center whitespace-nowrap rounded-full px-[14px] py-[10px] text-xs font-semibold text-slate-200 no-underline transition duration-200 hover:bg-white/10 hover:text-white {{ request()->routeIs('dokumentasi') ? 'bg-[#2868f4] text-white shadow-[0_3px_8px_rgba(0,0,0,0.15)]' : '' }}"
+                @if(request()->routeIs('dokumentasi')) aria-current="page" @endif>
+                    Dokumentasi
             </a>
 
         </nav>
@@ -375,17 +375,18 @@
                     </span>
                 </a>
 
-                {{-- LEGALITAS --}}
-                <a href="{{ route('legality') }}"
-                class="flex items-center justify-start gap-3 rounded-[13px] px-[13px] py-3 text-sm font-bold text-slate-700 no-underline transition duration-200 hover:bg-slate-50 {{ request()->routeIs('legality') ? 'bg-blue-50 text-[#2868f4]' : '' }}">
+                {{-- GALERI MAGANG --}}
+                <a href="{{ route('galeri-magang') }}"
+                class="flex items-center justify-start gap-3 rounded-[13px] px-[13px] py-3 text-sm font-bold text-slate-700 no-underline transition duration-200 hover:bg-slate-50 {{ request()->routeIs('galeri-magang') ? 'bg-blue-50 text-[#2868f4]' : '' }}">
                     <span class="flex items-center gap-3">
-                        <span class="flex h-[37px] w-[37px] shrink-0 items-center justify-center rounded-[10px] bg-slate-100 text-slate-500 {{ request()->routeIs('legality') ? 'bg-white text-[#2868f4]' : '' }}">
+                        <span class="flex h-[37px] w-[37px] shrink-0 items-center justify-center rounded-[10px] bg-slate-100 text-slate-500 {{ request()->routeIs('galeri-magang') ? 'bg-white text-[#2868f4]' : '' }}">
                             <svg class="h-[19px] w-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/>
-                                <path d="m9 12 2 2 4-4"/>
+                                <rect x="3" y="3" width="18" height="18" rx="3"/>
+                                <circle cx="8.5" cy="8.5" r="1.5"/>
+                                <path d="m21 15-5-5L5 21"/>
                             </svg>
                         </span>
-                        Legalitas
+                        Galeri Magang
                     </span>
                 </a>
 
@@ -403,17 +404,18 @@
                     </span>
                 </a>
 
-                {{-- BERITA --}}
-                <a href="{{ route('news') }}"
-                class="flex items-center justify-start gap-3 rounded-[13px] px-[13px] py-3 text-sm font-bold text-slate-700 no-underline transition duration-200 hover:bg-slate-50 {{ request()->routeIs('news') ? 'bg-blue-50 text-[#2868f4]' : '' }}">
+                {{-- DOKUMENTASI --}}
+                <a href="{{ route('dokumentasi') }}"
+                class="flex items-center justify-start gap-3 rounded-[13px] px-[13px] py-3 text-sm font-bold text-slate-700 no-underline transition duration-200 hover:bg-slate-50 {{ request()->routeIs('dokumentasi') ? 'bg-blue-50 text-[#2868f4]' : '' }}">
                     <span class="flex items-center gap-3">
-                        <span class="flex h-[37px] w-[37px] shrink-0 items-center justify-center rounded-[10px] bg-slate-100 text-slate-500 {{ request()->routeIs('news') ? 'bg-white text-[#2868f4]' : '' }}">
+                        <span class="flex h-[37px] w-[37px] shrink-0 items-center justify-center rounded-[10px] bg-slate-100 text-slate-500 {{ request()->routeIs('dokumentasi') ? 'bg-white text-[#2868f4]' : '' }}">
                             <svg class="h-[19px] w-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M4 4h11l5 5v11H4z"/>
-                                <path d="M14 4v6h6M8 14h8M8 17h8"/>
+                                <rect x="3" y="3" width="18" height="18" rx="3"/>
+                                <circle cx="8.5" cy="8.5" r="1.5"/>
+                                <path d="m21 15-5-5L5 21"/>
                             </svg>
                         </span>
-                        Berita
+                        Dokumentasi
                     </span>
                 </a>
 
@@ -548,7 +550,7 @@
 <footer class="bg-[#252f40] text-slate-300">
 
     {{-- FOOTER UTAMA --}}
-    <div class="mx-auto grid max-w-[1280px] grid-cols-1 gap-7 px-6 py-7 sm:grid-cols-2 lg:grid-cols-[1.5fr_0.75fr_0.8fr_1fr] lg:gap-9 lg:px-8">
+    <div class="mx-auto grid max-w-[1400px] grid-cols-1 gap-8 px-6 py-10 sm:grid-cols-2 lg:grid-cols-3 lg:gap-12 lg:px-8">
         {{-- KOLOM 1: PROFIL PERUSAHAAN --}}
         <div>
 
@@ -583,21 +585,28 @@
             {{-- MEDIA SOSIAL --}}
             <div class="mt-3 flex items-center gap-2">
 
-                {{-- FACEBOOK --}}
+                {{-- TIKTOK --}}
                 <a
-                    href="#"
-                    aria-label="Facebook"
+                    href="https://www.tiktok.com/@galeriamagang.id"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="TikTok Galeri Magang"
                     class="flex h-8 w-8 items-center justify-center rounded-full bg-slate-500/70 text-white transition duration-200 hover:bg-orange-500"
                 >
-                    <svg viewBox="0 0 24 24" class="h-4 w-4" fill="currentColor" aria-hidden="true">
-                        <path d="M13.5 21v-8h2.7l.4-3.1h-3.1v-2c0-.9.3-1.5 1.6-1.5h1.7V3.6c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2.1H7.3V13h2.8v8z"/>
+                    <svg viewBox="0 0 24 24"
+                        class="h-4 w-4"
+                        fill="currentColor"
+                        aria-hidden="true">
+                        <path d="M19.6 7.1a5.1 5.1 0 0 1-4.2-4.2V2h-3.5v13.7a2.9 2.9 0 1 1-2.9-2.9c.3 0 .6 0 .9.1v-3.6a6.5 6.5 0 1 0 5.5 6.4V9a8.5 8.5 0 0 0 4.9 1.6V7.1z"/>
                     </svg>
                 </a>
 
                 {{-- INSTAGRAM --}}
                 <a
-                    href="#"
-                    aria-label="Instagram"
+                    href="https://www.instagram.com/galerimagang.id/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Instagram Galeri Magang"
                     class="flex h-8 w-8 items-center justify-center rounded-full bg-slate-500/70 text-white transition duration-200 hover:bg-orange-500"
                 >
                     <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
@@ -609,7 +618,7 @@
            
                 {{-- EMAIL --}}
                 <a
-                    href="mailto:corporate@equityworld-futures.co.id"
+                    href="mailto:ptewfsurabaya317@gmail.com"
                     aria-label="Email"
                     class="flex h-8 w-8 items-center justify-center rounded-full bg-slate-500/70 text-white transition duration-200 hover:bg-orange-500"
                 >
@@ -629,8 +638,9 @@
                 </a>
 
                 {{-- WHATSAPP --}}
-                <a
-                    href="#"
+                <a href="https://wa.me/6289673014646"
+                    target="_blank"
+                    rel="noopener noreferrer"
                     aria-label="WhatsApp"
                     class="flex h-8 w-8 items-center justify-center rounded-full bg-slate-500/70 text-white transition duration-200 hover:bg-orange-500"
                 >
@@ -659,82 +669,63 @@
                     Tentang Kami
                 </a>
 
-                <a href="{{ route('legality') }}" class="transition hover:text-orange-400">
-                    Legalitas &amp; Izin
+                <a href="{{ route('galeri-magang') }}" class="transition hover:text-orange-400">
+                    Galeri Magang
                 </a>
 
                 <a href="{{ route('careers') }}" class="transition hover:text-orange-400">
                     Lowongan Karier
                 </a>
 
-                <a href="{{ route('news') }}" class="transition hover:text-orange-400">
-                    Berita &amp; Artikel
+                <a href="{{ route('dokumentasi') }}" class="transition hover:text-orange-400">
+                    Dokumentasi Magang
                 </a>
 
             </div>
         </div>
-
-        {{-- KOLOM 3: REGULATOR --}}
+  
+        {{-- KOLOM 3: GALERI MAGANG --}}
         <div>
 
             <h3 class="mb-4 text-[10px] font-extrabold tracking-wide text-blue-400">
-                REGULATOR
+                GALERI MAGANG
             </h3>
 
-            <div class="flex flex-col gap-2.5 text-[10px] text-slate-400">
-
-                <a href="{{ route('legality') }}" class="transition hover:text-orange-400">
-                    BAPPEBTI
-                </a>
-
-                <a href="{{ route('legality') }}" class="transition hover:text-orange-400">
-                    ICDX (Bursa)
-                </a>
-
-                <a href="{{ route('legality') }}" class="transition hover:text-orange-400">
-                    KBI (Kliring)
-                </a>
-
-                <a href="{{ route('legality') }}" class="transition hover:text-orange-400">
-                    Kementerian Perdagangan
-                </a>
-
-            </div>
-        </div>
-
-        {{-- KOLOM 4: KANTOR PUSAT --}}
-        <div>
-
-            <h3 class="mb-4 text-[10px] font-extrabold tracking-wide text-blue-400">
-                KANTOR PUSAT
-            </h3>
-
-            <div class="flex flex-col gap-2.5 text-[10px] leading-[1.6] text-slate-400">
+            <div class="flex flex-col gap-3 text-[11px] leading-[1.7] text-slate-400">
 
                 {{-- ALAMAT --}}
                 <div class="flex items-start gap-2">
 
-                    <svg class="mt-0.5 h-3.5 w-3.5 shrink-0 text-orange-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <svg class="mt-0.5 h-4 w-4 shrink-0 text-orange-500"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2">
                         <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/>
                         <circle cx="12" cy="10" r="2.5"/>
                     </svg>
 
                     <p>
-                        Cyber 2 Tower Lt. 19, Jl. H.R. Rasuna Said Blok X-5,
-                        Jakarta Selatan 12950
+                        Trillium Office &amp; Residence Lt. 2,
+                        Jl. Pemuda No. 108, Surabaya
                     </p>
 
                 </div>
 
-                {{-- TELEPON --}}
+                {{-- NOMOR TELEPON --}}
                 <div class="flex items-center gap-2">
 
-                    <svg class="h-3.5 w-3.5 shrink-0 text-orange-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <svg class="h-4 w-4 shrink-0 text-orange-500"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2">
                         <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.4 19.4 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.5 2.1L8 10a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.9.6 2.9.7a2 2 0 0 1 1.7 2Z"/>
                     </svg>
 
-                    <a href="tel:+622157998000" class="transition hover:text-orange-400">
-                        (021) 5799-8000
+                    <a href="tel:+6289673014646"
+                    class="transition hover:text-orange-400">
+                        089673014646
                     </a>
 
                 </div>
@@ -742,16 +733,18 @@
                 {{-- EMAIL --}}
                 <div class="flex items-start gap-2">
 
-                    <svg class="mt-0.5 h-3.5 w-3.5 shrink-0 text-orange-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <svg class="mt-0.5 h-4 w-4 shrink-0 text-orange-500"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2">
                         <rect x="3" y="5" width="18" height="14" rx="2"/>
                         <path d="m3 7 9 6 9-6"/>
                     </svg>
 
-                    <a
-                        href="mailto:corporate@equityworld-futures.co.id"
-                        class="break-all transition hover:text-orange-400"
-                    >
-                        corporate@equityworld-futures.co.id
+                    <a href="mailto:ptewfsurabaya317@gmail.com"
+                    class="break-all transition hover:text-orange-400">
+                        ptewfsurabaya317@gmail.com
                     </a>
 
                 </div>
@@ -764,27 +757,6 @@
     {{-- GARIS PEMISAH --}}
     <div class="mx-auto max-w-[1280px] px-6 lg:px-8">
         <div class="border-t border-slate-600/30"></div>
-    </div>
-
-    {{-- PERINGATAN RISIKO --}}
-    <div class="mx-auto max-w-[1280px] px-6 py-3 lg:px-8">
-
-        <p class="text-[9px] font-semibold uppercase leading-[1.7] text-slate-300">
-
-            <strong class="text-blue-400">
-                PERINGATAN RISIKO (RISK WARNING):
-            </strong>
-
-            PERDAGANGAN BERJANGKA MEMILIKI TINGKAT RISIKO YANG TINGGI DAN
-            MUNGKIN TIDAK COCOK UNTUK SEMUA INVESTOR. SEBELUM MEMUTUSKAN
-            UNTUK BERTRANSAKSI, ANDA HARUS MEMPERTIMBANGKAN DENGAN CERMAT
-            TUJUAN INVESTASI, TINGKAT PENGALAMAN, DAN RISIKO YANG ADA.
-            ANDA DAPAT KEHILANGAN SEBAGIAN ATAU SELURUH INVESTASI AWAL ANDA.
-            PT EQUITYWORLD FUTURES TIDAK BERTANGGUNG JAWAB ATAS KERUGIAN
-            FINANSIAL YANG TIMBUL DARI KEPUTUSAN INVESTASI PRIBADI.
-
-        </p>
-
     </div>
 
     {{-- COPYRIGHT --}}
