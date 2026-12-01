@@ -86,10 +86,25 @@ class AuthController extends Controller
                     ->with('auth_context', $authContext);
             }
 
-            // Periksa apakah akun masih aktif di perangkat lain.
-            // Sesi dianggap tidak aktif jika tidak ada aktivitas selama 30 menit.
+            // Ambil identitas perangkat dari middleware IdentifyDevice.
+            $deviceId = $request->attributes->get('device_id');
+
+            if (!$deviceId) {
+                return redirect()->route('home')
+                    ->withErrors([
+                        'email' => 'Identitas perangkat tidak dapat dikenali. Silakan muat ulang halaman.'
+                    ])
+                    ->withInput($request->only('email'))
+                    ->with('open_auth_modal', 'login')
+                    ->with('auth_context', $authContext);
+            }
+
+            // Buat hash identitas perangkat.
+            $deviceHash = hash('sha256', $deviceId);
+
+            // Periksa apakah akun sedang digunakan perangkat lain.
             $deviceIsActive = $user->active_session_id
-                && $user->active_session_id !== $request->session()->getId()
+                && !hash_equals($user->active_session_id, $deviceHash)
                 && $user->active_session_last_activity
                 && Carbon::parse($user->active_session_last_activity)
                     ->gt(now()->subMinutes(30));
@@ -118,8 +133,8 @@ class AuthController extends Controller
             // Regenerasi sesi cukup satu kali.
             $request->session()->regenerate();
 
-            // Simpan ID sesi setelah regenerasi.
-            $user->active_session_id = $request->session()->getId();
+            // Simpan identitas perangkat setelah login.
+            $user->active_session_id = $deviceHash;
             $user->active_session_last_activity = now();
             $user->save();
 
@@ -301,13 +316,16 @@ class AuthController extends Controller
             ]);
         }
 
-        // Hapus sesi aktif hanya jika ID sesi cocok.
+        // Hapus status perangkat aktif jika identitas perangkat cocok.
+        $deviceId = $request->attributes->get('device_id');
+
         if (
             $user &&
+            $deviceId &&
             $user->active_session_id &&
             hash_equals(
                 $user->active_session_id,
-                $request->session()->getId()
+                hash('sha256', $deviceId)
             )
         ) {
             $user->active_session_id = null;
