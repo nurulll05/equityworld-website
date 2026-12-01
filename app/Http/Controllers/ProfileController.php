@@ -68,8 +68,11 @@ class ProfileController extends Controller
             'password' => [
                 'required',
                 'string',
-                'min:8',
                 'confirmed',
+                Password::min(8)
+                    ->mixedCase()
+                    ->numbers()
+                    ->symbols(),
             ],
         ], [
             'current_password.required' => 'Password lama wajib diisi.',
@@ -77,6 +80,9 @@ class ProfileController extends Controller
             'password.required' => 'Password baru wajib diisi.',
             'password.min' => 'Password baru minimal 8 karakter.',
             'password.confirmed' => 'Konfirmasi password baru tidak cocok.',
+            'password.mixed' => 'Password harus memiliki huruf besar dan huruf kecil.',
+            'password.numbers' => 'Password harus memiliki minimal satu angka.',
+            'password.symbols' => 'Password harus memiliki minimal satu simbol.',
         ]);
 
         $user = Auth::user();

@@ -237,112 +237,8 @@
 
         </div>
 
-        {{-- PANEL INFORMASI KANAN --}}
-        <div class="relative z-10 rounded-2xl border border-white/15 bg-[#101e3b]/85 p-4 shadow-2xl shadow-black/30 backdrop-blur-md sm:p-5">
-
-            {{-- TRADING CENTER --}}
-            <div class="mb-3 flex items-center gap-3 rounded-xl border border-white/10 bg-[#0d1a35]/90 p-3 sm:p-4">
-
-                <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-orange-500/15 text-orange-400">
-                    <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none"
-                        stroke="currentColor" stroke-width="1.8"
-                        stroke-linecap="round" stroke-linejoin="round"
-                        aria-hidden="true">
-                        <path d="M3 17l6-6 4 4 8-9"/>
-                        <path d="M15 6h6v6"/>
-                        <path d="M4 21h16"/>
-                    </svg>
-                </span>
-
-                <div class="min-w-0 flex-1">
-                    <strong class="block text-xs text-white sm:text-sm">
-                        Trading Center
-                    </strong>
-                    <small class="mt-1 block text-[10px] text-slate-400 sm:text-xs">
-                        Komoditi &amp; Multilateral
-                    </small>
-                </div>
-
-                <span class="whitespace-nowrap rounded-md bg-emerald-500/15 px-2 py-1.5 text-[9px] font-semibold text-emerald-300 sm:text-[10px]">
-                    Resmi &amp; Aman
-                </span>
-
-            </div>
-
-            {{-- KEAMANAN DANA --}}
-            <div class="mb-3 flex items-center gap-3 rounded-xl border border-white/10 bg-[#0d1a35]/90 p-3 sm:p-4">
-
-                <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-500/15 text-blue-300">
-                    <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none"
-                        stroke="currentColor" stroke-width="1.8"
-                        stroke-linecap="round" stroke-linejoin="round"
-                        aria-hidden="true">
-                        <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/>
-                        <path d="m9 12 2 2 4-4"/>
-                    </svg>
-                </span>
-
-                <div class="min-w-0 flex-1">
-                    <strong class="block text-xs text-white sm:text-sm">
-                        Keamanan Dana Nasabah
-                    </strong>
-                    <small class="mt-1 block text-[10px] text-slate-400 sm:text-xs">
-                        Pemisahan Dana Transaksi
-                    </small>
-                </div>
-
-                <span class="whitespace-nowrap rounded-md bg-emerald-500/15 px-2 py-1.5 text-[9px] font-semibold text-emerald-300 sm:text-[10px]">
-                    Segregated Account
-                </span>
-
-            </div>
-
-            {{-- DUKUNGAN PROFESIONAL --}}
-            <div class="flex items-center gap-3 rounded-xl border border-white/10 bg-[#0d1a35]/90 p-3 sm:p-4">
-
-                <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-300">
-                    <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none"
-                        stroke="currentColor" stroke-width="1.8"
-                        stroke-linecap="round" stroke-linejoin="round"
-                        aria-hidden="true">
-                        <path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-                        <circle cx="10" cy="7" r="4"/>
-                        <path d="M20 21v-2a4 4 0 0 0-3-3.87"/>
-                        <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-                    </svg>
-                </span>
-
-                <div class="min-w-0 flex-1">
-                    <strong class="block text-xs text-white sm:text-sm">
-                        Dukungan Profesional
-                    </strong>
-                    <small class="mt-1 block text-[10px] text-slate-400 sm:text-xs">
-                        Tim Riset &amp; Edukasi
-                    </small>
-                </div>
-
-                <span class="whitespace-nowrap rounded-md bg-slate-500/20 px-2 py-1.5 text-[9px] font-semibold text-slate-300 sm:text-[10px]">
-                    24/7 Konsultasi
-                </span>
-
-            </div>
-
-            {{-- TAGLINE --}}
-            <div class="mt-4 border-t border-white/10 pt-4 text-center text-[9px] font-bold tracking-[0.2em] text-blue-100 sm:pt-5 sm:text-[10px]">
-
-                AMAN
-                <span class="text-orange-400">•</span>
-                NYAMAN
-                <span class="text-orange-400">•</span>
-                UNTUNG
-
-            </div>
-
-        </div>
-
     </div>
 </section>
-
 
 {{-- PROFIL PERUSAHAAN --}}
 <section class="bg-[#f7f9fc] px-6 pt-6 pb-8 sm:px-8 lg:px-10 lg:pt-8 lg:pb-10">
@@ -453,7 +349,7 @@
             {{-- KARTU MENGAPA MEMILIH EQUITYWORLD --}}
             <article class="rounded-2xl border border-slate-200 bg-white p-6 shadow-[0_8px_25px_rgba(15,23,42,0.07)] ring-1 ring-slate-900/[0.02] transition duration-300 hover:-translate-y-1 hover:shadow-[0_14px_32px_rgba(15,23,42,0.10)] sm:p-7">
                 <h3 class="mb-6 font-['Manrope'] text-sm font-extrabold text-[#172033]">
-                    Mengapa Memilih Equityworld?
+                    Mengapa Harus Bergabung dengan PT Equityworld Futures?
                 </h3>
 
                 <div class="space-y-5">
@@ -464,22 +360,24 @@
                         <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-orange-100 text-orange-500">
                             <svg class="h-6 w-6" viewBox="0 0 24 24"
                                 fill="none" stroke="currentColor"
-                                stroke-width="2" stroke-linecap="round"
+                                stroke-width="1.8" stroke-linecap="round"
                                 stroke-linejoin="round" aria-hidden="true">
-                                <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/>
-                                <path d="m9 12 2 2 4-4"/>
+                                <rect x="3" y="7" width="18" height="14" rx="2"/>
+                                <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                                <path d="M3 12h18"/>
+                                <path d="m14 16 2-2 2 2"/>
+                                <path d="M16 14v4"/>
                             </svg>
                         </span>
 
                         <div class="min-w-0 pt-0.5">
 
                             <h4 class="text-[11px] font-bold text-[#172033]">
-                                Legalitas &amp; Regulasi Jelas
+                                Kesempatan Mengembangkan Karier
                             </h4>
 
                             <p class="mt-1 text-[10px] leading-[1.7] text-slate-500 sm:text-[11px]">
-                                Beroperasi di bawah lisensi dan pengawasan
-                                otoritas terkait.
+                                Bangun pengalaman profesional dan kembangkan potensi diri melalui berbagai kesempatan untuk bertumbuh bersama perusahaan.
                             </p>
 
                         </div>
@@ -492,23 +390,22 @@
                         <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-blue-500">
                             <svg class="h-6 w-6" viewBox="0 0 24 24"
                                 fill="none" stroke="currentColor"
-                                stroke-width="2" stroke-linecap="round"
+                                stroke-width="1.8" stroke-linecap="round"
                                 stroke-linejoin="round" aria-hidden="true">
-                                <path d="M3 3v18h18"/>
-                                <path d="m7 14 4-4 4 4 6-7"/>
-                                <path d="M17 7h4v4"/>
+                                <path d="m2 10 10-5 10 5-10 5-10-5Z"/>
+                                <path d="M6 12v5c3.5 3 8.5 3 12 0v-5"/>
+                                <path d="M22 10v6"/>
                             </svg>
                         </span>
 
                         <div class="min-w-0 pt-0.5">
 
                             <h4 class="text-[11px] font-bold text-[#172033]">
-                                Teknologi Transaksi Modern
+                                Pengembangan Kompetensi
                             </h4>
 
                             <p class="mt-1 text-[10px] leading-[1.7] text-slate-500 sm:text-[11px]">
-                                Sistem transaksi yang cepat, stabil,
-                                dan transparan secara real-time.
+                                Tingkatkan kemampuan, pengetahuan, dan keterampilan sebagai bekal menghadapi tantangan dunia kerja.
                             </p>
 
                         </div>
@@ -521,24 +418,25 @@
                         <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-500">
                             <svg class="h-6 w-6" viewBox="0 0 24 24"
                                 fill="none" stroke="currentColor"
-                                stroke-width="2" stroke-linecap="round"
+                                stroke-width="1.8" stroke-linecap="round"
                                 stroke-linejoin="round" aria-hidden="true">
-                                <path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-                                <circle cx="10" cy="7" r="4"/>
-                                <path d="M20 21v-2a4 4 0 0 0-3-3.87"/>
-                                <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                                <circle cx="12" cy="5" r="3"/>
+                                <circle cx="5" cy="18" r="3"/>
+                                <circle cx="19" cy="18" r="3"/>
+                                <path d="m10.5 7.5-4 7.5"/>
+                                <path d="m13.5 7.5 4 7.5"/>
+                                <path d="M8 18h8"/>
                             </svg>
                         </span>
 
                         <div class="min-w-0 pt-0.5">
 
                             <h4 class="text-[11px] font-bold text-[#172033]">
-                                Pengembangan Karier Optimal
+                                Pengalaman dan Relasi Profesional
                             </h4>
 
                             <p class="mt-1 text-[10px] leading-[1.7] text-slate-500 sm:text-[11px]">
-                                Pelatihan komprehensif untuk staf dan
-                                magang guna meningkatkan profesionalitas.
+                                Perluas jaringan, belajar bekerja sama dalam tim, serta membangun pengalaman di lingkungan kerja profesional.
                             </p>
 
                         </div>
@@ -555,210 +453,47 @@
 
 </section>
 
+{{-- GALERI MAGANG --}}
+<section class="px-5 py-7 md:py-9" style="background-color: #f0f5fc;">
+    <div class="mx-auto max-w-6xl">
 
-{{-- LEGALITAS --}}
-<section class="bg-[#f1f5f9] px-6 pt-8 pb-10 sm:px-8 lg:px-10 lg:pt-10 lg:pb-12">
+        <div
+            class="rounded-2xl border border-blue-200 px-6 py-6 text-center shadow-sm md:px-10 md:py-7"
+            style="background-color: #dceafb !important;"
+        >
 
-    <div class="mx-auto max-w-[1400px]">
-
-        {{-- JUDUL SECTION --}}
-        <div class="mb-8 text-center">
-
-            <span class="text-[10px] font-extrabold tracking-[0.12em] text-orange-500">
-                LISENSI &amp; REGULASI
+            {{-- JUDUL --}}
+            <span class="text-[9px] font-bold tracking-[0.15em] text-[#e87532]">
+                GALERI MAGANG
             </span>
 
-            <h2 class="mt-2 font-['Manrope'] text-2xl font-extrabold tracking-tight text-[#172033] sm:text-3xl">
-                Legalitas Resmi Perusahaan
+            <h2 class="mt-1 text-xl font-extrabold tracking-tight text-[#1c3e79] md:text-2xl">
+                Ruang Belajar dan Berkembang
             </h2>
 
-            <div class="mx-auto mt-3 h-[3px] w-11 rounded-full bg-orange-500"></div>
+            {{-- GARIS ORANGE --}}
+            <div class="mx-auto mt-2 h-[3px] w-10 rounded-full bg-orange-400"></div>
 
-            <p class="mx-auto mt-3 max-w-2xl text-xs leading-6 text-slate-500 sm:text-sm">
-                PT Equityworld Futures beroperasi secara resmi di bawah
-                naungan regulasi pemerintah Republik Indonesia dan
-                lembaga pengawas resmi terkait.
+            {{-- LOGO --}}
+            <div class="mx-auto mt-2 flex items-center justify-center">
+                <img
+                    src="{{ asset('images/GM.jpeg') }}"
+                    alt="Logo Galeri Magang"
+                    style="width: 55px; height: 55px; object-fit: contain;"
+                    loading="lazy"
+                >
+            </div>
+
+            {{-- PENJELASAN --}}
+            <p class="mx-auto mt-2 max-w-3xl text-xs leading-relaxed text-[#405a7a] md:text-sm">
+                Galeri Magang merupakan wadah bagi mahasiswa dan pelajar untuk memperoleh pengalaman serta mengenal dunia kerja secara langsung di PT Equityworld Futures.
+                Melalui program ini, peserta dapat mengembangkan keterampilan, membangun kepercayaan diri, dan mempersiapkan diri menghadapi dunia profesional.
             </p>
 
         </div>
 
-        {{-- KARTU LEGALITAS --}}
-        <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-
-            {{-- BAPPEBTI --}}
-            <article class="group rounded-xl border border-slate-200 bg-white p-5 shadow-[0_4px_14px_rgba(15,23,42,0.04)] transition duration-300 hover:-translate-y-1 hover:border-blue-200 hover:shadow-lg">
-
-                <div class="mb-4 flex items-center justify-between">
-
-                    <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-
-                        <svg class="h-5 w-5" viewBox="0 0 24 24"
-                             fill="none" stroke="currentColor"
-                             stroke-width="1.8" stroke-linecap="round"
-                             stroke-linejoin="round" aria-hidden="true">
-                            <rect x="4" y="3" width="16" height="18" rx="2"/>
-                            <path d="M9 21v-4h6v4"/>
-                            <path d="M9 7h1"/>
-                            <path d="M14 7h1"/>
-                            <path d="M9 11h1"/>
-                            <path d="M14 11h1"/>
-                        </svg>
-
-                    </span>
-
-                    <span class="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[9px] font-bold text-emerald-600">
-                        <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
-                        Terverifikasi*
-                    </span>
-
-                </div>
-
-                <h3 class="font-['Manrope'] text-sm font-extrabold text-[#172033]">
-                    BAPPEBTI
-                </h3>
-
-                <p class="mt-1 text-[10px] font-semibold text-slate-500">
-                    Izin Usaha Pialang Berjangka
-                </p>
-
-                <p class="mt-3 text-[11px] leading-[1.7] text-slate-500">
-                    Badan Pengawas Perdagangan Berjangka Komoditi
-                    di bawah Kementerian Perdagangan Republik Indonesia.
-                </p>
-
-            </article>
-
-            {{-- BURSA BERJANGKA JAKARTA --}}
-            <article class="group rounded-xl border border-slate-200 bg-white p-5 shadow-[0_4px_14px_rgba(15,23,42,0.04)] transition duration-300 hover:-translate-y-1 hover:border-orange-200 hover:shadow-lg">
-
-                <div class="mb-4 flex items-center justify-between">
-
-                    <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-50 text-orange-500">
-
-                        <svg class="h-5 w-5" viewBox="0 0 24 24"
-                             fill="none" stroke="currentColor"
-                             stroke-width="1.8" stroke-linecap="round"
-                             stroke-linejoin="round" aria-hidden="true">
-                            <path d="M3 5h18l-2 12H5L3 5Z"/>
-                            <path d="M7 21h10"/>
-                            <path d="M12 17v4"/>
-                            <path d="m7 9 3 3 3-4 4 4"/>
-                        </svg>
-
-                    </span>
-
-                    <span class="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[9px] font-bold text-emerald-600">
-                        <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
-                        Anggota Resmi*
-                    </span>
-
-                </div>
-
-                <h3 class="font-['Manrope'] text-sm font-extrabold text-[#172033]">
-                    BBJ (Bursa Berjangka Jakarta)
-                </h3>
-
-                <p class="mt-1 text-[10px] font-semibold text-slate-500">
-                    Bursa Berjangka Komoditi pertama di Indonesia
-                </p>
-
-                <p class="mt-3 text-[11px] leading-[1.7] text-slate-500">
-                    Sebagai sarana jual beli kontrak berjangka komoditi
-                    secara transparan.
-                </p>
-
-            </article>
-
-            {{-- KBI --}}
-            <article class="group rounded-xl border border-slate-200 bg-white p-5 shadow-[0_4px_14px_rgba(15,23,42,0.04)] transition duration-300 hover:-translate-y-1 hover:border-blue-200 hover:shadow-lg sm:col-span-2 lg:col-span-1">
-
-                <div class="mb-4 flex items-center justify-between">
-
-                    <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-
-                        <svg class="h-5 w-5" viewBox="0 0 24 24"
-                             fill="none" stroke="currentColor"
-                             stroke-width="1.8" stroke-linecap="round"
-                             stroke-linejoin="round" aria-hidden="true">
-                            <path d="M7 3h7l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/>
-                            <path d="M14 3v5h5"/>
-                            <path d="M9 14h6"/>
-                            <path d="M9 17h6"/>
-                        </svg>
-
-                    </span>
-
-                    <span class="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[9px] font-bold text-emerald-600">
-                        <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
-                        Terdaftar*
-                    </span>
-
-                </div>
-
-                <h3 class="font-['Manrope'] text-sm font-extrabold text-[#172033]">
-                    KBI (Kliring Berjangka)
-                </h3>
-
-                <p class="mt-1 text-[10px] font-semibold text-slate-500">
-                    PT Kliring Berjangka Indonesia
-                </p>
-
-                <p class="mt-3 text-[11px] leading-[1.7] text-slate-500">
-                    Lembaga yang bertugas menyelesaikan dan
-                    mengkompensasi transaksi perdagangan berjangka
-                    di Indonesia.
-                </p>
-
-            </article>
-
-        </div>
-
-        {{-- BANNER REKENING TERPISAH --}}
-        <div class="mt-5 flex flex-col gap-4 rounded-xl border border-slate-800 bg-[#101a30] p-4 shadow-lg sm:flex-row sm:items-center sm:justify-between sm:px-5 sm:py-4">
-
-            <div class="flex items-center gap-3">
-
-                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-500 text-white">
-
-                    <svg class="h-5 w-5" viewBox="0 0 24 24"
-                         fill="none" stroke="currentColor"
-                         stroke-width="1.8" stroke-linecap="round"
-                         stroke-linejoin="round" aria-hidden="true">
-                        <rect x="3" y="10" width="18" height="11" rx="2"/>
-                        <path d="M7 10V7a5 5 0 0 1 10 0v3"/>
-                        <path d="m10 15 1.5 1.5L15 13"/>
-                    </svg>
-
-                </span>
-
-                <div>
-
-                    <h3 class="text-xs font-extrabold text-white sm:text-sm">
-                        Rekening Terpisah (Segregated Account)
-                    </h3>
-
-                    <p class="mt-1 text-[10px] leading-relaxed text-slate-400 sm:text-[11px]">
-                        Seluruh dana nasabah disimpan dalam rekening terpisah
-                        di bank yang ditunjuk oleh BAPPEBTI.
-                    </p>
-
-                </div>
-
-            </div>
-
-            <a
-                href="{{ route('legality') }}"
-                class="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-slate-600 bg-slate-700/50 px-4 py-2.5 text-[10px] font-bold text-slate-200 transition hover:border-orange-400 hover:bg-orange-500 hover:text-white"
-            >
-                Terverifikasi
-            </a>
-
-        </div>
     </div>
-
 </section>
-
-
 
 {{-- KARIER --}}
 <section class="bg-[#f7f9fc] px-6 pt-10 pb-6 sm:px-8 lg:px-10 lg:pt-12 lg:pb-6">
@@ -845,122 +580,189 @@
         {{-- PANEL STAFF --}}
         <div
             id="career-staff-panel"
-            class="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 [&[hidden]]:!hidden"
+            class="mt-8"
             role="tabpanel"
             aria-labelledby="tab-staff"
         >
+            
+        {{-- AREA SLIDER --}}
+        <div id="homeStaffSlider" class="flex items-center gap-2 sm:gap-3">
 
-            {{-- STAFF KANTOR --}}
-            <article class="flex h-full flex-col rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
-                <span class="w-fit rounded-full bg-blue-50 px-2.5 py-1 text-[9px] font-bold text-blue-600">
-                    Full-time
-                </span>
+            {{-- TOMBOL SEBELUMNYA --}}
+            <button
+                id="homeStaffPrev"
+                type="button"
+                class="appearance-none border-0 bg-transparent p-0 outline-none flex h-10 w-10 shrink-0 items-center justify-center text-[#101a30] transition hover:text-orange-500 disabled:cursor-not-allowed disabled:opacity-25"
+                aria-label="Posisi sebelumnya"
+            >
+                <svg class="h-7 w-7" viewBox="0 0 24 24"
+                    fill="none" stroke="currentColor"
+                    stroke-width="2" stroke-linecap="round"
+                    stroke-linejoin="round" aria-hidden="true">
+                    <path d="m15 18-6-6 6-6"/>
+                </svg>
+            </button>
 
-                <h3 class="mt-4 font-['Manrope'] text-sm font-extrabold text-[#172033]">
-                    Staff Kantor
-                </h3>
+            {{-- AREA KARTU --}}
+            <div class="min-w-0 flex-1 overflow-hidden">
+                <div
+                    id="homeStaffTrack"
+                    class="relative flex transition-transform duration-500 ease-in-out"
+                >
+                    @foreach ($staffPositions as $position)
+                        <div
+                            class="shrink-0 px-2"
+                            style="flex: 0 0 33.3333%; box-sizing: border-box;"
+                        >
+                            <article class="flex h-full min-h-[320px] flex-col rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg">
 
-                <p class="mt-3 text-[10px] leading-[1.7] text-slate-500">
-                    Membangun hubungan profesional dengan calon nasabah,
-                    memberikan konsultasi strategi transaksi, serta
-                    analisis pasar komoditi.
-                </p>
+                                <span class="w-fit rounded-full bg-blue-50 px-2.5 py-1 text-[9px] font-bold text-blue-600">
+                                    Full-time
+                                </span>
 
-                <div class="mt-4 flex-1">
-                    <h4 class="mb-2 text-[9px] font-extrabold text-[#172033]">
-                        KUALIFIKASI UTAMA:
-                    </h4>
+                                <h3 class="mt-4 font-['Manrope'] text-sm font-extrabold text-[#172033]">
+                                    {{ $position['name'] }}
+                                </h3>
 
-                    <ul class="space-y-2 text-[10px] leading-relaxed text-slate-600">
-                        <li> Pendidikan minimal SMA</li>
-                        <li> Memiliki komunikasi yang baik</li>
-                        <li> Berorientasi pada target</li>
-                    </ul>
+                                <p class="mt-3 text-[10px] leading-[1.7] text-slate-500">
+                                    {{ $position['description'] }}
+                                </p>
+
+                                <div class="mt-4 flex-1">
+                                    <h4 class="mb-2 text-[9px] font-extrabold text-[#172033]">
+                                        KUALIFIKASI UTAMA:
+                                    </h4>
+
+                                    <ul class="space-y-2 text-[10px] leading-relaxed text-slate-600">
+                                        @foreach ($position['qualifications'] as $qualification)
+                                            <li class="flex items-start gap-2">
+                                                <span class="mt-1 text-orange-500">•</span>
+                                                <span>{{ $qualification }}</span>
+                                            </li>
+                                        @endforeach
+                                    </ul>
+                                </div>
+
+                                @if($activeApplication)
+                                    @if(
+                                        $activeApplication->job_type === 'staff' &&
+                                        $activeApplication->position === $position['name']
+                                    )
+                                        <a href="{{ route('pelamar.dashboard', ['tab' => 'lamaran']) }}"
+                                        class="mt-5 flex items-center justify-center rounded-lg bg-blue-50 px-4 py-2.5 text-[10px] font-bold text-blue-600">
+                                            Sudah Dilamar
+                                        </a>
+                                    @else
+                                        <div class="mt-5 flex items-center justify-center rounded-lg bg-red-50 px-4 py-2.5 text-[10px] font-bold text-red-500">
+                                            Pendaftaran Terkunci
+                                        </div>
+                                    @endif
+                                @else
+                                    <a href="{{ route('persyaratan', [
+                                        'jenis' => 'staff',
+                                        'posisi' => $position['name']
+                                    ]) }}"
+                                    class="mt-5 flex items-center justify-center rounded-lg bg-blue-50 px-4 py-2.5 text-[10px] font-bold text-blue-600 transition hover:bg-blue-600 hover:text-white">
+                                        Lamar Posisi Ini <span class="ml-2">→</span>
+                                    </a>
+                                @endif
+
+                            </article>
+                        </div>
+                    @endforeach
                 </div>
+            </div>
 
-                <a href="{{ route('persyaratan', [
-                    'jenis' => 'staff',
-                    'posisi' => 'Staff Kantor'
-                ]) }}"
-                   class="mt-5 flex items-center justify-center rounded-lg bg-blue-50 px-4 py-2.5 text-[10px] font-bold text-blue-600 transition hover:bg-blue-600 hover:text-white">
-                    Lamar Posisi Ini <span class="ml-2">→</span>
-                </a>
-            </article>
+            {{-- TOMBOL BERIKUTNYA --}}
+            <button
+                id="homeStaffNext"
+                type="button"
+                class="appearance-none border-0 bg-transparent p-0 outline-none flex h-10 w-10 shrink-0 items-center justify-center text-[#101a30] transition hover:text-orange-500 disabled:cursor-not-allowed disabled:opacity-25"
+                aria-label="Posisi berikutnya"
+            >
+                <svg class="h-7 w-7" viewBox="0 0 24 24"
+                    fill="none" stroke="currentColor"
+                    stroke-width="2" stroke-linecap="round"
+                    stroke-linejoin="round" aria-hidden="true">
+                    <path d="m9 18 6-6-6-6"/>
+                </svg>
+            </button>
+        </div>
 
-            {{-- BUSINESS CONSULTANT --}}
-            <article class="flex h-full flex-col rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
-                <span class="w-fit rounded-full bg-blue-50 px-2.5 py-1 text-[9px] font-bold text-blue-600">
-                    Full-time
-                </span>
+        {{-- TOMBOL LIHAT SELENGKAPNYA --}}
+        <div class="mt-8 flex justify-center">
+            <a
+                href="{{ route('careers') }}"
+                class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-blue-700"
+            >
+                Lihat Selengkapnya
+                <span>→</span>
+            </a>
+        </div>
 
-                <h3 class="mt-4 font-['Manrope'] text-sm font-extrabold text-[#172033]">
-                    Business Consultant
-                </h3>
+        {{-- SCRIPT SLIDER STAFF --}}
+        <script>    
+        document.addEventListener('DOMContentLoaded', function () {
+            const slider = document.getElementById('homeStaffSlider');
+            const track = document.getElementById('homeStaffTrack');
+            const prevButton = document.getElementById('homeStaffPrev');
+            const nextButton = document.getElementById('homeStaffNext');
 
-                <p class="mt-3 text-[10px] leading-[1.7] text-slate-500">
-                    Program pengembangan profesional untuk membangun
-                    kemampuan konsultasi, komunikasi bisnis, dan
-                    pengembangan hubungan dengan nasabah.
-                </p>
+            if (!slider || !track || !prevButton || !nextButton) {
+                return;
+            }
 
-                <div class="mt-4 flex-1">
-                    <h4 class="mb-2 text-[9px] font-extrabold text-[#172033]">
-                        KUALIFIKASI UTAMA:
-                    </h4>
+            const slides = Array.from(track.children);
 
-                    <ul class="space-y-2 text-[10px] leading-relaxed text-slate-600">
-                        <li> Fresh graduate dipersilakan</li>
-                        <li> Disiplin dan jujur</li>
-                        <li> Memiliki kemampuan komunikasi</li>
-                    </ul>
-                </div>
+            if (slides.length === 0) return;
 
-                <a href="{{ route('persyaratan', [
-                    'jenis' => 'staff',
-                    'posisi' => 'Staff Kantor'
-                ]) }}"
-                   class="mt-5 flex items-center justify-center rounded-lg bg-blue-50 px-4 py-2.5 text-[10px] font-bold text-blue-600 transition hover:bg-blue-600 hover:text-white">
-                    Lamar Posisi Ini <span class="ml-2">→</span>
-                </a>
-            </article>
+            let currentIndex = 0;
 
-            {{-- DRIVER --}}
-            <article class="flex h-full flex-col rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-lg sm:col-span-2 lg:col-span-1">
-                <span class="w-fit rounded-full bg-blue-50 px-2.5 py-1 text-[9px] font-bold text-blue-600">
-                    Full-time
-                </span>
+            function getVisibleSlides() {
+                if (window.innerWidth >= 1024) return 3;
+                if (window.innerWidth >= 640) return 2;
+                return 1;
+            }
 
-                <h3 class="mt-4 font-['Manrope'] text-sm font-extrabold text-[#172033]">
-                    Driver
-                </h3>
+            function getMaxIndex() {
+                return Math.max(0, slides.length - getVisibleSlides());
+            }
 
-                <p class="mt-3 text-[10px] leading-[1.7] text-slate-500">
-                    Mendukung kebutuhan transportasi dan operasional
-                    perusahaan dengan mengutamakan keselamatan,
-                    ketepatan waktu, serta pelayanan profesional.
-                </p>
+            function updateSlider() {
+                const visible = getVisibleSlides();
 
-                <div class="mt-4 flex-1">
-                    <h4 class="mb-2 text-[9px] font-extrabold text-[#172033]">
-                        KUALIFIKASI UTAMA:
-                    </h4>
+                slides.forEach(function (slide) {
+                    slide.style.flex = `0 0 ${100 / visible}%`;
+                });
 
-                    <ul class="space-y-2 text-[10px] leading-relaxed text-slate-600">
-                        <li> Memiliki SIM A aktif</li>
-                        <li> Teliti dan bertanggung jawab</li>
-                        <li> Memiliki pengalaman mengemudi</li>
-                    </ul>
-                </div>
+                currentIndex = Math.min(currentIndex, getMaxIndex());
 
-                <a href="{{ route('persyaratan', [
-                    'jenis' => 'staff',
-                    'posisi' => 'Staff Kantor'
-                ]) }}"
-                   class="mt-5 flex items-center justify-center rounded-lg bg-blue-50 px-4 py-2.5 text-[10px] font-bold text-blue-600 transition hover:bg-blue-600 hover:text-white">
-                    Lamar Posisi Ini <span class="ml-2">→</span>
-                </a>
-            </article>
+                const offset = slides[currentIndex].offsetLeft;
+                track.style.transform = `translateX(-${offset}px)`;
 
+                prevButton.disabled = currentIndex === 0;
+                nextButton.disabled = currentIndex >= getMaxIndex();
+            }
+
+            prevButton.addEventListener('click', function () {
+                if (currentIndex > 0) {
+                    currentIndex--;
+                    updateSlider();
+                }
+            });
+
+            nextButton.addEventListener('click', function () {
+                if (currentIndex < getMaxIndex()) {
+                    currentIndex++;
+                    updateSlider();
+                }
+            });
+
+            window.addEventListener('resize', updateSlider);
+
+            updateSlider();
+        });
+        </script>
         </div>
 
         {{-- PANEL MAGANG --}}
@@ -1001,13 +803,29 @@
                     </ul>
                 </div>
 
-                <a href="{{ route('persyaratan', [
-                    'jenis' => 'magang',
-                    'kategori' => 'Magang Mahasiswa'
-                ]) }}"
-                   class="mt-5 flex items-center justify-center gap-2 rounded-lg bg-orange-50 px-4 py-2.5 text-[10px] font-bold text-orange-600 transition hover:bg-orange-500 hover:text-white">
-                    Informasi Pendaftaran <span>→</span>
-                </a>
+                @if($activeApplication)
+                    @if(
+                        $activeApplication->job_type === 'internship' &&
+                        $activeApplication->internship_category === 'Magang SMA/SMK'
+                    )
+                        <a href="{{ route('pelamar.dashboard', ['tab' => 'lamaran']) }}"
+                        class="mt-5 flex items-center justify-center gap-2 rounded-lg bg-blue-50 px-4 py-2.5 text-[10px] font-bold text-blue-600">
+                            Sudah Dilamar
+                        </a>
+                    @else
+                        <div class="mt-5 flex items-center justify-center rounded-lg bg-red-50 px-4 py-2.5 text-[10px] font-bold text-red-500">
+                            Pendaftaran Terkunci
+                        </div>
+                    @endif
+                @else
+                    <a href="{{ route('persyaratan', [
+                        'jenis' => 'magang',
+                        'kategori' => 'Magang SMA/SMK'
+                    ]) }}"
+                    class="mt-5 flex items-center justify-center gap-2 rounded-lg bg-orange-50 px-4 py-2.5 text-[10px] font-bold text-orange-600 transition hover:bg-orange-500 hover:text-white">
+                        Informasi Pendaftaran <span>→</span>
+                    </a>
+                @endif
             </article>
 
             {{-- MAGANG MAHASISWA --}}
@@ -1039,108 +857,191 @@
                     </ul>
                 </div>
 
-                <a href="{{ route('persyaratan', [
-                    'jenis' => 'magang',
-                    'kategori' => 'Magang Mahasiswa'
-                ]) }}"
-                   class="mt-5 flex items-center justify-center gap-2 rounded-lg bg-blue-50 px-4 py-2.5 text-[10px] font-bold text-blue-600 transition hover:bg-blue-600 hover:text-white">
-                    Informasi Pendaftaran <span>→</span>
-                </a>
+                @if($activeApplication)
+                    @if(
+                        $activeApplication->job_type === 'internship' &&
+                        $activeApplication->internship_category === 'Magang Mahasiswa'
+                    )
+                        <a href="{{ route('pelamar.dashboard', ['tab' => 'lamaran']) }}"
+                        class="mt-5 flex items-center justify-center gap-2 rounded-lg bg-blue-50 px-4 py-2.5 text-[10px] font-bold text-blue-600">
+                            Sudah Dilamar
+                        </a>
+                    @else
+                        <div class="mt-5 flex items-center justify-center rounded-lg bg-red-50 px-4 py-2.5 text-[10px] font-bold text-red-500">
+                            Pendaftaran Terkunci
+                        </div>
+                    @endif
+                @else
+                    <a href="{{ route('persyaratan', [
+                        'jenis' => 'magang',
+                        'kategori' => 'Magang Mahasiswa'
+                    ]) }}"
+                    class="mt-5 flex items-center justify-center gap-2 rounded-lg bg-blue-50 px-4 py-2.5 text-[10px] font-bold text-blue-600 transition hover:bg-blue-600 hover:text-white">
+                        Informasi Pendaftaran <span>→</span>
+                    </a>
+                @endif
             </article>
 
         </div>
 
     </div>
 </section>
+    
+    {{-- DOKUMENTASI MAGANG --}}
+    <section class="bg-[#f7f9fc] px-6 py-10 sm:px-8 lg:px-10">
+        <div class="mx-auto w-full max-w-[1100px]">
 
-    {{-- BERITA DAN EDUKASI --}}
-    <section class="bg-[#f7f9fc] px-6 pt-6 pb-[60px] sm:px-8 lg:px-10 max-[640px]:pt-6 max-[640px]:pb-[42px]">
-        <div class="mx-auto w-full max-w-[1180px]">
-
-            {{-- JUDUL BERITA --}}
-            <div class="mb-7 flex items-end justify-between gap-6 max-[640px]:flex-col max-[640px]:items-start max-[640px]:gap-3">
-                <div class="min-w-0">
-                    <span class="mb-2 block text-[10px] font-extrabold tracking-[0.08em] text-orange-500">
-                        INFORMASI &amp; WAWASAN
+            {{-- JUDUL --}}
+            <div class="mb-6 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+                <div>
+                    <span class="mb-2 block text-[10px] font-extrabold tracking-widest text-orange-500">
+                        DOKUMENTASI KEGIATAN
                     </span>
 
-                    <h2 class="font-['Manrope'] text-[clamp(25px,3vw,34px)] font-extrabold leading-[1.3] tracking-tight text-[#101b34]">
-                        Berita, Analisis &amp; Edukasi
+                    <h2 class="font-['Manrope'] text-2xl font-extrabold text-[#101b34] sm:text-3xl">
+                        Dokumentasi Magang
                     </h2>
+
+                    <p class="mt-2 max-w-xl text-xs leading-6 text-slate-500 sm:text-sm">
+                        Mengabadikan pengalaman dan kebersamaan kegiatan magang.
+                    </p>
                 </div>
 
-                <a href="{{ url('/berita') }}"
-                class="mb-1 inline-flex shrink-0 items-center gap-2 text-[11px] font-bold text-blue-600 transition hover:text-orange-500">
-                    Lihat Semua Artikel →
+                <a href="{{ route('dokumentasi') }}"
+                class="inline-flex w-fit items-center gap-2 text-[11px] font-bold text-blue-600 transition hover:text-orange-500">
+                    Lihat Semua Dokumentasi →
                 </a>
             </div>
 
-            {{-- GRID BERITA --}}
-            <div class="grid grid-cols-3 items-stretch gap-5 max-[900px]:grid-cols-2 max-[640px]:grid-cols-1 max-[640px]:gap-[17px]">
+            {{-- SLIDER OTOMATIS --}}
+            <div id="homeDocumentationSlider" class="w-full">
 
-                @forelse($news as $item)
+                <div class="overflow-hidden">
+                    <div id="documentationTrack"
+                        class="flex w-full transition-transform duration-700 ease-in-out">
 
-                    <article class="flex min-w-0 flex-col overflow-hidden rounded-[10px] border border-[#e4eaf2] bg-white shadow-[0_5px_18px_rgba(16,42,67,0.035)] transition duration-200 hover:-translate-y-1 hover:shadow-[0_14px_28px_rgba(16,42,67,0.09)]">
-                         
-                        {{-- GAMBAR BERITA --}}
-                        <a href="{{ $item['link'] }}"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label="Baca berita"
-                        class="relative isolate flex h-[165px] items-start overflow-hidden bg-[radial-gradient(circle_at_80%_15%,rgba(40,104,244,0.24),transparent_45%),linear-gradient(135deg,#152d59,#0b142b)] p-[15px] max-[640px]:h-[190px]">
+                        @php
+                            $landscapeImages = [];
 
-                            <img
-                                src="{{ $item['image'] ?: 'https://placehold.co/900x500/eaf0f8/17345f?text=Equityworld+Futures' }}"
-                                alt="{{ $item['title'] }}"
-                                loading="lazy"
-                                class="absolute inset-0 h-full w-full object-cover"
-                                onerror="this.onerror=null;this.src='https://placehold.co/900x500/eaf0f8/17345f?text=Equityworld+Futures';"
-                            >
+                            for ($i = 1; $i <= 18; $i++) {
+                                $imagePath = 'images/Galeri Magang/Gambar' . $i . '.jpeg';
+                                $fullPath = public_path($imagePath);
 
-                        </a>
+                                if (file_exists($fullPath)) {
+                                    $imageSize = getimagesize($fullPath);
 
-                        {{-- ISI BERITA --}}
-                        <div class="flex flex-1 flex-col items-start p-[17px]">
+                                    if ($imageSize && $imageSize[0] > $imageSize[1]) {
+                                        $landscapeImages[] = $imagePath;
+                                    }
+                                }
+                            }
+                        @endphp
 
-                            <time class="mb-2 block text-[9px] text-[#8793a6]">
-                                {{ $item['date'] }}
-                            </time>
+                        @foreach ($landscapeImages as $index => $image)
+                            <div class="shrink-0 px-2"
+                                style="flex: 0 0 33.333%;">
 
-                            <h3 class="mb-[9px] font-['Manrope'] text-sm font-extrabold leading-[1.6] text-[#172238]">
-                                {{ $item['title'] }}
-                            </h3>
+                                <div class="mx-auto overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                                    <img
+                                        src="{{ asset($image) }}"
+                                        alt="Dokumentasi kegiatan magang {{ $index + 1 }}"
+                                        loading="{{ $index < 3 ? 'eager' : 'lazy' }}"
+                                        class="h-[180px] w-full object-cover sm:h-[190px]"
+                                    >
+                                </div>
 
-                            <p class="mb-4 text-[10px] leading-[1.9] text-[#68758a]">
-                                {{ $item['excerpt'] }}
-                            </p>
+                            </div>
+                        @endforeach
 
-                            <a href="{{ $item['link'] }}"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="mt-auto inline-flex items-center gap-1.5 text-[10px] font-bold text-[#f07818] transition hover:text-[#b94f00]">
-                                Baca Selengkapnya ›
-                            </a>
-
-                        </div>
-                    </article>
-
-                @empty
-
-                    <div class="col-span-full rounded-xl border border-slate-200 bg-white p-8 text-center">
-                        <h3 class="font-bold text-slate-700">
-                            Berita Belum Tersedia
-                        </h3>
-
-                        <p class="mt-2 text-sm text-slate-500">
-                            Berita terbaru belum dapat dimuat. Silakan coba kembali nanti.
-                        </p>
                     </div>
+                </div>
 
-                @endforelse
+                {{-- INDIKATOR --}}
+                <div id="documentationDots"
+                    class="mt-5 flex justify-center gap-2"
+                    aria-label="Indikator slide">
+                </div>
 
             </div>
         </div>
     </section>
+
+    {{-- SCRIPT SLIDER --}}
+    <script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const slider = document.getElementById('homeDocumentationSlider');
+        const track = document.getElementById('documentationTrack');
+        const dotsContainer = document.getElementById('documentationDots');
+
+        if (!slider || !track || !dotsContainer) return;
+
+        const slides = Array.from(track.children);
+        let currentIndex = 0;
+        let timer = null;
+
+        const interval = 5000;
+
+        function getVisibleSlides() {
+            if (window.innerWidth >= 1024) return 3;
+            if (window.innerWidth >= 640) return 2;
+            return 1;
+        }
+
+        function getMaxIndex() {
+            return Math.max(0, slides.length - getVisibleSlides());
+        }
+
+        function updateSlider() {
+            const visible = getVisibleSlides();
+
+            slides.forEach(slide => {
+                slide.style.flex = `0 0 ${100 / visible}%`;
+            });
+
+            currentIndex = Math.min(currentIndex, getMaxIndex());
+
+            const slideWidth = slides[0].getBoundingClientRect().width;
+
+            track.style.transform =
+                `translateX(-${currentIndex * slideWidth}px)`;
+
+            createDots();
+        }
+
+        function createDots() {
+            dotsContainer.innerHTML = '';
+
+            for (let i = 0; i <= getMaxIndex(); i++) {
+                const dot = document.createElement('span');
+
+                dot.className =
+                    'h-2 rounded-full transition-all duration-300 ' +
+                    (i === currentIndex
+                        ? 'w-6 bg-orange-500'
+                        : 'w-2 bg-slate-300');
+
+                dotsContainer.appendChild(dot);
+            }
+        }
+
+        function nextSlide() {
+            currentIndex =
+                currentIndex >= getMaxIndex() ? 0 : currentIndex + 1;
+
+            updateSlider();
+        }
+
+        function startSlider() {
+            clearInterval(timer);
+            timer = setInterval(nextSlide, interval);
+        }
+
+        updateSlider();
+        startSlider();
+
+        window.addEventListener('resize', updateSlider);
+    });
+    </script>
 
 </div>
 

@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Auth;
 use App\Models\Role;
+use Illuminate\Validation\Rules\Password;
 
 class UserManagementController extends Controller
 {
@@ -146,7 +147,15 @@ class UserManagementController extends Controller
             'email' => 'required|email|max:255|unique:users,email',
             'phone' => 'required|string|max:20',
             'role' => 'required|in:admin,hrd',
-            'password' => 'required|string|min:8|confirmed',
+            'password' => [
+                'required',
+                'string',
+                'confirmed',
+                Password::min(8)
+                    ->mixedCase()
+                    ->numbers()
+                    ->symbols(),
+            ],
         ], [
             'name.required' => 'Nama pengguna wajib diisi.',
             'email.required' => 'Email wajib diisi.',
@@ -158,6 +167,9 @@ class UserManagementController extends Controller
             'password.required' => 'Password wajib diisi.',
             'password.min' => 'Password minimal 8 karakter.',
             'password.confirmed' => 'Konfirmasi password tidak cocok.',
+            'password.mixed' => 'Password harus memiliki huruf besar dan huruf kecil.',
+            'password.numbers' => 'Password harus memiliki minimal satu angka.',
+            'password.symbols' => 'Password harus memiliki minimal satu simbol.',
         ]);
 
         // Cari role yang dipilih

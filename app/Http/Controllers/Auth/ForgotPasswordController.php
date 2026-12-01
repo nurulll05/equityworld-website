@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Auth\Events\PasswordReset;
+use Illuminate\Validation\Rules\Password as PasswordRule;
 
 class ForgotPasswordController extends Controller
 {
@@ -51,8 +52,18 @@ class ForgotPasswordController extends Controller
             'password' => [
                 'required',
                 'confirmed',
-                'min:8',
+                PasswordRule::min(8)
+                    ->mixedCase()
+                    ->numbers()
+                    ->symbols(),
             ],
+        ], [
+            'password.required' => 'Password baru wajib diisi.',
+            'password.confirmed' => 'Konfirmasi password baru tidak cocok.',
+            'password.min' => 'Password baru minimal 8 karakter.',
+            'password.mixed' => 'Password harus memiliki huruf besar dan huruf kecil.',
+            'password.numbers' => 'Password harus memiliki minimal satu angka.',
+            'password.symbols' => 'Password harus memiliki minimal satu simbol.',
         ]);
 
         $status = Password::reset(

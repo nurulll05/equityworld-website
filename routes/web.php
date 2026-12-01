@@ -4,7 +4,6 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Http\Request;
 
 use App\Http\Controllers\HomeController;
-use App\Http\Controllers\NewsController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\DashboardController as PortalDashboardController;
 use App\Http\Controllers\ProfileController;
@@ -14,9 +13,10 @@ use App\Http\Controllers\Admin\WebsiteManagementController;
 use App\Http\Controllers\Admin\UserManagementController;
 use App\Http\Controllers\Admin\RoleManagementController;
 use Illuminate\Foundation\Auth\EmailVerificationRequest;
-use Illuminate\Support\Facades\URL;
 use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Admin\ApplicantManagementController;
+use App\Http\Controllers\Admin\AuditLogController;
+use App\Http\Controllers\Admin\SecurityManagementController;
 
 // HALAMAN UTAMA
 Route::get('/', [HomeController::class, 'index'])
@@ -26,8 +26,8 @@ Route::get('/', [HomeController::class, 'index'])
 Route::view('/tentang-kami', 'pages.tentang-kami')
     ->name('about');
 
-Route::view('/legalitas', 'pages.legalitas')
-    ->name('legality');
+Route::view('/galeri-magang', 'pages.galeri-magang')
+    ->name('galeri-magang');
 
 Route::get('/karier', function () {
     $activeApplication = null;
@@ -39,14 +39,19 @@ Route::get('/karier', function () {
             ->first();
     }
 
-    return view('pages.karier', compact('activeApplication'));
+    $staffPositions = HomeController::staffPositions();
+
+    return view('pages.karier', compact(
+        'activeApplication',
+        'staffPositions'
+    ));
 })->name('careers');
 
 Route::view('/magang', 'pages.magang')
     ->name('internship');
 
-Route::get('/berita', [NewsController::class, 'index'])
-    ->name('news');
+Route::view('/dokumentasi', 'pages.dokumentasi')
+    ->name('dokumentasi');
 
 Route::view('/kontak', 'pages.kontak')
     ->name('contact');
@@ -265,6 +270,16 @@ Route::middleware(['auth', 'single.device', 'role:admin'])
                   ->name('update');
 
             });
+
+            // AUDIT LOGS
+            Route::get('/audit-logs', [AuditLogController::class, 'index'])
+                ->name('audit-logs.index');
+            
+            // SECURITY MANAGEMENT
+            Route::get('/security', [
+                SecurityManagementController::class,
+                'index'
+            ])->name('security.index');
 
         // WEBSITE MANAGEMENT / CMS
         Route::prefix('website')
