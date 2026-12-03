@@ -275,22 +275,6 @@
                             >
                         </div>
 
-                        {{-- KETERSEDIAAN BEKERJA --}}
-                        <div>
-                            <label class="mb-2 block text-sm font-semibold text-slate-700">
-                                Ketersediaan Bekerja *
-                            </label>
-
-                            <input
-                                type="text"
-                                name="availability"
-                                placeholder="Contoh: Segera atau 1 bulan setelah diterima"
-                                maxlength="100"
-                                required
-                                class="{{ $fieldClass }}"
-                            >
-                        </div>
-
                         {{-- PENDIDIKAN TERAKHIR --}}
                         <div>
                             <label class="mb-2 block text-sm font-semibold text-slate-700">
@@ -306,24 +290,6 @@
                                 class="{{ $fieldClass }}"
                             >
                         </div>
-
-                        {{-- ASAL UNIVERSITAS --}}
-                        <div>
-                            <label class="mb-2 block text-sm font-semibold text-slate-700">
-                                Asal Universitas / Institusi *
-                            </label>
-
-                            <input
-                                type="text"
-                                name="university"
-                                placeholder="Masukkan nama universitas atau institusi"
-                                maxlength="150"
-                                required
-                                class="{{ $fieldClass }}"
-                            >
-                        </div>
-
-                    </div>
 
                     {{-- TOMBOL TAHAP 1 --}}
                     <div class="mt-4 flex justify-end border-t border-slate-100 pt-2">
@@ -592,9 +558,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 ijazah: 'Silakan unggah ijazah terakhir atau SKL.',
                 pas_foto: 'Silakan unggah pas foto terbaru.',
                 domisili: 'Domisili wajib diisi.',
-                availability: 'Ketersediaan bekerja wajib diisi.',
                 education: 'Pendidikan terakhir wajib diisi.',
-                university: 'Asal universitas atau institusi wajib diisi.',
                 agreement: 'Anda harus menyetujui pernyataan terlebih dahulu.',
             };
 

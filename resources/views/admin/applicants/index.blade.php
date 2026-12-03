@@ -384,6 +384,48 @@ function escapeHtml(value) {
     });
 }
 
+// FORMAT TANGGAL LAHIR
+function formatDateOnly(value) {
+    if (!value) return '-';
+
+    const datePart = String(value).substring(0, 10);
+    const [year, month, day] = datePart.split('-').map(Number);
+
+    const date = new Date(Date.UTC(year, month - 1, day));
+
+    return new Intl.DateTimeFormat('id-ID', {
+        day: '2-digit',
+        month: 'long',
+        year: 'numeric',
+        timeZone: 'UTC'
+    }).format(date);
+}
+
+// FORMAT TANGGAL DAN WAKTU WIB
+function formatDateTimeWIB(value) {
+    if (!value) return '-';
+
+    const normalizedValue = String(value).replace(
+        /\.(\d{3})\d+(?=Z|[+-]\d{2}:?\d{2}$)/,
+        '.$1'
+    );
+
+    const date = new Date(normalizedValue);
+
+    if (isNaN(date.getTime())) return '-';
+
+    return new Intl.DateTimeFormat('id-ID', {
+        day: '2-digit',
+        month: 'long',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hourCycle: 'h23',
+        timeZone: 'Asia/Jakarta'
+    }).format(date) + ' WIB';
+}
+
 function showApplicant(id) {
     const modal = document.getElementById('applicantModal');
     const content = document.getElementById('applicantDetailContent');
@@ -426,7 +468,9 @@ function showApplicant(id) {
             { key: 'cv', label: 'CV / Resume', path: applicant.cv_path },
             { key: 'transcript', label: 'Transkrip Nilai', path: applicant.transcript_path },
             { key: 'photo', label: 'Pas Foto', path: applicant.photo_path },
-            { key: 'ktp', label: 'KTP', path: applicant.ktp_path }
+            { key: 'ktp', label: 'KTP', path: applicant.ktp_path },
+            { key: 'identity', label: 'Dokumen Identitas', path: applicant.identity_path },
+            { key: 'cover_letter', label: 'Surat Pengantar', path: applicant.cover_letter_path }
         ];
 
         const documentHtml = documents.map(document => {
@@ -474,7 +518,7 @@ function showApplicant(id) {
                 <div class="grid gap-x-8 gap-y-5 pl-4 sm:grid-cols-2">
                     ${field('Nama Lengkap', applicant.full_name)}
                     ${field('Tempat Lahir', applicant.birth_place)}
-                    ${field('Tanggal Lahir', applicant.birth_date)}
+                    ${field('Tanggal Lahir', formatDateOnly(applicant.birth_date))}
                     ${field('Jenis Kelamin', applicant.gender)}
                     ${field('Nomor Telepon', applicant.phone)}
                     ${field('Email', applicant.email)}
@@ -495,7 +539,7 @@ function showApplicant(id) {
                     ${field('Ketersediaan', applicant.availability)}
                     ${field('Pendidikan', applicant.education)}
                     ${field('Universitas', applicant.university)}
-                    ${field('Tanggal Melamar', applicant.created_at)}
+                    ${field('Tanggal Melamar', formatDateTimeWIB(applicant.created_at))}
                     ${field('Status Lamaran', statusLabels[applicant.status] ?? applicant.status)}
                 </div>
             </section>

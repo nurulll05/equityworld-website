@@ -8,15 +8,16 @@ return new class extends Migration
 {
     public function up()
     {
-        Schema::table('job_applications', function (Blueprint $table) {
-            $table->unsignedTinyInteger('semester')->nullable()->after('major');
-        });
+        if (!Schema::hasColumn('job_applications', 'semester')) {
+            Schema::table('job_applications', function (Blueprint $table) {
+                $table->unsignedTinyInteger('semester')->nullable()->after('major');
+            });
+        }
     }
 
     public function down()
     {
-        Schema::table('job_applications', function (Blueprint $table) {
-            $table->dropColumn('semester');
-        });
+        // Kolom semester sudah ada sebelum migration ini dijalankan
+        // pada database bersama. Jangan menghapusnya agar data tetap aman.
     }
 };

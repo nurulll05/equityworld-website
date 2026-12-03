@@ -3,7 +3,7 @@
 @section('content')
 
 @php
-    $kategoriMagang = request('kategori', 'Magang Mhasiswa');
+    $kategoriMagang = request('kategori', 'Magang Mahasiswa');
 
     if (!in_array($kategoriMagang, ['Magang SMA/SMK', 'Magang Mahasiswa'])) {
         $kategoriMagang = 'Magang Mahasiswa';
@@ -75,7 +75,66 @@
                 enctype="multipart/form-data"
                 novalidate
             >
-                @csrf
+                @csrf        
+                
+                {{-- TOAST NOTIFICATION --}}
+                @if ($errors->any() || session('error') || session('success') || session('info'))
+
+                    @php
+                        $toastType = $errors->any() || session('error')
+                            ? 'error'
+                            : (session('success') ? 'success' : 'info');
+                    @endphp
+
+                    <div id="form-toast"
+                        style="
+                            position: fixed;
+                            top: 35%;
+                            left: 50%;
+                            transform: translate(-50%, -20px);
+                            z-index: 99999;
+                            width: calc(100% - 32px);
+                            max-width: 480px;
+                            opacity: 0;
+                            visibility: hidden;
+                            transition: opacity .3s ease, transform .3s ease, visibility .3s ease;
+                        "
+                        class="rounded-xl bg-white p-5 shadow-2xl border
+                        {{ $toastType === 'error' ? 'border-red-200' : ($toastType === 'success' ? 'border-green-200' : 'border-blue-200') }}">
+
+                        <div class="flex items-start gap-3">
+
+                            @if ($toastType === 'error')
+                                <span class="text-red-600 text-2xl">✕</span>
+                            @elseif ($toastType === 'success')
+                                <span class="text-green-600 text-2xl">✓</span>
+                            @else
+                                <span class="text-blue-600 text-2xl">ℹ</span>
+                            @endif
+
+                            <div>
+                                <p class="font-semibold
+                                    {{ $toastType === 'error' ? 'text-red-700' : ($toastType === 'success' ? 'text-green-700' : 'text-blue-700') }}">
+                                    {{ $toastType === 'error' ? 'Pengiriman Lamaran Gagal' : ($toastType === 'success' ? 'Lamaran Berhasil Dikirim' : 'Informasi') }}
+                                </p>
+
+                                <div class="mt-1 text-sm text-slate-600">
+                                    @if ($errors->any())
+                                        <ul class="list-disc pl-4">
+                                            @foreach ($errors->all() as $error)
+                                                <li>{{ $error }}</li>
+                                            @endforeach
+                                        </ul>
+                                    @else
+                                        {{ session('error') ?? session('success') ?? session('info') }}
+                                    @endif
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+
+                @endif
 
                 {{-- JENIS LAMARAN --}}
                 <input
@@ -272,22 +331,6 @@
                                 required
                                 class="{{ $fieldClass }} resize-y"
                             ></textarea>
-                        </div>
-
-                        {{-- DOMISILI --}}
-                        <div>
-                            <label class="mb-2 block text-sm font-semibold text-slate-700">
-                                Domisili *
-                            </label>
-
-                            <input
-                                type="text"
-                                name="domisili"
-                                placeholder="Contoh: Surabaya"
-                                maxlength="100"
-                                required
-                                class="{{ $fieldClass }}"
-                            >
                         </div>
 
                         {{-- JENJANG PENDIDIKAN --}}
@@ -634,6 +677,24 @@
 <script>
 document.addEventListener('DOMContentLoaded', function () {
 
+    // 1. TOAST NOTIFICATION
+    const toast = document.getElementById('form-toast');
+
+    if (toast) {
+        setTimeout(() => {
+            toast.style.opacity = '1';
+            toast.style.visibility = 'visible';
+            toast.style.transform = 'translate(-50%, 0)';
+        }, 100);
+
+        setTimeout(() => {
+            toast.style.opacity = '0';
+            toast.style.visibility = 'hidden';
+            toast.style.transform = 'translate(-50%, -20px)';
+        }, 5000);
+    }
+
+    // 2. MENGAMBIL ELEMEN FORMULIR
     const form = document.getElementById('internship-form');
 
     const step1 = document.getElementById('step-1');
@@ -650,17 +711,25 @@ document.addEventListener('DOMContentLoaded', function () {
     const tanggalMulai = document.getElementById('tanggal-mulai');
     const tanggalSelesai = document.getElementById('tanggal-selesai');
 
-    if (!form || !step1 || !step2) return;
+    if (
+        !form || !step1 || !step2 ||
+        !nextButton || !previousButton || !submitButton
+    ) {
+        console.error('Elemen formulir magang tidak ditemukan.');
+        return;
+    }
 
-    // MEMBERSIHKAN NOMOR HP
+    // 3. MEMBERSIHKAN NOMOR HP
     const phoneInput = form.querySelector('[name="no_hp"]');
 
-    phoneInput.addEventListener('input', function () {
-        this.value = this.value.replace(/\D/g, '').slice(0, 13);
-        this.setCustomValidity('');
-    });
+    if (phoneInput) {
+        phoneInput.addEventListener('input', function () {
+            this.value = this.value.replace(/\D/g, '').slice(0, 13);
+            this.setCustomValidity('');
+        });
+    }
 
-    // VALIDASI PERIODE MAGANG
+    // 4. VALIDASI PERIODE MAGANG
     function validateInternshipPeriod() {
 
         tanggalMulai.setCustomValidity('');
@@ -684,19 +753,25 @@ document.addEventListener('DOMContentLoaded', function () {
     tanggalMulai.addEventListener('change', validateInternshipPeriod);
     tanggalSelesai.addEventListener('change', validateInternshipPeriod);
 
-    // PESAN VALIDASI BAHASA INDONESIA
+    // 5. PESAN VALIDASI BAHASA INDONESIA
     function getErrorMessage(field) {
 
         const value = field.type === 'file'
             ? ''
             : field.value.trim();
 
+
         // WAJIB DIISI
         if (field.validity.valueMissing) {
 
             const messages = {
+                nama: 'Nama lengkap wajib diisi.',
+                tempat_lahir: 'Tempat lahir wajib diisi.',
+                tanggal_lahir: 'Tanggal lahir wajib diisi.',
+                jenis_kelamin: 'Silakan pilih jenis kelamin.',
+                no_hp: 'Nomor HP wajib diisi.',
+                email: 'Email wajib diisi.',
                 alamat: 'Alamat lengkap wajib diisi.',
-                domisili: 'Domisili wajib diisi.',
                 jenjang_pendidikan: 'Silakan pilih jenjang pendidikan.',
                 institusi: 'Asal sekolah atau perguruan tinggi wajib diisi.',
                 jurusan: 'Jurusan atau program studi wajib diisi.',
@@ -717,7 +792,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (field.name === 'nama') {
 
             if (!/^[\p{L}][\p{L}\s'.-]*$/u.test(value)) {
-                return 'Nama lengkap hanya boleh berisi huruf. Angka dan simbol yang tidak sesuai tidak diperbolehkan.';
+                return 'Nama lengkap hanya boleh berisi huruf.';
             }
 
             if (value.length < 2) {
@@ -729,7 +804,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (field.name === 'tempat_lahir') {
 
             if (!/^[\p{L}][\p{L}\s'.-]*$/u.test(value)) {
-                return 'Tempat lahir hanya boleh berisi huruf. Angka dan simbol yang tidak sesuai tidak diperbolehkan.';
+                return 'Tempat lahir hanya boleh berisi huruf.';
             }
 
             if (value.length < 2) {
@@ -806,7 +881,7 @@ document.addEventListener('DOMContentLoaded', function () {
         return '';
     }
 
-    // MENAMPILKAN PESAN VALIDASI
+    // 6. MENAMPILKAN PESAN VALIDASI
     function showValidationError(field, message) {
 
         field.setCustomValidity(message);
@@ -820,7 +895,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-    // VALIDASI FIELD
+    // 7. VALIDASI FIELD
     function validateFields(container) {
 
         const fields = container.querySelectorAll(
@@ -831,9 +906,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
         for (const field of fields) {
 
-            if (field.readOnly) continue;
+            if (field.readOnly || field.disabled) continue;
 
             field.setCustomValidity('');
+
 
             // RADIO BUTTON
             if (field.type === 'radio') {
@@ -905,7 +981,7 @@ document.addEventListener('DOMContentLoaded', function () {
         return true;
     }
 
-    // HAPUS PESAN ERROR KETIKA FIELD DIPERBAIKI
+    // 8. HAPUS PESAN ERROR KETIKA FIELD DIPERBAIKI
     form.addEventListener('input', function (event) {
 
         if (event.target.setCustomValidity) {
@@ -922,7 +998,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     });
 
-    // PINDAH KE TAHAP 2
+    // 9. PINDAH KE TAHAP 2
     nextButton.addEventListener('click', function () {
 
         if (!validateFields(step1)) return;
@@ -953,7 +1029,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     });
 
-    // KEMBALI KE TAHAP 1
+    // 10. KEMBALI KE TAHAP 1
     previousButton.addEventListener('click', function () {
 
         step2.classList.add('hidden');
@@ -972,16 +1048,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     });
 
-
-    // KIRIM LAMARAN KE LARAVEL
-    submitButton.addEventListener('click', function () {
-
-        // Periksa seluruh dokumen dan persetujuan
-        if (!validateFields(step2)) {
-            return;
-        }
-
-    // KIRIM LAMARAN KE LARAVEL
+    // 11. KIRIM LAMARAN KE LARAVEL
     submitButton.addEventListener('click', function () {
 
         // Periksa seluruh dokumen dan persetujuan
@@ -993,7 +1060,7 @@ document.addEventListener('DOMContentLoaded', function () {
         submitButton.disabled = true;
         submitButton.textContent = 'Mengirim Lamaran...';
 
-        // Kirim seluruh formulir ke JobApplicationController
+        // Kirim seluruh formulir ke Laravel
         form.requestSubmit();
 
     });

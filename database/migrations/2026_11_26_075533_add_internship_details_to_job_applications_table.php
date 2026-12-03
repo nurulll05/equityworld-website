@@ -8,23 +8,19 @@ return new class extends Migration
 {
     public function up()
     {
-        Schema::table('job_applications', function (Blueprint $table) {
-            $table->string('internship_category', 50)->nullable();
-            $table->string('major', 150)->nullable();
-            $table->date('internship_start_date')->nullable();
-            $table->date('internship_end_date')->nullable();
-        });
+        if (!Schema::hasColumn('job_applications', 'internship_category')) {
+            Schema::table('job_applications', function (Blueprint $table) {
+                $table->string('internship_category', 50)->nullable();
+            });
+        }
     }
 
     public function down()
     {
-        Schema::table('job_applications', function (Blueprint $table) {
-            $table->dropColumn([
-                'internship_category',
-                'major',
-                'internship_start_date',
-                'internship_end_date',
-            ]);
-        });
+        if (Schema::hasColumn('job_applications', 'internship_category')) {
+            Schema::table('job_applications', function (Blueprint $table) {
+                $table->dropColumn('internship_category');
+            });
+        }
     }
 };
