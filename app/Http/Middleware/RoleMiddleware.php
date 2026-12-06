@@ -10,19 +10,18 @@ class RoleMiddleware
 {
     public function handle(Request $request, Closure $next, ...$roles)
     {
-        // PASTIKAN PENGGUNA SUDAH LOGIN
-
+        // Pastikan pengguna sudah login.
         if (!Auth::check()) {
             return redirect()->route('login');
         }
 
-        // AMBIL ROLE PENGGUNA
+        // Ambil role pengguna.
+        $user = Auth::user();
 
-        $userRole = Auth::user()->role;
+        $userRole = $user->role;
 
-        // PERIKSA HAK AKSES
-
-        if (!in_array($userRole, $roles)) {
+        // Periksa hak akses menggunakan strict comparison.
+        if (!in_array($userRole, $roles, true)) {
             abort(403, 'Anda tidak memiliki akses ke halaman ini.');
         }
 

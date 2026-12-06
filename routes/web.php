@@ -17,6 +17,7 @@ use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Admin\ApplicantManagementController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\SecurityManagementController;
+use App\Http\Controllers\HRD\ApplicantController;
 
 // HALAMAN UTAMA
 Route::get('/', [HomeController::class, 'index'])
@@ -29,23 +30,15 @@ Route::view('/tentang-kami', 'pages.tentang-kami')
 Route::view('/galeri-magang', 'pages.galeri-magang')
     ->name('galeri-magang');
 
-Route::get('/karier', function () {
-    $activeApplication = null;
 
-    if (auth()->check() && auth()->user()->role === 'pelamar') {
-        $activeApplication = \App\Models\JobApplication::where('user_id', auth()->id())
-            ->whereNotIn('status', ['ditolak', 'dibatalkan'])
-            ->latest()
-            ->first();
-    }
+// =====================================================
+// HALAMAN KARIER
+// =====================================================
 
-    $staffPositions = HomeController::staffPositions();
-
-    return view('pages.karier', compact(
-        'activeApplication',
-        'staffPositions'
-    ));
-})->name('careers');
+Route::get('/karier', [
+    HomeController::class,
+    'careers'
+])->name('careers');
 
 Route::view('/magang', 'pages.magang')
     ->name('internship');
@@ -306,17 +299,95 @@ Route::middleware(['auth', 'single.device', 'role:admin'])
 
     });
 
-
+// =====================================================
 // DASHBOARD HRD
+// =====================================================
+
 Route::middleware(['auth', 'single.device', 'role:hrd'])
     ->prefix('hrd')
     ->name('hrd.')
     ->group(function () {
 
+        // =================================================
+        // DASHBOARD UTAMA HRD
+        // =================================================
+
         Route::get('/dashboard', [
             PortalDashboardController::class,
             'hrd'
         ])->name('dashboard');
+
+
+        // =================================================
+        // CRUD DATA PELAMAR HRD
+        // =================================================
+
+        // CREATE: TAMBAH PELAMAR
+        Route::post('/applicants', [
+            ApplicantController::class,
+            'store'
+        ])->name('applicants.store');
+
+
+        // READ: DETAIL PELAMAR
+        Route::get('/applicants/{id}', [
+            ApplicantController::class,
+            'show'
+        ])->whereNumber('id')
+          ->name('applicants.show');
+
+
+        // UPDATE: EDIT PELAMAR
+        Route::put('/applicants/{id}', [
+            ApplicantController::class,
+            'update'
+        ])->whereNumber('id')
+          ->name('applicants.update');
+
+
+        // DELETE: HAPUS PELAMAR
+        Route::delete('/applicants/{id}', [
+            ApplicantController::class,
+            'destroy'
+        ])->whereNumber('id')
+          ->name('applicants.destroy');
+
+
+        // DOKUMEN PELAMAR
+        Route::get('/applicants/{id}/documents/{document}', [
+            ApplicantController::class,
+            'viewDocument'
+        ])->whereNumber('id')
+          ->name('applicants.documents.view');
+
+    });
+
+
+// =====================================================
+// DASHBOARD PELAMAR
+// =====================================================
+
+Route::middleware(['auth', 'single.device', 'role:pelamar'])
+    ->prefix('pelamar')
+    ->name('pelamar.')
+    ->group(function () {
+
+        Route::get('/dashboard', [
+            PortalDashboardController::class,
+            'pelamar'
+        ])->name('dashboard');
+
+        // EDIT PROFIL
+        Route::put('/profile', [
+            ProfileController::class,
+            'update'
+        ])->name('profile.update');
+
+        // GANTI PASSWORD
+        Route::put('/password', [
+            ProfileController::class,
+            'updatePassword'
+        ])->name('password.update');
 
     });
 

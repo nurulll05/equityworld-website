@@ -1193,4 +1193,289 @@
     .sidebar-profile-panel .logout-button:hover {
         background: #fee2e2;
     }
+
+    /* =====================================================
+    HRD CRUD APPLICANT MANAGEMENT
+    ===================================================== */
+
+    /* FORM INPUT */
+
+    .form-control {
+        width: 100%;
+        min-height: 40px;
+        padding: 10px 12px;
+        border: 1px solid #dce3ed;
+        border-radius: 7px;
+        background: #ffffff;
+        color: #172b45;
+        font-size: 11px;
+        outline: none;
+        transition: .2s ease;
+    }
+
+    .form-control:focus {
+        border-color: #f7941d;
+        box-shadow: 0 0 0 3px rgba(247,148,29,.12);
+    }
+
+    .form-control::placeholder {
+        color: #a1aab8;
+    }
+
+    textarea.form-control {
+        resize: vertical;
+        min-height: 85px;
+    }
+
+    select.form-control {
+        cursor: pointer;
+    }
+
+    label {
+        display: block;
+        margin-bottom: 7px;
+        color: #344861;
+        font-size: 10px;
+        font-weight: 700;
+    }
+
+    input[type="file"].form-control {
+        padding: 8px;
+        background: #f8f9fc;
+    }
+
+
+    /* FILTER PELAMAR */
+
+    .applicant-filter {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 20px;
+    }
+
+    .applicant-filter .form-control {
+        flex: 1;
+        min-width: 150px;
+    }
+
+    .applicant-filter button,
+    .applicant-filter a {
+        min-height: 40px;
+    }
+
+
+    /* MODAL */
+
+    #applicantFormModal,
+    #applicantDetailModal {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        overflow-y: auto;
+        padding: 25px 15px;
+        background: rgba(11,32,60,.72);
+        backdrop-filter: blur(3px);
+    }
+
+    #applicantFormModal > .card,
+    #applicantDetailModal > .card {
+        width: 100%;
+        max-width: 850px;
+        margin: 20px auto;
+        padding: 25px;
+        background: #ffffff;
+        border-radius: 12px;
+        box-shadow: 0 20px 60px rgba(0,0,0,.18);
+    }
+
+    #applicantDetailModal > .card {
+        max-width: 750px;
+    }
+
+    #applicantFormTitle {
+        font-size: 16px;
+        color: #102b50;
+    }
+
+
+    /* GRID FORM */
+
+    .applicant-form-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0,1fr));
+        gap: 15px;
+    }
+
+    .applicant-form-group {
+        min-width: 0;
+    }
+
+    .applicant-form-full {
+        grid-column: 1 / -1;
+    }
+
+
+    /* DOKUMEN */
+
+    .document-required {
+        color: #c84c4c;
+        font-weight: 700;
+    }
+
+    .applicant-document-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 9px;
+        margin-top: 15px;
+    }
+
+    .applicant-document-list .button {
+        background: #f3f6fb;
+        border-color: #dce3ed;
+        color: #102b50;
+    }
+
+    .applicant-document-list .button:hover {
+        background: #fff1df;
+        border-color: #f7941d;
+    }
+
+
+    /* DETAIL PELAMAR */
+
+    .applicant-detail-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0,1fr));
+        gap: 15px;
+        margin: 20px 0;
+    }
+
+    .applicant-detail-grid > div {
+        padding: 12px;
+        border: 1px solid #e8edf4;
+        border-radius: 8px;
+        background: #f8f9fc;
+    }
+
+    .applicant-detail-grid strong,
+    .applicant-detail-address strong {
+        display: block;
+        margin-bottom: 6px;
+        color: #102b50;
+        font-size: 10px;
+    }
+
+    .applicant-detail-grid p,
+    .applicant-detail-address p {
+        color: #64748b;
+        font-size: 11px;
+        line-height: 1.7;
+        overflow-wrap: anywhere;
+    }
+
+    .applicant-detail-address {
+        margin: 15px 0;
+        padding: 13px;
+        border: 1px solid #e8edf4;
+        border-radius: 8px;
+        background: #f8f9fc;
+    }
+
+    #applicantDetailContent hr {
+        margin: 20px 0;
+        border: 0;
+        border-top: 1px solid #e8edf4;
+    }
+
+    #applicantDetailContent h3 {
+        color: #102b50;
+        font-size: 12px;
+    }
+
+
+    /* TOMBOL AKSI TABEL */
+
+    .applicant-table .button {
+        padding: 7px 10px;
+        font-size: 9px;
+        white-space: nowrap;
+    }
+
+    .applicant-table td {
+        vertical-align: middle;
+    }
+
+
+    /* NOTIFIKASI */
+
+    .page-content .card.page-section ul {
+        color: #c84c4c;
+        font-size: 10px;
+        line-height: 1.8;
+    }
+
+
+    /* CHECKBOX */
+
+    #applicantForm input[type="checkbox"] {
+        width: 14px;
+        height: 14px;
+        accent-color: #f7941d;
+        vertical-align: middle;
+        cursor: pointer;
+    }
+
+
+    /* PAGINATION */
+
+    .pagination-wrap {
+        display: flex;
+        justify-content: flex-end;
+        margin-top: 18px;
+        overflow-x: auto;
+    }
+
+
+    /* RESPONSIVE CRUD */
+
+    @media (max-width: 760px) {
+
+        #applicantFormModal,
+        #applicantDetailModal {
+            padding: 10px;
+        }
+
+        #applicantFormModal > .card,
+        #applicantDetailModal > .card {
+            padding: 17px;
+            margin: 10px auto;
+        }
+
+        .applicant-form-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .applicant-form-full {
+            grid-column: auto;
+        }
+
+        .applicant-detail-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .applicant-filter {
+            flex-direction: column;
+        }
+
+        .applicant-filter .form-control {
+            width: 100%;
+        }
+
+        .applicant-filter button,
+        .applicant-filter a {
+            width: 100%;
+        }
+    }
 </style>

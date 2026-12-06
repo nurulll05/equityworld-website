@@ -10,25 +10,34 @@ class PermissionMiddleware
 {
     public function handle(Request $request, Closure $next, ...$permissions)
     {
-        // Pastikan pengguna sudah login
+        // Pastikan pengguna sudah login.
         if (!Auth::check()) {
             return redirect()->route('login');
         }
 
         $user = Auth::user();
 
-        // Super Admin memiliki seluruh hak akses
+        // Super Admin memiliki seluruh hak akses.
         if ($user->is_super_admin) {
             return $next($request);
         }
 
-        // Periksa apakah pengguna memiliki salah satu permission
-        foreach ($permissions as $permission) {
-            if ($user->hasPermission($permission)) {
-                return $next($request);
-            }
+        // Pastikan permission yang diminta tersedia.
+        if (empty($permissions)) {
+            abort(403, 'Permission belum ditentukan.');
         }
 
-        abort(403, 'Anda tidak memiliki hak akses untuk fitur ini.');
+        // Periksa seluruh permission dalam satu query.
+        $hasPermission = $user->roles()
+            ->whereHas('permissions', function ($query) use ($permissions) {
+                $query->whereIn('permissions.slug', $permissions);
+            })
+            ->exists();
+
+        if (!$hasPermission) {
+            abort(403, 'Anda tidak memiliki hak akses untuk fitur ini.');
+        }
+
+        return $next($request);
     }
 }

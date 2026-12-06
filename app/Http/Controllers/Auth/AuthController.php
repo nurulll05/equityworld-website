@@ -2,28 +2,31 @@
 
 namespace App\Http\Controllers\Auth;
 
-use Illuminate\Support\Facades\RateLimiter;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Carbon;
+use Illuminate\Validation\Rules\Password;
 use App\Models\User;
 use App\Models\AuditLog;
-use Illuminate\Support\Carbon;
 use App\Models\JobApplication;
-use Illuminate\Validation\Rules\Password;
 
 class AuthController extends Controller
 {
-  
+    // =====================================================
     // 1. PROSES LOGIN
+    // =====================================================
+
     public function login(Request $request)
     {
         $authContext = $request->input('auth_context') === 'application'
             ? 'application'
             : 'general';
 
+        // VALIDASI INPUT
         $validator = Validator::make($request->all(), [
             'email' => 'required|email|max:255',
             'password' => 'required|string',
@@ -43,11 +46,15 @@ class AuthController extends Controller
                 ->with('auth_context', $authContext);
         }
 
+        // RATE LIMITER
         $key = 'login:' . strtolower($request->email)
             . '|' . $request->ip();
 
         if (RateLimiter::tooManyAttempts($key, 3)) {
-            $minutes = ceil(RateLimiter::availableIn($key) / 60);
+
+            $minutes = ceil(
+                RateLimiter::availableIn($key) / 60
+            );
 
             return redirect()->route('home')
                 ->withErrors([
@@ -62,22 +69,41 @@ class AuthController extends Controller
             'email' => $request->email,
             'password' => $request->password,
         ];
-    
+
+        // =================================================
+        // PEMERIKSAAN KREDENSIAL
+        // =================================================
+
         if (Auth::validate($credentials)) {
 
-            // Ambil data akun tanpa membuat sesi login baru.
-            $user = User::where('email', $request->email)->first();
+            $user = User::where('email', $request->email)
+                ->first();
 
-            // Periksa status akun.
+            if (!$user) {
+
+                RateLimiter::hit($key, 900);
+
+                return redirect()->route('home')
+                    ->withErrors([
+                        'email' => 'Akun tidak ditemukan.'
+                    ])
+                    ->with('open_auth_modal', 'login')
+                    ->with('auth_context', $authContext);
+            }
+
+            // ---------------------------------------------
+            // PERIKSA STATUS AKUN
+            // ---------------------------------------------
+
             if (!$user->is_active) {
 
-            $this->logFailedLogin(
-                $request,
-                'Login ditolak karena akun sedang dinonaktifkan.',
-                'Login Ditolak'
-            );
+                $this->logFailedLogin(
+                    $request,
+                    'Login ditolak karena akun sedang dinonaktifkan.',
+                    'Login Ditolak'
+                );
 
-            return redirect()->route('home')
+                return redirect()->route('home')
                     ->withErrors([
                         'email' => 'Akun kamu sedang dinonaktifkan. Silakan hubungi administrator.'
                     ])
@@ -86,8 +112,10 @@ class AuthController extends Controller
                     ->with('auth_context', $authContext);
             }
 
-            // Periksa apakah akun masih aktif di perangkat lain.
-            // Sesi dianggap tidak aktif jika tidak ada aktivitas selama 30 menit.
+            // ---------------------------------------------
+            // PERIKSA SINGLE DEVICE LOGIN
+            // ---------------------------------------------
+
             $deviceIsActive = $user->active_session_id
                 && $user->active_session_id !== $request->session()->getId()
                 && $user->active_session_last_activity
@@ -96,11 +124,12 @@ class AuthController extends Controller
 
             if ($deviceIsActive) {
 
-            $this->logFailedLogin(
-                $request,
-                'Login ditolak karena akun sedang aktif di perangkat lain.',
-                'Login Ditolak'
-            );
+                $this->logFailedLogin(
+                    $request,
+                    'Login ditolak karena akun sedang aktif di perangkat lain.',
+                    'Login Ditolak'
+                );
+
                 return redirect()->route('home')
                     ->withErrors([
                         'email' => 'Akun ini sedang aktif di perangkat lain. Silakan logout terlebih dahulu dari perangkat tersebut.'
@@ -110,24 +139,38 @@ class AuthController extends Controller
                     ->with('auth_context', $authContext);
             }
 
-            // Login hanya jika tidak ada perangkat aktif.
-            Auth::login($user, $request->boolean('remember'));
+            // ---------------------------------------------
+            // PROSES LOGIN
+            // ---------------------------------------------
+
+            Auth::login(
+                $user,
+                $request->boolean('remember')
+            );
 
             RateLimiter::clear($key);
 
-            // Regenerasi sesi cukup satu kali.
+            // Regenerasi session untuk keamanan.
             $request->session()->regenerate();
 
-            // Simpan ID sesi setelah regenerasi.
+            // Simpan ID session untuk Single Device Login.
             $user->active_session_id = $request->session()->getId();
             $user->active_session_last_activity = now();
             $user->save();
 
             $user = Auth::user();
 
-            // Catat login hanya untuk role yang dikenali sistem.
-            if (in_array($user->role, ['admin', 'hrd', 'pelamar'], true)) {
-                AuditLog::create([
+            // ---------------------------------------------
+            // CATAT AKTIVITAS LOGIN
+            // ---------------------------------------------
+
+            if (in_array($user->role, [
+                'admin',
+                'hrd',
+                'pelamar'
+            ], true)) {
+
+                $this->writeAuditLog([
                     'user_id' => $user->id,
                     'user_name' => $user->name,
                     'user_role' => $user->role,
@@ -139,51 +182,84 @@ class AuthController extends Controller
                 ]);
             }
 
+            // =================================================
+            // REDIRECT BERDASARKAN ROLE
+            // =================================================
+
+            // ROLE PELAMAR
             if ($user->role === 'pelamar') {
 
-                // Periksa apakah pelamar masih memiliki lamaran aktif.
-                $activeApplication = JobApplication::where('user_id', $user->id)
-                    ->whereNotIn('status', ['ditolak', 'dibatalkan'])
+                $activeApplication = JobApplication::where(
+                    'user_id',
+                    $user->id
+                )
+                    ->whereNotIn('status', [
+                        'ditolak',
+                        'dibatalkan'
+                    ])
                     ->latest()
                     ->first();
 
-                // Jika memiliki lamaran aktif, arahkan ke Status Lamaran.
                 if ($activeApplication) {
+
                     $request->session()->forget('url.intended');
 
                     return redirect()
-                        ->route('pelamar.dashboard', ['tab' => 'lamaran'])
-                        ->with('success', 'Selamat datang kembali, ' . $user->name . '!');
+                        ->route('pelamar.dashboard', [
+                            'tab' => 'lamaran'
+                        ])
+                        ->with(
+                            'success',
+                            'Selamat datang kembali, ' . $user->name . '!'
+                        );
                 }
 
-                // Jika belum memiliki lamaran dan login melalui alur pendaftaran,
                 if ($authContext === 'application') {
-                    return redirect()->intended(route('careers'))
-                        ->with('success', 'Selamat datang, ' . $user->name . '!');
+
+                    return redirect()->intended(
+                        route('careers')
+                    )->with(
+                        'success',
+                        'Selamat datang, ' . $user->name . '!'
+                    );
                 }
 
-                // Jika login biasa dan belum memiliki lamaran, arahkan ke Beranda.
                 $request->session()->forget('url.intended');
 
                 return redirect()->route('home')
-                    ->with('success', 'Selamat datang, ' . $user->name . '!');
+                    ->with(
+                        'success',
+                        'Selamat datang, ' . $user->name . '!'
+                    );
             }
 
+            // ROLE HRD
             if ($user->role === 'hrd') {
+
                 return redirect()->route('hrd.dashboard')
-                    ->with('success', 'Selamat datang, ' . $user->name . '!');
+                    ->with(
+                        'success',
+                        'Selamat datang, ' . $user->name . '!'
+                    );
             }
 
+            // ROLE ADMIN
             if ($user->role === 'admin') {
+
                 return redirect()->route('admin.dashboard')
-                    ->with('success', 'Selamat datang, ' . $user->name . '!');
+                    ->with(
+                        'success',
+                        'Selamat datang, ' . $user->name . '!'
+                    );
             }
 
+            // ROLE TIDAK DIKENALI
             $user->active_session_id = null;
             $user->active_session_last_activity = null;
             $user->save();
 
             Auth::logout();
+
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
@@ -195,15 +271,19 @@ class AuthController extends Controller
                 ->with('auth_context', $authContext);
         }
 
+        // =================================================
+        // LOGIN GAGAL
+        // =================================================
+
         RateLimiter::hit($key, 900);
 
-        // Catat percobaan login yang gagal.
         $this->logFailedLogin(
             $request,
             'Percobaan login gagal karena email atau kata sandi tidak sesuai.'
         );
 
         if (RateLimiter::tooManyAttempts($key, 3)) {
+
             return redirect()->route('home')
                 ->withErrors([
                     'email' => 'Anda telah salah memasukkan kata sandi sebanyak 3 kali. Login dikunci selama 15 menit.'
@@ -222,7 +302,11 @@ class AuthController extends Controller
             ->with('auth_context', $authContext);
     }
 
+
+    // =====================================================
     // 2. PROSES REGISTRASI PELAMAR
+    // =====================================================
+
     public function register(Request $request)
     {
         $authContext = $request->input('auth_context') === 'application'
@@ -230,9 +314,13 @@ class AuthController extends Controller
             : 'general';
 
         $validator = Validator::make($request->all(), [
+
             'name' => 'required|string|max:255',
+
             'email' => 'required|email|max:255|unique:users,email',
+
             'phone' => 'required|string|max:20',
+
             'password' => [
                 'required',
                 'string',
@@ -242,7 +330,9 @@ class AuthController extends Controller
                     ->numbers()
                     ->symbols(),
             ],
+
             'agreement' => 'accepted',
+
         ]);
 
         $messages = [
@@ -258,14 +348,17 @@ class AuthController extends Controller
         $validator->setCustomMessages($messages);
 
         if ($validator->fails()) {
+
             return redirect()->route('home')
                 ->withErrors($validator)
-                ->withInput($request->only('name', 'email', 'phone'))
+                ->withInput(
+                    $request->only('name', 'email', 'phone')
+                )
                 ->with('open_auth_modal', 'register')
                 ->with('auth_context', $authContext);
         }
 
-        $user = User::create([
+        User::create([
             'name' => $request->name,
             'email' => $request->email,
             'phone' => $request->phone,
@@ -280,65 +373,182 @@ class AuthController extends Controller
                 'success',
                 'Registrasi berhasil! Silakan login menggunakan akun yang telah dibuat.'
             );
-        }
+    }
 
+
+    // =====================================================
     // 3. PROSES LOGOUT
+    // =====================================================
+
     public function logout(Request $request)
     {
         $user = Auth::user();
 
-        // Catat aktivitas logout sebelum sesi dihapus.
+        // Simpan ID session sebelum session dihapus.
+        $currentSessionId = $request->session()->getId();
+
+        // -------------------------------------------------
+        // A. CATAT AKTIVITAS LOGOUT
+        // -------------------------------------------------
+
         if ($user) {
-            AuditLog::create([
+
+            $this->writeAuditLog([
+
                 'user_id' => $user->id,
+
                 'user_name' => $user->name,
+
                 'user_role' => $user->role,
+
                 'action' => 'Logout',
+
                 'module' => 'Autentikasi',
+
                 'description' => 'Berhasil keluar dari sistem.',
+
                 'ip_address' => $request->ip(),
+
                 'user_agent' => $request->userAgent(),
+
             ]);
         }
 
-        // Hapus sesi aktif hanya jika ID sesi cocok.
-        if (
-            $user &&
-            $user->active_session_id &&
-            hash_equals(
-                $user->active_session_id,
-                $request->session()->getId()
-            )
-        ) {
-            $user->active_session_id = null;
-            $user->active_session_last_activity = null;
-            $user->save();
+        // -------------------------------------------------
+        // B. HAPUS SINGLE DEVICE SESSION
+        // -------------------------------------------------
+
+        if ($user) {
+
+            try {
+
+                // Pastikan yang dihapus adalah session perangkat
+                // yang sedang melakukan logout.
+                $user->refresh();
+
+                if (
+                    $user->active_session_id &&
+                    hash_equals(
+                        (string) $user->active_session_id,
+                        (string) $currentSessionId
+                    )
+                ) {
+
+                    $user->active_session_id = null;
+
+                    $user->active_session_last_activity = null;
+
+                    $user->save();
+                }
+
+            } catch (\Throwable $e) {
+
+                // Kegagalan penghapusan penanda session
+                // tidak boleh menghentikan proses logout.
+                report($e);
+            }
         }
+
+        // -------------------------------------------------
+        // C. LOGOUT AUTHENTICATION
+        // -------------------------------------------------
 
         Auth::logout();
 
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
+        // -------------------------------------------------
+        // D. HAPUS SESSION LAMA
+        // -------------------------------------------------
+
+        try {
+
+            $request->session()->invalidate();
+
+            $request->session()->regenerateToken();
+
+        } catch (\Throwable $e) {
+
+            report($e);
+        }
+
+        // -------------------------------------------------
+        // E. KEMBALI KE HALAMAN UTAMA
+        // -------------------------------------------------
 
         return redirect()->route('home')
-            ->with('success', 'Kamu berhasil logout.');
+            ->with(
+                'success',
+                'Kamu berhasil logout.'
+            );
     }
 
-    // MENCATAT PERCOBAAN LOGIN YANG GAGAL
-    private function logFailedLogin(Request $request, string $description, string $action = 'Login Gagal')
+
+    // =====================================================
+    // 4. MENYIMPAN AUDIT LOG SECARA AMAN
+    // =====================================================
+
+    /**
+     * Pencatatan audit tidak boleh menggagalkan proses login
+     * maupun logout apabila tabel atau koneksi database bermasalah.
+     */
+    private function writeAuditLog(array $data): bool
     {
-        $user = User::where('email', $request->email)->first();
+        try {
 
-        AuditLog::create([
-            'user_id' => $user?->id,
-            'user_name' => $user?->name ?? $request->email,
-            'user_role' => $user?->role ?? 'unknown',
-            'action' => $action,
-            'module' => 'Autentikasi',
-            'description' => $description,
-            'ip_address' => $request->ip(),
-            'user_agent' => $request->userAgent(),
-        ]);
+            AuditLog::create($data);
+
+            return true;
+
+        } catch (\Throwable $e) {
+
+            // Simpan informasi error ke log Laravel.
+            // Proses autentikasi tetap dilanjutkan.
+            report($e);
+
+            return false;
+        }
     }
 
+
+    // =====================================================
+    // 5. MENCATAT PERCOBAAN LOGIN GAGAL
+    // =====================================================
+
+    private function logFailedLogin(
+        Request $request,
+        string $description,
+        string $action = 'Login Gagal'
+    ) {
+
+        try {
+
+            $user = User::where(
+                'email',
+                $request->email
+            )->first();
+
+            $this->writeAuditLog([
+
+                'user_id' => $user?->id,
+
+                'user_name' => $user?->name ?? $request->email,
+
+                'user_role' => $user?->role ?? 'unknown',
+
+                'action' => $action,
+
+                'module' => 'Autentikasi',
+
+                'description' => $description,
+
+                'ip_address' => $request->ip(),
+
+                'user_agent' => $request->userAgent(),
+
+            ]);
+
+        } catch (\Throwable $e) {
+
+            report($e);
+        }
+    }
 }

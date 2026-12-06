@@ -1,3 +1,4 @@
+
 <?php
 
 use Illuminate\Database\Migrations\Migration;
@@ -6,17 +7,27 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    public function up()
+    public function up(): void
     {
-        Schema::table('job_applications', function (Blueprint $table) {
-            $table->unsignedTinyInteger('semester')->nullable()->after('major');
-        });
+        // Periksa apakah kolom semester sudah tersedia.
+        // Kolom ini sebelumnya sudah ditambahkan oleh
+        // migration 2026_11_23_170947.
+
+        if (!Schema::hasColumn('job_applications', 'semester')) {
+
+            Schema::table('job_applications', function (Blueprint $table) {
+                $table->unsignedTinyInteger('semester')
+                    ->nullable()
+                    ->after('major');
+            });
+
+        }
     }
 
-    public function down()
+    public function down(): void
     {
-        Schema::table('job_applications', function (Blueprint $table) {
-            $table->dropColumn('semester');
-        });
+        // Tidak menghapus kolom semester karena kolom tersebut
+        // sudah dimiliki oleh migration sebelumnya.
+        // Hal ini untuk menjaga data peserta Magang.
     }
 };
