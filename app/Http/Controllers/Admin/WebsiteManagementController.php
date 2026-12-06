@@ -11,15 +11,13 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 class WebsiteManagementController extends Controller
-{
-    /**
-     * Menampilkan Visual Editor.
-     */
+{ 
     public function visual(
         NewsService $newsService,
         RssReader $rssReader,
         CmsService $cmsService
     ) {
+        // 1. MENGAMBIL DATA BERITA
         $news = $newsService
             ->getRelevantNews($rssReader)
             ->take(3)
@@ -44,10 +42,28 @@ class WebsiteManagementController extends Controller
             })
             ->values();
 
+        // 2. MENGAMBIL DATA LAMARAN AKTIF
+        $activeApplication = null;
+
+        if (auth()->check() && auth()->user()->role === 'pelamar') {
+            $activeApplication = \App\Models\JobApplication::where(
+                'user_id',
+                auth()->id()
+            )
+            ->whereNotIn('status', ['ditolak', 'dibatalkan'])
+            ->latest()
+            ->first();
+        }
+
+        // 3. MENAMPILKAN VISUAL EDITOR
         return view('pages.home', [
             'news' => $news,
             'isVisualEditor' => true,
             'cmsContent' => $cmsService->all(),
+
+            // DATA TAMBAHAN UNTUK HALAMAN BERANDA
+            'staffPositions' => \App\Http\Controllers\HomeController::staffPositions(),
+            'activeApplication' => $activeApplication,
         ]);
     }
 

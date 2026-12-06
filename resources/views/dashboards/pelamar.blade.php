@@ -634,7 +634,7 @@
                                     </p>
 
                                     <p class="mt-1 text-sm font-bold text-[#102B4A]">
-                                        {{ $application->created_at->format('d F Y, H:i') }}
+                                        {{ $application->created_at->timezone('Asia/Jakarta')->format('d F Y, H:i') }}
                                     </p>
                                 </div>
 

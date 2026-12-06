@@ -99,8 +99,6 @@ class JobApplicationController extends Controller
 
             'email' => 'required|email|max:255',
 
-            'domisili' => 'required|string|max:100',
-
             'alamat' => 'required|string|max:1000',
 
             'agreement' => 'accepted',
@@ -156,26 +154,19 @@ class JobApplicationController extends Controller
 
         }
 
-
-        // ==========================================
         // VALIDASI KHUSUS STAFF
-        // ==========================================
-
         elseif ($jobType === 'staff') {
 
             $rules = array_merge($rules, [
 
+                'domisili' =>
+                    'required|string|max:100',
+
                 'posisi' =>
                     'required|string|max:150',
 
-                'availability' =>
-                    'required|string|max:100',
-
                 'education' =>
                     'required|string|max:100',
-
-                'university' =>
-                    'required|string|max:150',
 
                 'ktp' =>
                     'required|file|mimes:pdf,jpg,jpeg,png|max:5120',
@@ -187,16 +178,11 @@ class JobApplicationController extends Controller
 
         }
 
-
         // PROSES VALIDASI
 
         $validated = $request->validate($rules);
 
-
-        // ==========================================
         // MENENTUKAN DATA BERDASARKAN JENIS LAMARAN
-        // ==========================================
-
         $category = null;
 
         $major = null;
@@ -237,19 +223,15 @@ class JobApplicationController extends Controller
 
             $position = $validated['posisi'];
 
-            $availability = $validated['availability'];
+             $availability = null;
 
             $education = $validated['education'];
 
-            $university = $validated['university'];
+            $university = null;
 
         }
 
-
-        // ==========================================
         // PENYIMPANAN DOKUMEN
-        // ==========================================
-
         $storedFiles = [];
 
         try {
@@ -407,9 +389,10 @@ class JobApplicationController extends Controller
                 $application->email =
                     $validated['email'];
 
-                $application->domicile =
-                    $validated['domisili'];
-
+                $application->domicile = $jobType === 'staff'
+                    ? $validated['domisili']
+                    : null;
+                    
                 $application->address =
                     $validated['alamat'];
 

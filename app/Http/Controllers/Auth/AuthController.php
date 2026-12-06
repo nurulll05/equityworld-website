@@ -113,11 +113,35 @@ class AuthController extends Controller
             }
 
             // ---------------------------------------------
+            // IDENTIFIKASI PERANGKAT
+            // ---------------------------------------------
+
+            // Ambil identitas perangkat dari middleware IdentifyDevice.
+            $deviceId = $request->attributes->get('device_id');
+
+            if (!$deviceId) {
+
+                return redirect()->route('home')
+                    ->withErrors([
+                        'email' => 'Identitas perangkat tidak dapat dikenali. Silakan muat ulang halaman.'
+                    ])
+                    ->withInput($request->only('email'))
+                    ->with('open_auth_modal', 'login')
+                    ->with('auth_context', $authContext);
+            }
+
+            // Buat hash identitas perangkat.
+            $deviceHash = hash('sha256', (string) $deviceId);
+
+            // ---------------------------------------------
             // PERIKSA SINGLE DEVICE LOGIN
             // ---------------------------------------------
 
             $deviceIsActive = $user->active_session_id
-                && $user->active_session_id !== $request->session()->getId()
+                && !hash_equals(
+                    (string) $user->active_session_id,
+                    $deviceHash
+                )
                 && $user->active_session_last_activity
                 && Carbon::parse($user->active_session_last_activity)
                     ->gt(now()->subMinutes(30));
@@ -153,9 +177,11 @@ class AuthController extends Controller
             // Regenerasi session untuk keamanan.
             $request->session()->regenerate();
 
-            // Simpan ID session untuk Single Device Login.
-            $user->active_session_id = $request->session()->getId();
+            // Simpan hash identitas perangkat setelah login.
+            $user->active_session_id = $deviceHash;
+
             $user->active_session_last_activity = now();
+
             $user->save();
 
             $user = Auth::user();
@@ -385,7 +411,14 @@ class AuthController extends Controller
         $user = Auth::user();
 
         // Simpan ID session sebelum session dihapus.
-        $currentSessionId = $request->session()->getId();
+        $currentSessionId = (string) $request->session()->getId();
+
+        // Ambil identitas perangkat dari middleware.
+        $deviceId = $request->attributes->get('device_id');
+
+        $deviceHash = $deviceId
+            ? hash('sha256', (string) $deviceId)
+            : null;
 
         // -------------------------------------------------
         // A. CATAT AKTIVITAS LOGOUT
@@ -422,17 +455,31 @@ class AuthController extends Controller
 
             try {
 
-                // Pastikan yang dihapus adalah session perangkat
-                // yang sedang melakukan logout.
+                // Ambil data terbaru dari database.
                 $user->refresh();
 
-                if (
-                    $user->active_session_id &&
-                    hash_equals(
-                        (string) $user->active_session_id,
-                        (string) $currentSessionId
-                    )
-                ) {
+                $activeSessionId = (string) (
+                    $user->active_session_id ?? ''
+                );
+
+                // Periksa apakah identitas perangkat cocok.
+                $matchesDevice = $deviceHash !== null
+                    && $activeSessionId !== ''
+                    && hash_equals(
+                        $activeSessionId,
+                        $deviceHash
+                    );
+
+                // Kompatibilitas dengan session lama
+                // yang sebelumnya menyimpan ID session.
+                $matchesLegacySession = $activeSessionId !== ''
+                    && $currentSessionId !== ''
+                    && hash_equals(
+                        $activeSessionId,
+                        $currentSessionId
+                    );
+
+                if ($matchesDevice || $matchesLegacySession) {
 
                     $user->active_session_id = null;
 

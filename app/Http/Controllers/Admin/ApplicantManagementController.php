@@ -74,6 +74,8 @@ class ApplicantManagementController extends Controller
             'transcript' => $applicant->transcript_path,
             'photo' => $applicant->photo_path,
             'ktp' => $applicant->ktp_path,
+            'identity' => $applicant->identity_path,
+            'cover_letter' => $applicant->cover_letter_path,
         ];
 
         // Pastikan jenis dokumen valid

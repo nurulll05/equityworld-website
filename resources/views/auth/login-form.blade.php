@@ -94,8 +94,9 @@
                 type="email"
                 id="loginEmail"
                 name="email"
+                value="{{ old('email', request()->cookie('remembered_email')) }}"
                 placeholder="Masukkan email Anda"
-                autocomplete="email"
+                autocomplete="username"
                 required
                 class="h-10 w-full appearance-none !border-2 !border-solid !border-slate-500 rounded-lg bg-slate-50 pl-10 pr-3 text-xs text-slate-800 outline-none transition-all duration-200 placeholder:text-slate-400 focus:!border-blue-500 focus:bg-white focus:!ring-2 focus:!ring-blue-500/10"
             >
@@ -162,7 +163,10 @@
 
             <input
                 type="checkbox"
+                id="remember"
                 name="remember"
+                value="1"
+                {{ old('remember', request()->cookie('remembered_email') ? '1' : '') ? 'checked' : '' }}
                 class="h-3.5 w-3.5 rounded border-slate-300 accent-orange-500"
             >
 
