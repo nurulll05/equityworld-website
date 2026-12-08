@@ -11,87 +11,248 @@ use Illuminate\Validation\Rule;
 
 class ApplicantController extends Controller
 {
-    /**
-     * HALAMAN DAFTAR PELAMAR
-     * Data yang dikelola pada modul ini adalah Staff.
-     */
-    public function index(Request $request)
+    /*
+    |--------------------------------------------------------------------------
+    | 1. HALAMAN DAFTAR PELAMAR STAFF
+    |--------------------------------------------------------------------------
+    */
+
+    public function indexStaff(Request $request)
     {
-        $query = JobApplication::with('user')
-            ->where('job_type', 'staff');
+        return $this->applicantIndex($request, 'staff');
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | 2. HALAMAN DAFTAR PENDAFTAR MAGANG
+    |--------------------------------------------------------------------------
+    */
+
+    public function indexInternship(Request $request)
+    {
+        return $this->applicantIndex($request, 'internship');
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | 3. PROSES PENCARIAN, FILTER, DAN PAGINATION
+    |--------------------------------------------------------------------------
+    */
+
+    private function applicantIndex(Request $request, string $jobType)
+    {
+        $view = $jobType === 'internship'
+            ? 'hrd.applicants.internship.index'
+            : 'hrd.applicants.staff.index';
+
+
+        $baseQuery = JobApplication::query()
+            ->where('job_type', $jobType);
+
 
         // PENCARIAN
-        if ($request->filled('search')) {
-            $search = $request->search;
 
-            $query->where(function ($q) use ($search) {
-                $q->where('full_name', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%")
-                    ->orWhere('phone', 'like', "%{$search}%")
-                    ->orWhere('position', 'like', "%{$search}%");
+        $query = (clone $baseQuery)->with('user');
+
+        if ($request->filled('search')) {
+
+            $search = trim($request->input('search'));
+
+            $query->where(function ($builder) use ($search) {
+
+                $builder->where(
+                    'full_name',
+                    'like',
+                    "%{$search}%"
+                )
+                ->orWhere(
+                    'email',
+                    'like',
+                    "%{$search}%"
+                )
+                ->orWhere(
+                    'phone',
+                    'like',
+                    "%{$search}%"
+                )
+                ->orWhere(
+                    'position',
+                    'like',
+                    "%{$search}%"
+                );
+
             });
+
         }
+
 
         // FILTER STATUS
+
         if ($request->filled('status')) {
-            $query->where('status', $request->status);
+
+            $query->where(
+                'status',
+                $request->input('status')
+            );
+
         }
 
-        // FILTER CABANG
+
+        // FILTER CABANG PENDAFTARAN
+        // Tetap dipertahankan untuk data lamaran.
+
         if ($request->filled('branch')) {
-            $query->where('branch', $request->branch);
+
+            $query->where(
+                'branch',
+                'like',
+                '%' . trim($request->input('branch')) . '%'
+            );
+
         }
 
-        // URUTKAN DAN PAGINATION
+
+        // DATA PELAMAR
+
         $applicants = $query
             ->latest()
             ->paginate(10)
             ->withQueryString();
 
-        $totalApplicants = JobApplication::where('job_type', 'staff')
+
+        // STATUS PENDAFTARAN
+
+        $pendingStatuses = [
+            'submitted',
+            'pending',
+            'menunggu',
+            'baru',
+            'belum_ditinjau',
+        ];
+
+        $passedStatuses = [
+            'lolos',
+            'lulus',
+            'diterima',
+            'accepted',
+            'passed',
+            'qualified',
+        ];
+
+        $rejectedStatuses = [
+            'ditolak',
+            'rejected',
+            'gagal',
+            'failed',
+        ];
+
+        $processStatuses = [
+            'diproses',
+            'proses',
+            'review',
+            'screening',
+            'administrasi',
+            'tes',
+            'interview',
+            'wawancara',
+        ];
+
+
+        // STATISTIK
+
+        $totalApplicants = (clone $baseQuery)->count();
+
+        $totalPending = (clone $baseQuery)
+            ->whereIn('status', $pendingStatuses)
             ->count();
 
-        $totalPending = JobApplication::where('job_type', 'staff')
-            ->whereIn('status', ['submitted', 'pending'])
+        $totalPassed = (clone $baseQuery)
+            ->whereIn('status', $passedStatuses)
             ->count();
 
-        $totalPassed = JobApplication::where('job_type', 'staff')
-            ->whereIn('status', ['lolos', 'lulus', 'diterima'])
+        $totalRejected = (clone $baseQuery)
+            ->whereIn('status', $rejectedStatuses)
             ->count();
 
-        return view('hrd.applicants.index', compact(
-            'applicants',
-            'totalApplicants',
-            'totalPending',
-            'totalPassed'
-        ));
+        $totalInProcess = (clone $baseQuery)
+            ->whereIn('status', $processStatuses)
+            ->count();
+
+
+        return view($view, [
+
+            'applicants' => $applicants,
+
+            'totalApplicants' => $totalApplicants,
+
+            'totalPending' => $totalPending,
+
+            'totalPassed' => $totalPassed,
+
+            'totalRejected' => $totalRejected,
+
+            'totalInProcess' => $totalInProcess,
+
+            'jobType' => $jobType,
+
+            'pageTitle' => $jobType === 'internship'
+                ? 'Pendaftar Magang'
+                : 'Pelamar Kerja',
+
+        ]);
     }
 
 
-    /**
-     * FORM TAMBAH PELAMAR
-     */
-    public function create()
+    /*
+    |--------------------------------------------------------------------------
+    | 4. FORM TAMBAH PELAMAR
+    |--------------------------------------------------------------------------
+    */
+
+    public function create(Request $request)
     {
+        $jobType = $request->query('type', 'staff');
+
+        $jobType = in_array(
+            $jobType,
+            ['staff', 'internship'],
+            true
+        ) ? $jobType : 'staff';
+
+
         return redirect()
-            ->route('hrd.dashboard', ['page' => 'applicants']);
+            ->route($this->listingRoute($jobType));
     }
 
 
-    /**
-     * MENYIMPAN PELAMAR BARU
-     */
-    public function store(Request $request)
-    {
-        $validated = $request->validate([
+    /*
+    |--------------------------------------------------------------------------
+    | 5. ATURAN VALIDASI PENDAFTARAN
+    |--------------------------------------------------------------------------
+    */
 
-            'user_id' => [
-                'required',
-                'integer',
-                'exists:users,id',
-            ],
+    private function applicantRules(bool $isUpdate = false): array
+    {
+        $documentRule = $isUpdate
+            ? 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120'
+            : 'required|file|mimes:pdf,jpg,jpeg,png|max:5120';
+
+
+        return [
+
+            'user_id' => $isUpdate
+                ? 'sometimes|integer|exists:users,id'
+                : 'required|integer|exists:users,id',
+
+            'job_type' => $isUpdate
+                ? 'sometimes|in:staff,internship'
+                : 'required|in:staff,internship',
 
             'branch' => 'required|string|max:150',
+
+            // DATA PRIBADI
 
             'full_name' => 'required|string|max:255',
 
@@ -112,191 +273,253 @@ class ApplicantController extends Controller
 
             'address' => 'nullable|string',
 
+            // INFORMASI LAMARAN
+
             'position' => 'required|string|max:150',
 
             'availability' => 'nullable|string|max:100',
+
+            // PENDIDIKAN
 
             'education' => 'nullable|string|max:100',
 
             'university' => 'nullable|string|max:150',
 
-            'agreement' => 'nullable|boolean',
+            // INFORMASI MAGANG
 
-            'status' => [
-                'required',
-                'string',
-                'max:50',
+            'internship_category' => 'nullable|string|max:50',
+
+            'major' => 'nullable|string|max:150',
+
+            'semester' => 'nullable|integer|min:1|max:14',
+
+            'internship_start_date' => 'nullable|date',
+
+            'internship_end_date' => [
+                'nullable',
+                'date',
+                'after_or_equal:internship_start_date',
             ],
 
-            'cv' => 'required|file|mimes:pdf|max:5120',
+            // PERSETUJUAN
 
-            'transcript' => 'required|file|mimes:pdf,jpg,jpeg,png|max:5120',
+            'agreement' => 'nullable|boolean',
 
-            'photo' => 'required|image|mimes:jpg,jpeg,png|max:2048',
+            // STATUS
+
+            'status' => 'nullable|string|max:50',
+
+            // DOKUMEN
+
+            'cv' => $documentRule,
+
+            // Transkrip boleh kosong karena kolom database
+            // sudah memiliki dukungan nullable.
+
+            'transcript' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
+
+            'photo' => $isUpdate
+                ? 'nullable|image|mimes:jpg,jpeg,png|max:2048'
+                : 'required_if:job_type,staff|image|mimes:jpg,jpeg,png|max:2048',
 
             'ktp' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
+
+            'identity' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
+
+            'cover_letter' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
 
             'supporting_documents' => 'nullable|array|max:10',
 
             'supporting_documents.*' => 'file|mimes:pdf,jpg,jpeg,png|max:5120',
 
-        ], [
+        ];
+    }
 
-            'user_id.required' => 'Akun pelamar wajib dipilih.',
 
-            'user_id.exists' => 'Akun pengguna tidak ditemukan.',
+    /*
+    |--------------------------------------------------------------------------
+    | 6. DAFTAR DOKUMEN
+    |--------------------------------------------------------------------------
+    */
 
-            'full_name.required' => 'Nama lengkap wajib diisi.',
+    private function documentInputs(): array
+    {
+        return [
 
-            'email.required' => 'Email wajib diisi.',
+            'cv' => [
+                'column' => 'cv_path',
+                'directory' => 'applications/cv',
+            ],
 
-            'email.email' => 'Format email tidak valid.',
+            'transcript' => [
+                'column' => 'transcript_path',
+                'directory' => 'applications/transcripts',
+            ],
 
-            'branch.required' => 'Cabang wajib dipilih.',
+            'photo' => [
+                'column' => 'photo_path',
+                'directory' => 'applications/photos',
+            ],
 
-            'position.required' => 'Posisi pekerjaan wajib diisi.',
+            'ktp' => [
+                'column' => 'ktp_path',
+                'directory' => 'applications/ktp',
+            ],
 
-            'cv.required' => 'CV wajib diunggah.',
+            'identity' => [
+                'column' => 'identity_path',
+                'directory' => 'applications/identity',
+            ],
 
-            'transcript.required' => 'Transkrip wajib diunggah.',
+            'cover_letter' => [
+                'column' => 'cover_letter_path',
+                'directory' => 'applications/cover-letters',
+            ],
 
-            'photo.required' => 'Foto wajib diunggah.',
+        ];
+    }
 
-            'photo.image' => 'File foto harus berupa gambar.',
+
+    /*
+    |--------------------------------------------------------------------------
+    | 7. TAMBAH PELAMAR BARU
+    |--------------------------------------------------------------------------
+    */
+
+    public function store(Request $request)
+    {
+        // DEFAULT STAFF UNTUK FORM LAMA YANG BELUM MEMILIKI job_type.
+
+        $request->merge([
+
+            'job_type' => $request->input('job_type', 'staff'),
 
         ]);
 
+
+        $validated = $request->validate(
+            $this->applicantRules(false)
+        );
+
+
+        $jobType = $validated['job_type'];
+
         $storedFiles = [];
+
 
         try {
 
-            DB::transaction(function () use (
-                $request,
-                $validated,
-                &$storedFiles
-            ) {
+            $data = $validated;
 
-                // SIMPAN DOKUMEN
-                $cvPath = $request->file('cv')
-                    ->store('applications/cv', 'local');
 
-                $transcriptPath = $request->file('transcript')
-                    ->store('applications/transcripts', 'local');
+            // HAPUS INPUT FILE DARI DATA MASS ASSIGNMENT.
 
-                $photoPath = $request->file('photo')
-                    ->store('applications/photos', 'local');
+            foreach (array_keys($this->documentInputs()) as $input) {
+                unset($data[$input]);
+            }
 
-                $storedFiles = [
-                    $cvPath,
-                    $transcriptPath,
-                    $photoPath,
-                ];
+            unset($data['supporting_documents']);
 
-                $ktpPath = null;
 
-                if ($request->hasFile('ktp')) {
-                    $ktpPath = $request->file('ktp')
-                        ->store('applications/ktp', 'local');
+            // PERSIAPAN DATA
 
-                    $storedFiles[] = $ktpPath;
+            $data['agreement'] = $request->boolean('agreement');
+
+            $data['status'] = $validated['status'] ?? 'submitted';
+
+            $data['supporting_documents'] = [];
+
+
+            // SIMPAN DOKUMEN UTAMA
+
+            foreach ($this->documentInputs() as $input => $definition) {
+
+                if ($request->hasFile($input)) {
+
+                    $path = $request->file($input)->store(
+                        $definition['directory'],
+                        'local'
+                    );
+
+                    $storedFiles[] = $path;
+
+                    $data[$definition['column']] = $path;
+
                 }
 
-                // DOKUMEN PENDUKUNG
-                $supportingDocuments = [];
+            }
 
-                if ($request->hasFile('supporting_documents')) {
 
-                    foreach ($request->file('supporting_documents') as $file) {
+            // SIMPAN DOKUMEN PENDUKUNG
 
-                        $path = $file->store(
-                            'applications/supporting-documents',
-                            'local'
-                        );
+            $supportingDocuments = [];
 
-                        $supportingDocuments[] = $path;
-                        $storedFiles[] = $path;
-                    }
+            if ($request->hasFile('supporting_documents')) {
+
+                foreach ($request->file('supporting_documents') as $file) {
+
+                    $path = $file->store(
+                        'applications/supporting-documents',
+                        'local'
+                    );
+
+                    $supportingDocuments[] = $path;
+
+                    $storedFiles[] = $path;
+
                 }
 
-                // SIMPAN DATA PELAMAR
-                JobApplication::create([
+            }
 
-                    'user_id' => $validated['user_id'],
 
-                    'job_type' => 'staff',
+            $data['supporting_documents'] = $supportingDocuments;
 
-                    'branch' => $validated['branch'],
 
-                    'full_name' => $validated['full_name'],
+            // SIMPAN DATABASE
 
-                    'birth_place' => $validated['birth_place'] ?? null,
+            DB::transaction(function () use ($data) {
 
-                    'birth_date' => $validated['birth_date'] ?? null,
-
-                    'gender' => $validated['gender'] ?? null,
-
-                    'phone' => $validated['phone'],
-
-                    'email' => $validated['email'],
-
-                    'domicile' => $validated['domicile'] ?? null,
-
-                    'address' => $validated['address'] ?? null,
-
-                    'position' => $validated['position'],
-
-                    'availability' => $validated['availability'] ?? null,
-
-                    'education' => $validated['education'] ?? null,
-
-                    'university' => $validated['university'] ?? null,
-
-                    'cv_path' => $cvPath,
-
-                    'transcript_path' => $transcriptPath,
-
-                    'photo_path' => $photoPath,
-
-                    'ktp_path' => $ktpPath,
-
-                    'supporting_documents' => $supportingDocuments,
-
-                    'agreement' => $request->boolean('agreement'),
-
-                    'status' => $validated['status'],
-
-                ]);
+                JobApplication::create($data);
 
             });
 
+
         } catch (\Throwable $e) {
 
-            // HAPUS FILE JIKA PENYIMPANAN DATABASE GAGAL
-            foreach ($storedFiles as $path) {
-                Storage::disk('local')->delete($path);
-            }
+            $this->deleteStoredFiles($storedFiles);
 
             report($e);
 
             return back()
                 ->withInput()
-                ->with('error', 'Gagal menyimpan data pelamar.');
+                ->with(
+                    'error',
+                    'Gagal menyimpan data pendaftaran. Periksa kembali struktur database dan dokumen.'
+                );
+
         }
 
+
         return redirect()
-            ->route('hrd.dashboard', ['page' => 'applicants'])
-            ->with('success', 'Data pelamar berhasil ditambahkan.');
+            ->route($this->listingRoute($jobType))
+            ->with(
+                'success',
+                'Data pendaftaran berhasil ditambahkan.'
+            );
     }
 
 
-    /**
-     * MELIHAT DETAIL PELAMAR
-     */
+    /*
+    |--------------------------------------------------------------------------
+    | 8. DETAIL PELAMAR DAN PENDAFTAR MAGANG
+    |--------------------------------------------------------------------------
+    */
+
     public function show($id)
     {
         $applicant = JobApplication::with('user')
-            ->where('job_type', 'staff')
             ->findOrFail($id);
+
 
         return response()->json([
 
@@ -307,6 +530,12 @@ class ApplicantController extends Controller
                 'id' => $applicant->id,
 
                 'user_id' => $applicant->user_id,
+
+                'job_type' => $applicant->job_type,
+
+                'branch' => $applicant->branch,
+
+                // DATA PRIBADI
 
                 'full_name' => $applicant->full_name,
 
@@ -324,19 +553,39 @@ class ApplicantController extends Controller
 
                 'address' => $applicant->address,
 
-                'branch' => $applicant->branch,
+                // LAMARAN
 
                 'position' => $applicant->position,
 
                 'availability' => $applicant->availability,
 
+                // PENDIDIKAN
+
                 'education' => $applicant->education,
 
                 'university' => $applicant->university,
 
+                // MAGANG
+
+                'internship_category' => $applicant->internship_category,
+
+                'major' => $applicant->major,
+
+                'semester' => $applicant->semester,
+
+                'internship_start_date' =>
+                    $applicant->internship_start_date?->format('Y-m-d'),
+
+                'internship_end_date' =>
+                    $applicant->internship_end_date?->format('Y-m-d'),
+
+                // STATUS
+
                 'status' => $applicant->status,
 
                 'agreement' => $applicant->agreement,
+
+                // DOKUMEN
 
                 'cv_path' => $applicant->cv_path,
 
@@ -346,9 +595,15 @@ class ApplicantController extends Controller
 
                 'ktp_path' => $applicant->ktp_path,
 
-                'supporting_documents' => $applicant->supporting_documents,
+                'identity_path' => $applicant->identity_path,
 
-                'created_at' => $applicant->created_at?->format('d-m-Y H:i'),
+                'cover_letter_path' => $applicant->cover_letter_path,
+
+                'supporting_documents' =>
+                    $applicant->supporting_documents ?? [],
+
+                'created_at' =>
+                    $applicant->created_at?->format('d-m-Y H:i'),
 
             ],
 
@@ -356,211 +611,203 @@ class ApplicantController extends Controller
     }
 
 
-    /**
-     * FORM EDIT PELAMAR
-     */
+    /*
+    |--------------------------------------------------------------------------
+    | 9. FORM EDIT PELAMAR
+    |--------------------------------------------------------------------------
+    */
+
     public function edit($id)
     {
+        $applicant = JobApplication::findOrFail($id);
+
         return redirect()
-            ->route('hrd.dashboard', ['page' => 'applicants'])
+            ->route($this->listingRoute($applicant->job_type))
             ->with('edit_applicant_id', $id);
     }
 
 
-    /**
-     * MEMPERBARUI DATA PELAMAR
-     */
+    /*
+    |--------------------------------------------------------------------------
+    | 10. MEMPERBARUI DATA PELAMAR
+    |--------------------------------------------------------------------------
+    */
+
     public function update(Request $request, $id)
     {
-        $applicant = JobApplication::where('job_type', 'staff')
-            ->findOrFail($id);
+        $applicant = JobApplication::findOrFail($id);
 
-        $validated = $request->validate([
 
-            'branch' => 'required|string|max:150',
+        $validated = $request->validate(
+            $this->applicantRules(true)
+        );
 
-            'full_name' => 'required|string|max:255',
-
-            'birth_place' => 'nullable|string|max:100',
-
-            'birth_date' => 'nullable|date|before_or_equal:today',
-
-            'gender' => [
-                'nullable',
-                Rule::in(['Laki-laki', 'Perempuan']),
-            ],
-
-            'phone' => 'required|string|max:25',
-
-            'email' => 'required|email|max:255',
-
-            'domicile' => 'nullable|string|max:100',
-
-            'address' => 'nullable|string',
-
-            'position' => 'required|string|max:150',
-
-            'availability' => 'nullable|string|max:100',
-
-            'education' => 'nullable|string|max:100',
-
-            'university' => 'nullable|string|max:150',
-
-            'agreement' => 'nullable|boolean',
-
-            'status' => 'required|string|max:50',
-
-            'cv' => 'nullable|file|mimes:pdf|max:5120',
-
-            'transcript' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
-
-            'photo' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
-
-            'ktp' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
-
-            'supporting_documents' => 'nullable|array|max:10',
-
-            'supporting_documents.*' => 'file|mimes:pdf,jpg,jpeg,png|max:5120',
-
-        ]);
 
         $newFiles = [];
 
+        $oldFiles = [];
+
+
         try {
 
-            DB::transaction(function () use (
-                $request,
-                $validated,
-                $applicant,
-                &$newFiles
-            ) {
+            $data = $validated;
 
-                $data = [
 
-                    'branch' => $validated['branch'],
+            // HAPUS INPUT FILE DARI MASS ASSIGNMENT.
 
-                    'full_name' => $validated['full_name'],
+            foreach (array_keys($this->documentInputs()) as $input) {
+                unset($data[$input]);
+            }
 
-                    'birth_place' => $validated['birth_place'] ?? null,
+            unset($data['supporting_documents']);
 
-                    'birth_date' => $validated['birth_date'] ?? null,
+            unset($data['job_type']);
 
-                    'gender' => $validated['gender'] ?? null,
+            unset($data['user_id']);
 
-                    'phone' => $validated['phone'],
 
-                    'email' => $validated['email'],
+            $data['agreement'] = $request->boolean('agreement');
 
-                    'domicile' => $validated['domicile'] ?? null,
 
-                    'address' => $validated['address'] ?? null,
+            // GANTI DOKUMEN UTAMA JIKA DIUNGGAH ULANG.
 
-                    'position' => $validated['position'],
+            foreach ($this->documentInputs() as $input => $definition) {
 
-                    'availability' => $validated['availability'] ?? null,
+                if ($request->hasFile($input)) {
 
-                    'education' => $validated['education'] ?? null,
+                    $column = $definition['column'];
 
-                    'university' => $validated['university'] ?? null,
+                    $oldPath = $applicant->{$column};
 
-                    'agreement' => $request->boolean('agreement'),
-
-                    'status' => $validated['status'],
-
-                ];
-
-                // DOKUMEN YANG DIGANTI
-                $documentFields = [
-                    'cv' => 'cv_path',
-                    'transcript' => 'transcript_path',
-                    'photo' => 'photo_path',
-                    'ktp' => 'ktp_path',
-                ];
-
-                foreach ($documentFields as $input => $column) {
-
-                    if ($request->hasFile($input)) {
-
-                        $folder = match ($input) {
-                            'cv' => 'cv',
-                            'transcript' => 'transcripts',
-                            'photo' => 'photos',
-                            'ktp' => 'ktp',
-                        };
-
-                        $path = $request->file($input)->store(
-                            "applications/{$folder}",
-                            'local'
-                        );
-
-                        $newFiles[] = $path;
-
-                        $data[$column] = $path;
+                    if ($oldPath) {
+                        $oldFiles[] = $oldPath;
                     }
+
+
+                    $path = $request->file($input)->store(
+                        $definition['directory'],
+                        'local'
+                    );
+
+                    $newFiles[] = $path;
+
+                    $data[$column] = $path;
+
                 }
 
-                // DOKUMEN PENDUKUNG BARU DITAMBAHKAN
-                $supportingDocuments = $applicant->supporting_documents ?? [];
+            }
 
-                if ($request->hasFile('supporting_documents')) {
 
-                    foreach ($request->file('supporting_documents') as $file) {
+            // PERTAHANKAN DOKUMEN PENDUKUNG LAMA.
 
-                        $path = $file->store(
-                            'applications/supporting-documents',
-                            'local'
-                        );
+            $supportingDocuments =
+                $applicant->supporting_documents ?? [];
 
-                        $newFiles[] = $path;
 
-                        $supportingDocuments[] = $path;
-                    }
+            // TAMBAHKAN DOKUMEN PENDUKUNG BARU.
+
+            if ($request->hasFile('supporting_documents')) {
+
+                foreach ($request->file('supporting_documents') as $file) {
+
+                    $path = $file->store(
+                        'applications/supporting-documents',
+                        'local'
+                    );
+
+                    $supportingDocuments[] = $path;
+
+                    $newFiles[] = $path;
+
                 }
 
-                $data['supporting_documents'] = $supportingDocuments;
+            }
+
+
+            $data['supporting_documents'] = $supportingDocuments;
+
+
+            // UPDATE DATABASE.
+
+            DB::transaction(function () use ($applicant, $data) {
 
                 $applicant->update($data);
 
             });
 
+
+            // HAPUS DOKUMEN LAMA SETELAH UPDATE BERHASIL.
+
+            $this->deleteStoredFiles($oldFiles);
+
+
         } catch (\Throwable $e) {
 
-            foreach ($newFiles as $path) {
-                Storage::disk('local')->delete($path);
-            }
+            // FILE BARU DIHAPUS JIKA UPDATE GAGAL.
+
+            $this->deleteStoredFiles($newFiles);
 
             report($e);
 
             return back()
                 ->withInput()
-                ->with('error', 'Gagal memperbarui data pelamar.');
+                ->with(
+                    'error',
+                    'Gagal memperbarui data pendaftaran.'
+                );
+
         }
 
+
         return redirect()
-            ->route('hrd.dashboard', ['page' => 'applicants'])
-            ->with('success', 'Data pelamar berhasil diperbarui.');
+            ->route($this->listingRoute($applicant->job_type))
+            ->with(
+                'success',
+                'Data pendaftaran berhasil diperbarui.'
+            );
     }
 
 
-    /**
-     * MENGHAPUS DATA LAMARAN
-     * Akun pengguna tidak ikut dihapus.
-     */
+    /*
+    |--------------------------------------------------------------------------
+    | 11. MENGHAPUS DATA PENDAFTARAN
+    |--------------------------------------------------------------------------
+    |
+    | Akun User tidak ikut dihapus.
+    |
+    */
+
     public function destroy($id)
     {
-        $applicant = JobApplication::where('job_type', 'staff')
-            ->findOrFail($id);
+        $applicant = JobApplication::findOrFail($id);
+
 
         $files = [
+
             $applicant->cv_path,
+
             $applicant->transcript_path,
+
             $applicant->photo_path,
+
             $applicant->ktp_path,
+
+            $applicant->identity_path,
+
+            $applicant->cover_letter_path,
+
         ];
 
+
         foreach ($applicant->supporting_documents ?? [] as $path) {
+
             $files[] = $path;
+
         }
+
+
+        $jobType = $applicant->job_type;
+
 
         DB::transaction(function () use ($applicant) {
 
@@ -568,32 +815,31 @@ class ApplicantController extends Controller
 
         });
 
-        foreach (array_filter($files) as $path) {
 
-            // Hanya hapus file dalam direktori aplikasi.
-            if (
-                is_string($path) &&
-                str_starts_with($path, 'applications/') &&
-                !str_contains($path, '..')
-            ) {
-                Storage::disk('local')->delete($path);
-            }
+        // HAPUS DOKUMEN SETELAH DATA DATABASE TERHAPUS.
 
-        }
+        $this->deleteStoredFiles($files);
+
 
         return redirect()
-            ->route('hrd.dashboard', ['page' => 'applicants'])
-            ->with('success', 'Data lamaran berhasil dihapus. Akun pengguna tetap tersimpan.');
+            ->route($this->listingRoute($jobType))
+            ->with(
+                'success',
+                'Data pendaftaran berhasil dihapus. Akun pengguna tetap tersimpan.'
+            );
     }
 
 
-    /**
-     * MELIHAT DOKUMEN PELAMAR
-     */
+    /*
+    |--------------------------------------------------------------------------
+    | 12. MELIHAT DOKUMEN PELAMAR
+    |--------------------------------------------------------------------------
+    */
+
     public function viewDocument($id, $document)
     {
-        $applicant = JobApplication::where('job_type', 'staff')
-            ->findOrFail($id);
+        $applicant = JobApplication::findOrFail($id);
+
 
         $documents = [
 
@@ -605,54 +851,144 @@ class ApplicantController extends Controller
 
             'ktp' => $applicant->ktp_path,
 
+            'identity' => $applicant->identity_path,
+
+            'cover-letter' => $applicant->cover_letter_path,
+
         ];
 
-        // DOKUMEN PENDUKUNG
-        if (preg_match('/^supporting-(\d+)$/', $document, $matches)) {
+
+        // DOKUMEN PENDUKUNG.
+
+        if (
+            preg_match(
+                '/^supporting-(\d+)$/',
+                $document,
+                $matches
+            )
+        ) {
 
             $index = (int) $matches[1];
 
-            $supporting = $applicant->supporting_documents ?? [];
+            $supportingDocuments =
+                $applicant->supporting_documents ?? [];
 
-            $path = $supporting[$index] ?? null;
+            $path = $supportingDocuments[$index] ?? null;
 
         } else {
 
             if (!array_key_exists($document, $documents)) {
+
                 abort(404, 'Jenis dokumen tidak ditemukan.');
+
             }
 
             $path = $documents[$document];
+
         }
 
+
+        // VALIDASI PATH.
+
         if (
+
             !$path ||
+
             !is_string($path) ||
+
+            !str_starts_with($path, 'applications/') ||
+
             str_contains($path, '..') ||
+
             !Storage::disk('local')->exists($path)
+
         ) {
+
             abort(404, 'Dokumen tidak ditemukan.');
+
         }
+
+
+        // VALIDASI MIME TYPE.
 
         $mimeType = Storage::disk('local')->mimeType($path);
 
+
         $allowedMimeTypes = [
+
             'application/pdf',
+
             'image/jpeg',
+
             'image/png',
+
         ];
 
+
         if (!in_array($mimeType, $allowedMimeTypes, true)) {
+
             abort(404, 'Format dokumen tidak didukung.');
+
         }
 
+
         return response()->file(
+
             Storage::disk('local')->path($path),
+
             [
+
                 'Content-Type' => $mimeType,
+
                 'Content-Disposition' => 'inline',
+
                 'X-Content-Type-Options' => 'nosniff',
+
             ]
+
         );
     }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | 13. ROUTE HALAMAN BERDASARKAN JENIS PENDAFTARAN
+    |--------------------------------------------------------------------------
+    */
+
+    private function listingRoute(string $jobType): string
+    {
+        return $jobType === 'internship'
+            ? 'hrd.applicants.internship.index'
+            : 'hrd.applicants.staff.index';
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | 14. PENGHAPUSAN FILE DOKUMEN DENGAN AMAN
+    |--------------------------------------------------------------------------
+    */
+
+    private function deleteStoredFiles(array $files): void
+    {
+        foreach (array_filter($files) as $path) {
+
+            if (
+
+                is_string($path) &&
+
+                str_starts_with($path, 'applications/') &&
+
+                !str_contains($path, '..')
+
+            ) {
+
+                Storage::disk('local')->delete($path);
+
+            }
+
+        }
+    }
+
 }

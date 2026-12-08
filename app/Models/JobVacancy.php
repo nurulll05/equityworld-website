@@ -16,7 +16,6 @@ class JobVacancy extends Model
         'title',
         'description',
         'qualifications',
-        'branch',
         'employment_type',
         'deadline',
         'status',

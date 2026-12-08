@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\JobApplication;
-use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -29,8 +28,12 @@ class DashboardController extends Controller
 
     /*
     |--------------------------------------------------------------------------
-    | 2. DASHBOARD HRD DAN SISTEM INFORMASI EKSEKUTIF
+    | 2. DASHBOARD HRD BARU
     |--------------------------------------------------------------------------
+    |
+    | Controller ini hanya bertanggung jawab terhadap Dashboard HRD.
+    | Halaman lain menggunakan Controller masing-masing.
+    |
     */
 
     public function hrd(Request $request)
@@ -39,7 +42,7 @@ class DashboardController extends Controller
 
         /*
         |--------------------------------------------------------------------------
-        | A. IDENTITAS PENGGUNA DAN NAVIGASI
+        | A. IDENTITAS PENGGUNA
         |--------------------------------------------------------------------------
         */
 
@@ -49,67 +52,29 @@ class DashboardController extends Controller
 
         $avatar = strtoupper(substr($displayName, 0, 1));
 
-        $pageDetails = [
-            'home' => [
-                'title' => 'Dashboard HRD',
-                'description' => 'Ringkasan dan analisis rekrutmen Equityworld Futures.',
-            ],
+        $dashboardPage = 'home';
 
-            'applicants' => [
-                'title' => 'Data Pelamar',
-                'description' => 'Pengelolaan data dan dokumen pelamar Staff.',
-            ],
+        $pageTitle = 'Dashboard HRD';
 
-            'vacancies' => [
-                'title' => 'Lowongan Kerja',
-                'description' => 'Pengelolaan dan publikasi lowongan kerja.',
-            ],
-
-            'internship' => [
-                'title' => 'Formulir Magang',
-                'description' => 'Pengelolaan peserta dan dokumen program Magang.',
-            ],
-
-            'schedule' => [
-                'title' => 'Jadwal Seleksi',
-                'description' => 'Pengelolaan jadwal wawancara dan seleksi.',
-            ],
-
-            'results' => [
-                'title' => 'Hasil Seleksi',
-                'description' => 'Penilaian, evaluasi, dan keputusan seleksi.',
-            ],
-
-            'reports' => [
-                'title' => 'Laporan Rekrutmen',
-                'description' => 'Analisis dan pelaporan kegiatan rekrutmen.',
-            ],
-        ];
-
-        $allowedPages = array_keys($pageDetails);
-
-        $dashboardPage = $request->query('page', 'home');
-
-        if (!in_array($dashboardPage, $allowedPages, true)) {
-            $dashboardPage = 'home';
-        }
-
-        $pageTitle = $pageDetails[$dashboardPage]['title'];
-
-        $pageDescription = $pageDetails[$dashboardPage]['description'];
+        $pageDescription =
+            'Ringkasan dan analisis rekrutmen Equityworld Futures.';
 
         $today = Carbon::now()->translatedFormat('d F Y');
 
 
         /*
         |--------------------------------------------------------------------------
-        | B. DETEKSI TABEL DAN KOLOM DATABASE
+        | B. DETEKSI TABEL DATABASE
         |--------------------------------------------------------------------------
         */
 
         $hasApplications = Schema::hasTable('job_applications');
 
+        $hasUsers = Schema::hasTable('users');
+
         $hasVacancies = Schema::hasTable('job_vacancies');
+
+        $hasInternshipPrograms = Schema::hasTable('internship_programs');
 
         $hasSchedules = Schema::hasTable('selection_schedules');
 
@@ -119,12 +84,35 @@ class DashboardController extends Controller
 
         $hasInternshipDocuments = Schema::hasTable('internship_documents');
 
-        $hasUsers = Schema::hasTable('users');
+
+        /*
+        |--------------------------------------------------------------------------
+        | C. DETEKSI KOLOM JOB APPLICATIONS
+        |--------------------------------------------------------------------------
+        */
+
+        $hasApplicationJobType = $hasApplications
+            && Schema::hasColumn('job_applications', 'job_type');
+
+        $hasApplicationStatus = $hasApplications
+            && Schema::hasColumn('job_applications', 'status');
+
+        $hasApplicationCreatedAt = $hasApplications
+            && Schema::hasColumn('job_applications', 'created_at');
+
+        $hasApplicationBranch = $hasApplications
+            && Schema::hasColumn('job_applications', 'branch');
+
+        $hasApplicationPosition = $hasApplications
+            && Schema::hasColumn('job_applications', 'position');
+
+        $hasApplicationUserId = $hasApplications
+            && Schema::hasColumn('job_applications', 'user_id');
 
 
         /*
         |--------------------------------------------------------------------------
-        | C. DEFINISI STATUS REKRUTMEN
+        | D. DEFINISI STATUS REKRUTMEN
         |--------------------------------------------------------------------------
         */
 
@@ -166,7 +154,7 @@ class DashboardController extends Controller
 
         /*
         |--------------------------------------------------------------------------
-        | D. NORMALISASI STATUS
+        | E. HELPER NORMALISASI STATUS
         |--------------------------------------------------------------------------
         */
 
@@ -176,41 +164,52 @@ class DashboardController extends Controller
             $pendingStatuses,
             $inProcessStatuses
         ) {
+
             $value = strtolower(trim((string) $value));
 
             if (in_array($value, $passedStatuses, true)) {
+
                 return [
                     'label' => 'Lolos / Diterima',
                     'class' => 'success',
                 ];
+
             }
 
             if (in_array($value, $rejectedStatuses, true)) {
+
                 return [
                     'label' => 'Tidak Lolos',
                     'class' => 'danger',
                 ];
+
             }
 
             if (in_array($value, ['interview', 'wawancara'], true)) {
+
                 return [
                     'label' => 'Wawancara',
                     'class' => 'info',
                 ];
+
             }
 
             if (in_array($value, $pendingStatuses, true)) {
+
                 return [
                     'label' => 'Menunggu',
                     'class' => 'warning',
                 ];
+
             }
 
             if (in_array($value, $inProcessStatuses, true)) {
+
                 return [
                     'label' => ucwords(str_replace('_', ' ', $value)),
                     'class' => 'info',
                 ];
+
             }
 
             return [
@@ -220,12 +219,13 @@ class DashboardController extends Controller
 
                 'class' => 'neutral',
             ];
+
         };
 
 
         /*
         |--------------------------------------------------------------------------
-        | E. HELPER FILTER STATUS
+        | F. HELPER FILTER STATUS
         |--------------------------------------------------------------------------
         */
 
@@ -234,8 +234,11 @@ class DashboardController extends Controller
             string $column,
             array $statuses
         ) {
+
             if (empty($statuses)) {
+
                 return $query->whereRaw('1 = 0');
+
             }
 
             $placeholders = implode(
@@ -247,29 +250,37 @@ class DashboardController extends Controller
                 "LOWER(TRIM(COALESCE({$column}, ''))) IN ({$placeholders})",
                 $statuses
             );
+
         };
 
 
         /*
         |--------------------------------------------------------------------------
-        | F. NILAI DEFAULT
+        | G. NILAI DEFAULT DASHBOARD
         |--------------------------------------------------------------------------
         */
+
+        // IDENTITAS DAN DATA PENDAFTAR
 
         $totalApplications = 0;
 
         $todayApplications = 0;
 
+        $totalStaff = 0;
+
+        $totalInternship = 0;
+
         $passedApplications = 0;
 
         $rejectedApplications = 0;
 
+        $pendingApplications = 0;
+
+        $activeProcessApplications = 0;
+
         $inProcessApplications = 0;
 
-        $pendingApplications = 0; 
-        $totalStaff = 0;
-
-        $totalInternship = 0;
+        $otherApplications = 0;
 
         $totalPending = 0;
 
@@ -280,11 +291,24 @@ class DashboardController extends Controller
         $conversionRate = 0;
 
 
-        // LOWONGAN
+        // ALIAS STATISTIK
 
-        $activeVacancies = 0;
+        $totalRejected = 0;
+
+        $totalInProcess = 0;
+
+        $totalStaffApplications = 0;
+
+        $totalInternshipApplications = 0;
+
+        $totalApplicants = 0;
+
+
+        // LOWONGAN PEKERJAAN
 
         $totalVacancies = 0;
+
+        $activeVacancies = 0;
 
         $draftVacancies = 0;
 
@@ -294,20 +318,48 @@ class DashboardController extends Controller
             ? 'Lowongan Published yang belum melewati batas pendaftaran'
             : 'Tabel lowongan belum tersedia';
 
-        $vacancyTable = $hasVacancies ? 'job_vacancies' : null;
+        $vacancyTable = $hasVacancies
+            ? 'job_vacancies'
+            : null;
 
-        $vacancyTitleColumn = $hasVacancies ? 'title' : null;
+        $vacancyTitleColumn = $hasVacancies
+            && Schema::hasColumn('job_vacancies', 'title')
+                ? 'title'
+                : null;
 
-        $vacancyLocationColumn = $hasVacancies ? 'branch' : null;
+        // Lowongan tidak menggunakan kolom cabang.
+        $vacancyLocationColumn = null;
 
-        $vacancyStatusColumn = $hasVacancies ? 'status' : null;
+        $vacancyStatusColumn = $hasVacancies
+            && Schema::hasColumn('job_vacancies', 'status')
+                ? 'status'
+                : null;
 
         $vacancyActiveColumn = null;
 
         $vacancyRows = collect();
 
 
-        // PELAMAR
+        // PROGRAM MAGANG
+
+        $totalInternshipPrograms = 0;
+
+        $activeInternshipPrograms = 0;
+
+        $publishedInternshipPrograms = 0;
+
+        $draftInternshipPrograms = 0;
+
+        $closedInternshipPrograms = 0;
+
+        $archivedInternshipPrograms = 0;
+
+        $totalPrograms = 0;
+
+        $programModuleAvailable = $hasInternshipPrograms;
+
+
+        // DATA PELAMAR TERBARU
 
         $applicantRows = collect();
 
@@ -333,6 +385,10 @@ class DashboardController extends Controller
 
         $typeAnalytics = collect();
 
+        $maxBranchTotal = 1;
+
+        $maxPositionTotal = 1;
+
 
         // DRILLDOWN
 
@@ -347,7 +403,7 @@ class DashboardController extends Controller
         );
 
 
-        // JADWAL
+        // JADWAL SELEKSI
 
         $totalSchedules = 0;
 
@@ -363,14 +419,14 @@ class DashboardController extends Controller
         $selectionResultRows = collect();
 
 
-        // RIWAYAT
+        // RIWAYAT SELEKSI
 
         $totalSelectionHistories = 0;
 
         $selectionHistoryRows = collect();
 
 
-        // DOKUMEN
+        // DOKUMEN MAGANG
 
         $totalInternshipDocuments = 0;
 
@@ -382,10 +438,12 @@ class DashboardController extends Controller
 
         $emailFailedCount = 0;
 
+        $failedDocumentCount = 0;
+
         $internshipDocumentRows = collect();
 
 
-        // LAPORAN
+        // LAPORAN RINGKAS DASHBOARD
 
         $reportSummary = [
             'total' => 0,
@@ -398,332 +456,323 @@ class DashboardController extends Controller
 
         $reportRows = collect();
 
-        $reportFrom = $request->query('from');
+        $reportFrom = null;
 
-        $reportTo = $request->query('to');
+        $reportTo = null;
 
-        $reportBranch = $request->query('branch');
+        $reportBranch = null;
 
-        $reportType = $request->query('job_type');
-
-
-        /*
-        |--------------------------------------------------------------------------
-        | G. STATUS KETERSEDIAAN MODUL
-        |--------------------------------------------------------------------------
-        */
-
-        $scheduleModuleAvailable = $hasSchedules;
-
-        $documentModuleAvailable = $hasInternshipDocuments;
-
-        $resultModuleAvailable = $hasSelectionResults;
-
-        $historyModuleAvailable = $hasSelectionHistories;
-
-
-        
-/*
-|--------------------------------------------------------------------------
-| 1. AGREGASI DATA PELAMAR UNTUK EXECUTIVE DASHBOARD
-|--------------------------------------------------------------------------
-*/
-
-if ($hasApplications) {
-
-    $applicationsTable = DB::table('job_applications');
-
-    $hasJobTypeColumn = Schema::hasColumn(
-        'job_applications',
-        'job_type'
-    );
-
-    $hasStatusColumn = Schema::hasColumn(
-        'job_applications',
-        'status'
-    );
-
-    /*
-    |--------------------------------------------------------------------------
-    | TOTAL PENDAFTAR
-    |--------------------------------------------------------------------------
-    */
-
-    $totalApplications = (clone $applicationsTable)->count();
-
-
-    /*
-    |--------------------------------------------------------------------------
-    | PENDAFTAR HARI INI
-    |--------------------------------------------------------------------------
-    */
-
-    if (Schema::hasColumn('job_applications', 'created_at')) {
-
-        $todayApplications = (clone $applicationsTable)
-            ->where('created_at', '>=', Carbon::today())
-            ->where('created_at', '<', Carbon::tomorrow())
-            ->count();
-
-    }
-
-
-    /*
-    |--------------------------------------------------------------------------
-    | PERBANDINGAN STAFF DAN MAGANG
-    |--------------------------------------------------------------------------
-    */
-
-    if ($hasJobTypeColumn) {
-
-        $totalStaff = (clone $applicationsTable)
-            ->whereRaw(
-                "LOWER(TRIM(COALESCE(job_type, ''))) = ?",
-                ['staff']
-            )
-            ->count();
-
-        $totalInternship = (clone $applicationsTable)
-            ->whereRaw(
-                "LOWER(TRIM(COALESCE(job_type, ''))) = ?",
-                ['internship']
-            )
-            ->count();
-
-    }
-
-
-    /*
-    |--------------------------------------------------------------------------
-    | AGREGASI STATUS PELAMAR
-    |--------------------------------------------------------------------------
-    */
-
-    if ($hasStatusColumn) {
-
-        // Pelamar diterima.
-        $passedApplications = $applyStatusFilter(
-            clone $applicationsTable,
-            'status',
-            $passedStatuses
-        )->count();
-
-
-        // Pelamar ditolak.
-        $rejectedApplications = $applyStatusFilter(
-            clone $applicationsTable,
-            'status',
-            $rejectedStatuses
-        )->count();
-
-
-        // Pelamar dengan status menunggu.
-        $pendingApplications = $applyStatusFilter(
-            clone $applicationsTable,
-            'status',
-            $pendingStatuses
-        )->count();
-
-
-        // Pelamar yang sudah menjalani tahapan seleksi.
-        $activeProcessApplications = $applyStatusFilter(
-            clone $applicationsTable,
-            'status',
-            $inProcessStatuses
-        )->count();
+        $reportType = null;
 
 
         /*
         |--------------------------------------------------------------------------
-        | TOTAL DALAM PROSES
-        |--------------------------------------------------------------------------
-        |
-        | Status menunggu dan tahapan seleksi aktif digabungkan
-        | agar KPI mencerminkan seluruh lamaran yang belum final.
-        |
-        */
-
-        $inProcessApplications =
-            $pendingApplications + $activeProcessApplications;
-
-
-        /*
-        |--------------------------------------------------------------------------
-        | PENERIMAAN STAFF DAN MAGANG
+        | H. AGREGASI DATA PENDAFTARAN
         |--------------------------------------------------------------------------
         */
 
-        if ($hasJobTypeColumn) {
+        if ($hasApplications) {
 
-            $staffQuery = (clone $applicationsTable)
-                ->whereRaw(
-                    "LOWER(TRIM(COALESCE(job_type, ''))) = ?",
-                    ['staff']
-                );
-
-            $internshipQuery = (clone $applicationsTable)
-                ->whereRaw(
-                    "LOWER(TRIM(COALESCE(job_type, ''))) = ?",
-                    ['internship']
-                );
+            $applicationsTable = DB::table('job_applications');
 
 
-            // Staff menunggu.
-            $totalPending = $applyStatusFilter(
-                clone $staffQuery,
-                'status',
-                $pendingStatuses
-            )->count();
+            // TOTAL PENDAFTAR
+
+            $totalApplications = (clone $applicationsTable)->count();
+
+            $totalApplicants = $totalApplications;
 
 
-            // Staff diterima.
-            $totalPassed = $applyStatusFilter(
-                clone $staffQuery,
-                'status',
-                $passedStatuses
-            )->count();
+            // PENDAFTAR HARI INI
+
+            if ($hasApplicationCreatedAt) {
+
+                $todayApplications = (clone $applicationsTable)
+
+                    ->where(
+                        'created_at',
+                        '>=',
+                        Carbon::today()
+                    )
+
+                    ->where(
+                        'created_at',
+                        '<',
+                        Carbon::tomorrow()
+                    )
+
+                    ->count();
+
+            }
 
 
-            // Magang diterima.
-            $totalInternshipPassed = $applyStatusFilter(
-                clone $internshipQuery,
-                'status',
-                $passedStatuses
-            )->count();
+            // JUMLAH STAFF DAN MAGANG
+
+            if ($hasApplicationJobType) {
+
+                $totalStaff = (clone $applicationsTable)
+
+                    ->whereRaw(
+                        "LOWER(TRIM(COALESCE(job_type, ''))) = ?",
+                        ['staff']
+                    )
+
+                    ->count();
+
+
+                $totalInternship = (clone $applicationsTable)
+
+                    ->whereRaw(
+                        "LOWER(TRIM(COALESCE(job_type, ''))) = ?",
+                        ['internship']
+                    )
+
+                    ->count();
+
+            }
+
+
+            // STATUS PENDAFTAR
+
+            if ($hasApplicationStatus) {
+
+                $passedApplications = $applyStatusFilter(
+                    clone $applicationsTable,
+                    'status',
+                    $passedStatuses
+                )->count();
+
+
+                $rejectedApplications = $applyStatusFilter(
+                    clone $applicationsTable,
+                    'status',
+                    $rejectedStatuses
+                )->count();
+
+
+                $pendingApplications = $applyStatusFilter(
+                    clone $applicationsTable,
+                    'status',
+                    $pendingStatuses
+                )->count();
+
+
+                $activeProcessApplications = $applyStatusFilter(
+                    clone $applicationsTable,
+                    'status',
+                    $inProcessStatuses
+                )->count();
+
+
+                // TOTAL BELUM FINAL
+
+                $inProcessApplications =
+                    $pendingApplications + $activeProcessApplications;
+
+
+                // STATUS STAFF DAN MAGANG
+
+                if ($hasApplicationJobType) {
+
+                    $staffQuery = (clone $applicationsTable)
+
+                        ->whereRaw(
+                            "LOWER(TRIM(COALESCE(job_type, ''))) = ?",
+                            ['staff']
+                        );
+
+
+                    $internshipQuery = (clone $applicationsTable)
+
+                        ->whereRaw(
+                            "LOWER(TRIM(COALESCE(job_type, ''))) = ?",
+                            ['internship']
+                        );
+
+
+                    $totalPending = $applyStatusFilter(
+                        clone $staffQuery,
+                        'status',
+                        $pendingStatuses
+                    )->count();
+
+
+                    $totalPassed = $applyStatusFilter(
+                        clone $staffQuery,
+                        'status',
+                        $passedStatuses
+                    )->count();
+
+
+                    $totalInternshipPassed = $applyStatusFilter(
+                        clone $internshipQuery,
+                        'status',
+                        $passedStatuses
+                    )->count();
+
+                }
+
+            }
 
         }
 
-    }
-
-}
-
-
-/*
-|--------------------------------------------------------------------------
-| CONVERSION RATE
-|--------------------------------------------------------------------------
-*/
-
-$conversionRate = $totalApplications > 0
-    ? round(
-        ($passedApplications / $totalApplications) * 100,
-        2
-    )
-    : 0;
-
-
-/*
-|--------------------------------------------------------------------------
-| DISTRIBUSI STATUS PELAMAR
-|--------------------------------------------------------------------------
-*/
-
-$otherApplications = max(
-    0,
-    $totalApplications
-        - $passedApplications
-        - $rejectedApplications
-        - $inProcessApplications
-);
-
-
-$statusDistribution = [
-
-    [
-        'label' => 'Diterima',
-        'key' => 'accepted',
-        'total' => $passedApplications,
-        'percentage' => $totalApplications > 0
-            ? round(($passedApplications / $totalApplications) * 100, 1)
-            : 0,
-    ],
-
-    [
-        'label' => 'Dalam Proses',
-        'key' => 'in_process',
-        'total' => $inProcessApplications,
-        'percentage' => $totalApplications > 0
-            ? round(($inProcessApplications / $totalApplications) * 100, 1)
-            : 0,
-    ],
-
-    [
-        'label' => 'Ditolak',
-        'key' => 'rejected',
-        'total' => $rejectedApplications,
-        'percentage' => $totalApplications > 0
-            ? round(($rejectedApplications / $totalApplications) * 100, 1)
-            : 0,
-    ],
-
-    [
-        'label' => 'Lainnya',
-        'key' => 'other',
-        'total' => $otherApplications,
-        'percentage' => $totalApplications > 0
-            ? round(($otherApplications / $totalApplications) * 100, 1)
-            : 0,
-    ],
-
-];
-
-
-/*
-|--------------------------------------------------------------------------
-| PERBANDINGAN PENDAFTAR STAFF DAN MAGANG
-|--------------------------------------------------------------------------
-*/
-
-$recruitmentTypeComparison = [
-
-    [
-        'label' => 'Staff',
-        'key' => 'staff',
-        'applicants' => $totalStaff,
-        'accepted' => $totalPassed,
-        'conversion_rate' => $totalStaff > 0
-            ? round(($totalPassed / $totalStaff) * 100, 1)
-            : 0,
-    ],
-
-    [
-        'label' => 'Magang',
-        'key' => 'internship',
-        'applicants' => $totalInternship,
-        'accepted' => $totalInternshipPassed,
-        'conversion_rate' => $totalInternship > 0
-            ? round(($totalInternshipPassed / $totalInternship) * 100, 1)
-            : 0,
-    ],
-
-];
-
-
-/*
-|--------------------------------------------------------------------------
-| KOMPATIBILITAS DATA ANALYTICS
-|--------------------------------------------------------------------------
-*/
-
-$typeAnalytics = [
-
-    [
-        'label' => 'Staff',
-        'key' => 'staff',
-        'total' => $totalStaff,
-    ],
-
-    [
-        'label' => 'Magang',
-        'key' => 'internship',
-        'total' => $totalInternship,
-    ],
-
-];
 
         /*
         |--------------------------------------------------------------------------
-        | 2. DATA LOWONGAN KERJA
+        | I. ALIAS STATISTIK
+        |--------------------------------------------------------------------------
+        */
+
+        $totalStaffApplications = $totalStaff;
+
+        $totalInternshipApplications = $totalInternship;
+
+        $totalRejected = $rejectedApplications;
+
+        $totalInProcess = $inProcessApplications;
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | J. CONVERSION RATE
+        |--------------------------------------------------------------------------
+        */
+
+        $conversionRate = $totalApplications > 0
+
+            ? round(
+                ($passedApplications / $totalApplications) * 100,
+                2
+            )
+
+            : 0;
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | K. DISTRIBUSI STATUS
+        |--------------------------------------------------------------------------
+        */
+
+        $otherApplications = max(
+            0,
+            $totalApplications
+                - $passedApplications
+                - $rejectedApplications
+                - $inProcessApplications
+        );
+
+
+        $statusDistribution = [
+
+            [
+                'label' => 'Diterima',
+                'key' => 'accepted',
+                'total' => $passedApplications,
+                'percentage' => $totalApplications > 0
+                    ? round(
+                        ($passedApplications / $totalApplications) * 100,
+                        1
+                    )
+                    : 0,
+            ],
+
+            [
+                'label' => 'Dalam Proses',
+                'key' => 'in_process',
+                'total' => $inProcessApplications,
+                'percentage' => $totalApplications > 0
+                    ? round(
+                        ($inProcessApplications / $totalApplications) * 100,
+                        1
+                    )
+                    : 0,
+            ],
+
+            [
+                'label' => 'Ditolak',
+                'key' => 'rejected',
+                'total' => $rejectedApplications,
+                'percentage' => $totalApplications > 0
+                    ? round(
+                        ($rejectedApplications / $totalApplications) * 100,
+                        1
+                    )
+                    : 0,
+            ],
+
+            [
+                'label' => 'Lainnya',
+                'key' => 'other',
+                'total' => $otherApplications,
+                'percentage' => $totalApplications > 0
+                    ? round(
+                        ($otherApplications / $totalApplications) * 100,
+                        1
+                    )
+                    : 0,
+            ],
+
+        ];
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | L. PERBANDINGAN STAFF DAN MAGANG
+        |--------------------------------------------------------------------------
+        */
+
+        $recruitmentTypeComparison = [
+
+            [
+                'label' => 'Staff',
+                'key' => 'staff',
+                'applicants' => $totalStaff,
+                'accepted' => $totalPassed,
+                'conversion_rate' => $totalStaff > 0
+                    ? round(
+                        ($totalPassed / $totalStaff) * 100,
+                        1
+                    )
+                    : 0,
+            ],
+
+            [
+                'label' => 'Magang',
+                'key' => 'internship',
+                'applicants' => $totalInternship,
+                'accepted' => $totalInternshipPassed,
+                'conversion_rate' => $totalInternship > 0
+                    ? round(
+                        ($totalInternshipPassed / $totalInternship) * 100,
+                        1
+                    )
+                    : 0,
+            ],
+
+        ];
+
+
+        $typeAnalytics = [
+
+            [
+                'label' => 'Staff',
+                'key' => 'staff',
+                'total' => $totalStaff,
+            ],
+
+            [
+                'label' => 'Magang',
+                'key' => 'internship',
+                'total' => $totalInternship,
+            ],
+
+        ];
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | M. DATA LOWONGAN PEKERJAAN
         |--------------------------------------------------------------------------
         */
 
@@ -731,12 +780,14 @@ $typeAnalytics = [
 
             $vacancyQuery = DB::table('job_vacancies');
 
+
             $totalVacancies = (clone $vacancyQuery)->count();
 
 
             if (Schema::hasColumn('job_vacancies', 'status')) {
 
                 $activeVacancyQuery = (clone $vacancyQuery)
+
                     ->where('status', 'published');
 
 
@@ -745,7 +796,12 @@ $typeAnalytics = [
                     $activeVacancyQuery->where(function ($query) {
 
                         $query->whereNull('deadline')
-                            ->orWhereDate('deadline', '>=', Carbon::today());
+
+                            ->orWhereDate(
+                                'deadline',
+                                '>=',
+                                Carbon::today()
+                            );
 
                     });
 
@@ -756,22 +812,44 @@ $typeAnalytics = [
 
 
                 $draftVacancies = (clone $vacancyQuery)
+
                     ->where('status', 'draft')
+
                     ->count();
 
 
                 $closedVacancies = (clone $vacancyQuery)
+
                     ->where('status', 'closed')
+
                     ->count();
 
             }
 
 
-            if ($dashboardPage === 'vacancies') {
+            $vacancyActiveColumn = 'status';
+
+
+            // DATA LOWONGAN TERBARU UNTUK DASHBOARD
+
+            if (Schema::hasColumn('job_vacancies', 'created_at')) {
 
                 $vacancyRows = $vacancyQuery
+
                     ->orderByDesc('created_at')
-                    ->limit(100)
+
+                    ->limit(5)
+
+                    ->get();
+
+            } else {
+
+                $vacancyRows = $vacancyQuery
+
+                    ->orderByDesc('id')
+
+                    ->limit(5)
+
                     ->get();
 
             }
@@ -781,241 +859,176 @@ $typeAnalytics = [
 
         /*
         |--------------------------------------------------------------------------
-        | 3. AKUN PELAMAR UNTUK FORM CRUD
+        | N. DATA PROGRAM MAGANG
         |--------------------------------------------------------------------------
         */
 
-        if ($dashboardPage === 'applicants' && $hasUsers) {
+        if ($hasInternshipPrograms) {
 
-            $availableUsers = User::query()
-                ->where('role', 'pelamar')
-                ->orderBy('name')
-                ->get(['id', 'name', 'email']);
+            $programQuery = DB::table('internship_programs');
+
+
+            $totalInternshipPrograms = (clone $programQuery)->count();
+
+
+            if (
+                Schema::hasColumn(
+                    'internship_programs',
+                    'status'
+                )
+            ) {
+
+                $publishedInternshipPrograms = (clone $programQuery)
+
+                    ->where('status', 'published')
+
+                    ->count();
+
+
+                $draftInternshipPrograms = (clone $programQuery)
+
+                    ->where('status', 'draft')
+
+                    ->count();
+
+
+                $closedInternshipPrograms = (clone $programQuery)
+
+                    ->where('status', 'closed')
+
+                    ->count();
+
+
+                $archivedInternshipPrograms = (clone $programQuery)
+
+                    ->where('status', 'archived')
+
+                    ->count();
+
+
+                $activeInternshipPrograms =
+                    $publishedInternshipPrograms;
+
+            }
 
         }
 
 
+        $totalPrograms = $totalInternshipPrograms;
+
+
         /*
         |--------------------------------------------------------------------------
-        | 4. DATA PELAMAR BERDASARKAN MENU
+        | O. DATA PELAMAR TERBARU UNTUK DASHBOARD
         |--------------------------------------------------------------------------
         */
 
-        $pagesWithApplicantTable = [
-            'home',
-            'applicants',
-            'internship',
-            'results',
-        ];
+        if ($hasApplications) {
+
+            $applicantQuery = DB::table('job_applications as ja');
 
 
-        if (
-            $hasApplications &&
-            in_array($dashboardPage, $pagesWithApplicantTable, true)
-        ) {
+            if ($hasUsers && $hasApplicationUserId) {
 
-            $applicationSelect = [
-                'job_applications.id',
-                'job_applications.user_id',
-                'job_applications.full_name',
-                'job_applications.position',
-                'job_applications.job_type',
-                'job_applications.email',
-                'job_applications.phone',
-                'job_applications.branch',
-                'job_applications.status',
-                'job_applications.created_at',
-                'account.name as account_name',
-            ];
-
-
-            $optionalColumns = [
-                'internship_category',
-                'major',
-                'university',
-                'semester',
-                'internship_start_date',
-                'internship_end_date',
-            ];
-
-
-            foreach ($optionalColumns as $optionalColumn) {
-
-                if (
-                    Schema::hasColumn(
-                        'job_applications',
-                        $optionalColumn
-                    )
-                ) {
-
-                    $applicationSelect[] =
-                        'job_applications.' . $optionalColumn;
-
-                }
-
-            }
-
-
-            $query = DB::table('job_applications')
-                ->leftJoin(
+                $applicantQuery->leftJoin(
                     'users as account',
                     'account.id',
                     '=',
-                    'job_applications.user_id'
-                )
-                ->select($applicationSelect);
+                    'ja.user_id'
+                );
 
-
-            if ($dashboardPage === 'applicants') {
-
-                $query->where('job_applications.job_type', 'staff');
-
-            }
-
-
-            if ($dashboardPage === 'internship') {
-
-                $query->where('job_applications.job_type', 'internship');
-
-            }
-
-
-            if (
-                $dashboardPage === 'results' &&
-                Schema::hasColumn('job_applications', 'status')
-            ) {
-
-                $query->whereNotIn(
-                    DB::raw("LOWER(TRIM(job_applications.status))"),
-                    $pendingStatuses
+                $applicantQuery->addSelect(
+                    'account.name as account_name'
                 );
 
             }
 
 
-            if (
-                in_array($dashboardPage, ['applicants', 'internship'], true) &&
-                $request->filled('search')
-            ) {
+            $applicantQuery->addSelect('ja.*');
 
-                $search = trim($request->input('search'));
 
-                $query->where(function ($subQuery) use ($search) {
+            if ($hasApplicationCreatedAt) {
 
-                    $subQuery->where(
-                        'job_applications.full_name',
-                        'like',
-                        "%{$search}%"
-                    )
-                    ->orWhere(
-                        'job_applications.email',
-                        'like',
-                        "%{$search}%"
-                    )
-                    ->orWhere(
-                        'job_applications.phone',
-                        'like',
-                        "%{$search}%"
-                    )
-                    ->orWhere(
-                        'job_applications.position',
-                        'like',
-                        "%{$search}%"
-                    );
+                $applicantQuery->orderByDesc('ja.created_at');
 
-                });
+            } else {
+
+                $applicantQuery->orderByDesc('ja.id');
 
             }
 
 
-            if (
-                in_array($dashboardPage, ['applicants', 'internship'], true) &&
-                $request->filled('status')
-            ) {
-
-                $query->where(
-                    'job_applications.status',
-                    $request->input('status')
-                );
-
-            }
-
-
-            if (
-                in_array($dashboardPage, ['applicants', 'internship'], true) &&
-                $request->filled('branch')
-            ) {
-
-                $query->where(
-                    'job_applications.branch',
-                    'like',
-                    '%' . trim($request->input('branch')) . '%'
-                );
-
-            }
-
-
-            $query->orderByDesc('job_applications.created_at');
-
-
-            $perPage = $dashboardPage === 'home' ? 8 : 15;
-
-            $pageName = $dashboardPage . '_applications_page';
-
-
-            $applicantPaginator = $query->paginate(
-                $perPage,
+            $applicantPaginator = $applicantQuery->paginate(
+                8,
                 ['*'],
-                $pageName
+                'dashboard_applications_page'
             );
 
 
             $applicantRows = $applicantPaginator
+
                 ->getCollection()
+
                 ->map(function ($row) use ($getStatus) {
 
                     $rawType = strtolower(
-                        trim((string) $row->job_type)
+                        trim((string) ($row->job_type ?? ''))
                     );
 
+
                     $typeLabel = $rawType === 'staff'
+
                         ? 'Staff'
+
                         : (
                             $rawType === 'internship'
+
                                 ? 'Magang'
-                                : ucwords(str_replace('_', ' ', $rawType))
+
+                                : ucwords(
+                                    str_replace('_', ' ', $rawType)
+                                )
                         );
 
 
                     return [
+
                         'id' => $row->id,
 
-                        'user_id' => $row->user_id,
+                        'user_id' => $row->user_id ?? null,
 
                         'name' => $row->full_name
-                            ?: ($row->account_name ?: 'Pelamar #' . $row->id),
+                            ?: ($row->account_name ?? 'Pelamar #' . $row->id),
 
                         'type' => $typeLabel,
 
                         'job_type' => $rawType,
 
-                        'position' => $row->position ?: 'Belum ditentukan',
+                        'position' => $row->position
+                            ?? 'Belum ditentukan',
 
-                        'email' => $row->email ?: '-',
+                        'email' => $row->email ?? '-',
 
-                        'phone' => $row->phone ?: '-',
+                        'phone' => $row->phone ?? '-',
 
-                        'branch' => $row->branch ?: '-',
+                        'branch' => $row->branch ?? '-',
 
-                        'status' => $getStatus($row->status),
+                        'status' => $getStatus(
+                            $row->status ?? ''
+                        ),
 
-                        'raw_status' => $row->status,
+                        'raw_status' => $row->status ?? '',
 
-                        'date' => $row->created_at
-                            ? Carbon::parse($row->created_at)->format('d M Y')
+                        'date' => !empty($row->created_at)
+
+                            ? Carbon::parse(
+                                $row->created_at
+                            )->format('d M Y')
+
                             : '-',
 
-                        'internship_category' => $row->internship_category ?? null,
+                        'internship_category' =>
+                            $row->internship_category ?? null,
 
                         'major' => $row->major ?? null,
 
@@ -1023,9 +1036,12 @@ $typeAnalytics = [
 
                         'semester' => $row->semester ?? null,
 
-                        'internship_start_date' => $row->internship_start_date ?? null,
+                        'internship_start_date' =>
+                            $row->internship_start_date ?? null,
 
-                        'internship_end_date' => $row->internship_end_date ?? null,
+                        'internship_end_date' =>
+                            $row->internship_end_date ?? null,
+
                     ];
 
                 });
@@ -1038,17 +1054,19 @@ $typeAnalytics = [
 
         /*
         |--------------------------------------------------------------------------
-        | 5. GRAFIK PENDAFTARAN ENAM BULAN
+        | P. GRAFIK PENDAFTARAN ENAM BULAN
         |--------------------------------------------------------------------------
         */
 
         if (
             $hasApplications &&
-            in_array($dashboardPage, ['home', 'reports'], true)
+            $hasApplicationCreatedAt
         ) {
 
             $chartStart = Carbon::now()
+
                 ->startOfMonth()
+
                 ->subMonths(5);
 
 
@@ -1060,60 +1078,117 @@ $typeAnalytics = [
 
 
                 $chartMonths[$key] = [
+
                     'label' => $month->translatedFormat('M Y'),
+
                     'total' => 0,
+
                     'passed' => 0,
+
                     'rejected' => 0,
+
                     'staff' => 0,
+
                     'internship' => 0,
+
                 ];
 
             }
 
 
-            $monthlyRows = DB::table('job_applications')
+            $monthlyQuery = DB::table('job_applications')
 
                 ->selectRaw(
                     "DATE_FORMAT(created_at, '%Y-%m') as month_key"
                 )
 
-                ->selectRaw('COUNT(*) as total')
+                ->selectRaw('COUNT(*) as total');
 
-                ->selectRaw(
-                    'SUM(
+
+            if ($hasApplicationStatus) {
+
+                $passedPlaceholders = implode(
+                    ',',
+                    array_fill(0, count($passedStatuses), '?')
+                );
+
+                $rejectedPlaceholders = implode(
+                    ',',
+                    array_fill(0, count($rejectedStatuses), '?')
+                );
+
+
+                $monthlyQuery->selectRaw(
+                    "SUM(
                         CASE
-                            WHEN LOWER(TRIM(status)) IN (' .
-                            implode(',', array_fill(0, count($passedStatuses), '?')) .
-                            ')
+                            WHEN LOWER(TRIM(COALESCE(status, '')))
+                            IN ({$passedPlaceholders})
                             THEN 1 ELSE 0
                         END
-                    ) as passed',
+                    ) as passed",
                     $passedStatuses
-                )
+                );
 
-                ->selectRaw(
-                    'SUM(
+
+                $monthlyQuery->selectRaw(
+                    "SUM(
                         CASE
-                            WHEN LOWER(TRIM(status)) IN (' .
-                            implode(',', array_fill(0, count($rejectedStatuses), '?')) .
-                            ')
+                            WHEN LOWER(TRIM(COALESCE(status, '')))
+                            IN ({$rejectedPlaceholders})
                             THEN 1 ELSE 0
                         END
-                    ) as rejected',
+                    ) as rejected",
                     $rejectedStatuses
-                )
+                );
 
-                ->selectRaw(
-                    "SUM(CASE WHEN LOWER(TRIM(job_type)) = 'staff' THEN 1 ELSE 0 END) as staff"
-                )
+            } else {
 
-                ->selectRaw(
-                    "SUM(CASE WHEN LOWER(TRIM(job_type)) = 'internship' THEN 1 ELSE 0 END) as internship"
-                )
+                $monthlyQuery->selectRaw(
+                    '0 as passed, 0 as rejected'
+                );
+
+            }
+
+
+            if ($hasApplicationJobType) {
+
+                $monthlyQuery->selectRaw(
+                    "SUM(
+                        CASE
+                            WHEN LOWER(TRIM(COALESCE(job_type, ''))) = 'staff'
+                            THEN 1 ELSE 0
+                        END
+                    ) as staff"
+                );
+
+
+                $monthlyQuery->selectRaw(
+                    "SUM(
+                        CASE
+                            WHEN LOWER(TRIM(COALESCE(job_type, ''))) = 'internship'
+                            THEN 1 ELSE 0
+                        END
+                    ) as internship"
+                );
+
+            } else {
+
+                $monthlyQuery->selectRaw(
+                    '0 as staff, 0 as internship'
+                );
+
+            }
+
+
+            $monthlyRows = $monthlyQuery
 
                 ->where('created_at', '>=', $chartStart)
 
-                ->where('created_at', '<', Carbon::now()->addMonth()->startOfMonth())
+                ->where(
+                    'created_at',
+                    '<',
+                    Carbon::now()->startOfMonth()->addMonth()
+                )
 
                 ->groupBy('month_key')
 
@@ -1156,86 +1231,142 @@ $typeAnalytics = [
 
         /*
         |--------------------------------------------------------------------------
-        | 6. ANALISIS CABANG, POSISI, DAN STATUS
+        | Q. ANALISIS CABANG, POSISI, DAN STATUS
         |--------------------------------------------------------------------------
         */
 
-        if (
-            $hasApplications &&
-            in_array($dashboardPage, ['home', 'reports'], true)
-        ) {
+        if ($hasApplications) {
 
-            $branchAnalytics = DB::table('job_applications')
+            // ANALISIS CABANG LAMARAN
+            // Cabang di sini berasal dari job_applications,
+            // bukan dari job_vacancies.
 
-                ->selectRaw(
-                    "COALESCE(NULLIF(TRIM(branch), ''), 'Belum ditentukan') as label"
-                )
+            if ($hasApplicationBranch) {
 
-                ->selectRaw('COUNT(*) as total')
+                $branchQuery = DB::table('job_applications')
 
-                ->selectRaw(
-                    'SUM(
-                        CASE
-                            WHEN LOWER(TRIM(status)) IN (' .
-                            implode(',', array_fill(0, count($passedStatuses), '?')) .
-                            ')
-                            THEN 1 ELSE 0
-                        END
-                    ) as passed',
-                    $passedStatuses
-                )
+                    ->selectRaw(
+                        "COALESCE(
+                            NULLIF(TRIM(branch), ''),
+                            'Belum ditentukan'
+                        ) as label"
+                    )
 
-                ->groupBy('label')
-
-                ->orderByDesc('total')
-
-                ->limit(8)
-
-                ->get();
+                    ->selectRaw('COUNT(*) as total');
 
 
-            $positionAnalytics = DB::table('job_applications')
+                if ($hasApplicationStatus) {
 
-                ->selectRaw(
-                    "COALESCE(NULLIF(TRIM(position), ''), 'Belum ditentukan') as label"
-                )
+                    $branchQuery->selectRaw(
+                        'SUM(
+                            CASE
+                                WHEN LOWER(TRIM(status)) IN (' .
+                                implode(
+                                    ',',
+                                    array_fill(0, count($passedStatuses), '?')
+                                ) .
+                                ')
+                                THEN 1 ELSE 0
+                            END
+                        ) as passed',
+                        $passedStatuses
+                    );
 
-                ->selectRaw('COUNT(*) as total')
+                } else {
 
-                ->selectRaw(
-                    'SUM(
-                        CASE
-                            WHEN LOWER(TRIM(status)) IN (' .
-                            implode(',', array_fill(0, count($passedStatuses), '?')) .
-                            ')
-                            THEN 1 ELSE 0
-                        END
-                    ) as passed',
-                    $passedStatuses
-                )
+                    $branchQuery->selectRaw('0 as passed');
 
-                ->groupBy('label')
-
-                ->orderByDesc('total')
-
-                ->limit(8)
-
-                ->get();
+                }
 
 
-            $statusAnalytics = DB::table('job_applications')
+                $branchAnalytics = $branchQuery
 
-                ->selectRaw(
-                    "COALESCE(NULLIF(LOWER(TRIM(status)), ''), 'belum_ditinjau') as status_key"
-                )
+                    ->groupBy('label')
 
-                ->selectRaw('COUNT(*) as total')
+                    ->orderByDesc('total')
 
-                ->groupBy('status_key')
+                    ->limit(8)
 
-                ->orderByDesc('total')
+                    ->get();
 
-                ->get();
+            }
+
+
+            // ANALISIS POSISI
+
+            if ($hasApplicationPosition) {
+
+                $positionQuery = DB::table('job_applications')
+
+                    ->selectRaw(
+                        "COALESCE(
+                            NULLIF(TRIM(position), ''),
+                            'Belum ditentukan'
+                        ) as label"
+                    )
+
+                    ->selectRaw('COUNT(*) as total');
+
+
+                if ($hasApplicationStatus) {
+
+                    $positionQuery->selectRaw(
+                        'SUM(
+                            CASE
+                                WHEN LOWER(TRIM(status)) IN (' .
+                                implode(
+                                    ',',
+                                    array_fill(0, count($passedStatuses), '?')
+                                ) .
+                                ')
+                                THEN 1 ELSE 0
+                            END
+                        ) as passed',
+                        $passedStatuses
+                    );
+
+                } else {
+
+                    $positionQuery->selectRaw('0 as passed');
+
+                }
+
+
+                $positionAnalytics = $positionQuery
+
+                    ->groupBy('label')
+
+                    ->orderByDesc('total')
+
+                    ->limit(8)
+
+                    ->get();
+
+            }
+
+
+            // ANALISIS STATUS
+
+            if ($hasApplicationStatus) {
+
+                $statusAnalytics = DB::table('job_applications')
+
+                    ->selectRaw(
+                        "COALESCE(
+                            NULLIF(LOWER(TRIM(status)), ''),
+                            'belum_ditinjau'
+                        ) as status_key"
+                    )
+
+                    ->selectRaw('COUNT(*) as total')
+
+                    ->groupBy('status_key')
+
+                    ->orderByDesc('total')
+
+                    ->get();
+
+            }
 
         }
 
@@ -1253,36 +1384,35 @@ $typeAnalytics = [
 
         /*
         |--------------------------------------------------------------------------
-        | 7. DRILLDOWN ANALYSIS
+        | R. DRILLDOWN ANALYSIS
         |--------------------------------------------------------------------------
         */
 
         if (
             $hasApplications &&
-            $dashboardPage === 'home' &&
             $request->filled('drilldown')
         ) {
 
-            $drilldownQuery = DB::table('job_applications as ja')
+            $drilldownQuery = DB::table('job_applications as ja');
 
-                ->leftJoin(
+
+            if ($hasUsers && $hasApplicationUserId) {
+
+                $drilldownQuery->leftJoin(
                     'users as account',
                     'account.id',
                     '=',
                     'ja.user_id'
-                )
+                );
 
-                ->select([
-                    'ja.id',
-                    'ja.full_name',
-                    'ja.email',
-                    'ja.position',
-                    'ja.job_type',
-                    'ja.branch',
-                    'ja.status',
-                    'ja.created_at',
-                    'account.name as account_name',
-                ]);
+                $drilldownQuery->addSelect(
+                    'account.name as account_name'
+                );
+
+            }
+
+
+            $drilldownQuery->addSelect('ja.*');
 
 
             switch ($drilldownType) {
@@ -1296,11 +1426,19 @@ $typeAnalytics = [
 
                 case 'passed':
 
-                    $drilldownQuery = $applyStatusFilter(
-                        $drilldownQuery,
-                        'ja.status',
-                        $passedStatuses
-                    );
+                    if ($hasApplicationStatus) {
+
+                        $drilldownQuery = $applyStatusFilter(
+                            $drilldownQuery,
+                            'ja.status',
+                            $passedStatuses
+                        );
+
+                    } else {
+
+                        $drilldownQuery->whereRaw('1 = 0');
+
+                    }
 
                     $drilldownTitle = 'Pelamar Diterima';
 
@@ -1309,11 +1447,19 @@ $typeAnalytics = [
 
                 case 'rejected':
 
-                    $drilldownQuery = $applyStatusFilter(
-                        $drilldownQuery,
-                        'ja.status',
-                        $rejectedStatuses
-                    );
+                    if ($hasApplicationStatus) {
+
+                        $drilldownQuery = $applyStatusFilter(
+                            $drilldownQuery,
+                            'ja.status',
+                            $rejectedStatuses
+                        );
+
+                    } else {
+
+                        $drilldownQuery->whereRaw('1 = 0');
+
+                    }
 
                     $drilldownTitle = 'Pelamar Tidak Diterima';
 
@@ -1322,11 +1468,22 @@ $typeAnalytics = [
 
                 case 'process':
 
-                    $drilldownQuery = $applyStatusFilter(
-                        $drilldownQuery,
-                        'ja.status',
-                        $inProcessStatuses
-                    );
+                    if ($hasApplicationStatus) {
+
+                        $drilldownQuery = $applyStatusFilter(
+                            $drilldownQuery,
+                            'ja.status',
+                            array_merge(
+                                $pendingStatuses,
+                                $inProcessStatuses
+                            )
+                        );
+
+                    } else {
+
+                        $drilldownQuery->whereRaw('1 = 0');
+
+                    }
 
                     $drilldownTitle = 'Pelamar Dalam Proses';
 
@@ -1335,11 +1492,19 @@ $typeAnalytics = [
 
                 case 'pending':
 
-                    $drilldownQuery = $applyStatusFilter(
-                        $drilldownQuery,
-                        'ja.status',
-                        $pendingStatuses
-                    );
+                    if ($hasApplicationStatus) {
+
+                        $drilldownQuery = $applyStatusFilter(
+                            $drilldownQuery,
+                            'ja.status',
+                            $pendingStatuses
+                        );
+
+                    } else {
+
+                        $drilldownQuery->whereRaw('1 = 0');
+
+                    }
 
                     $drilldownTitle = 'Pelamar Menunggu';
 
@@ -1348,10 +1513,16 @@ $typeAnalytics = [
 
                 case 'branch':
 
-                    if ($drilldownValue !== '') {
+                    if (
+                        $hasApplicationBranch &&
+                        $drilldownValue !== ''
+                    ) {
 
                         $drilldownQuery->whereRaw(
-                            "COALESCE(NULLIF(TRIM(ja.branch), ''), 'Belum ditentukan') = ?",
+                            "COALESCE(
+                                NULLIF(TRIM(ja.branch), ''),
+                                'Belum ditentukan'
+                            ) = ?",
                             [$drilldownValue]
                         );
 
@@ -1368,10 +1539,16 @@ $typeAnalytics = [
 
                 case 'position':
 
-                    if ($drilldownValue !== '') {
+                    if (
+                        $hasApplicationPosition &&
+                        $drilldownValue !== ''
+                    ) {
 
                         $drilldownQuery->whereRaw(
-                            "COALESCE(NULLIF(TRIM(ja.position), ''), 'Belum ditentukan') = ?",
+                            "COALESCE(
+                                NULLIF(TRIM(ja.position), ''),
+                                'Belum ditentukan'
+                            ) = ?",
                             [$drilldownValue]
                         );
 
@@ -1389,6 +1566,7 @@ $typeAnalytics = [
                 case 'type':
 
                     if (
+                        $hasApplicationJobType &&
                         in_array(
                             $drilldownValue,
                             ['staff', 'internship'],
@@ -1425,7 +1603,7 @@ $typeAnalytics = [
 
             $drilldownRows = $drilldownQuery
 
-                ->orderByDesc('ja.created_at')
+                ->orderByDesc('ja.id')
 
                 ->limit(100)
 
@@ -1434,29 +1612,36 @@ $typeAnalytics = [
                 ->map(function ($row) use ($getStatus) {
 
                     $rawType = strtolower(
-                        trim((string) $row->job_type)
+                        trim((string) ($row->job_type ?? ''))
                     );
+
 
                     return [
 
                         'id' => $row->id,
 
                         'name' => $row->full_name
-                            ?: ($row->account_name ?: 'Pelamar #' . $row->id),
+                            ?: ($row->account_name ?? 'Pelamar #' . $row->id),
 
-                        'email' => $row->email ?: '-',
+                        'email' => $row->email ?? '-',
 
-                        'position' => $row->position ?: '-',
+                        'position' => $row->position ?? '-',
 
                         'type' => $rawType === 'staff'
                             ? 'Staff'
-                            : ($rawType === 'internship' ? 'Magang' : $rawType),
+                            : (
+                                $rawType === 'internship'
+                                    ? 'Magang'
+                                    : $rawType
+                            ),
 
-                        'branch' => $row->branch ?: 'Belum ditentukan',
+                        'branch' => $row->branch ?? '-',
 
-                        'status' => $getStatus($row->status),
+                        'status' => $getStatus(
+                            $row->status ?? ''
+                        ),
 
-                        'date' => $row->created_at
+                        'date' => !empty($row->created_at)
                             ? Carbon::parse($row->created_at)->format('d M Y')
                             : '-',
 
@@ -1469,206 +1654,115 @@ $typeAnalytics = [
 
         /*
         |--------------------------------------------------------------------------
-        | 8. FILTER DAN RINGKASAN LAPORAN
-        |--------------------------------------------------------------------------
-        */
-
-        if ($hasApplications) {
-
-            $reportQuery = DB::table('job_applications');
-
-
-            if ($request->filled('from')) {
-
-                try {
-
-                    $reportFrom = Carbon::parse($reportFrom)->toDateString();
-
-                    $reportQuery->whereDate(
-                        'created_at',
-                        '>=',
-                        $reportFrom
-                    );
-
-                } catch (\Throwable $e) {
-
-                    $reportFrom = null;
-
-                }
-
-            }
-
-
-            if ($request->filled('to')) {
-
-                try {
-
-                    $reportTo = Carbon::parse($reportTo)->toDateString();
-
-                    $reportQuery->whereDate(
-                        'created_at',
-                        '<=',
-                        $reportTo
-                    );
-
-                } catch (\Throwable $e) {
-
-                    $reportTo = null;
-
-                }
-
-            }
-
-
-            if (in_array($reportType, ['staff', 'internship'], true)) {
-
-                $reportQuery->where('job_type', $reportType);
-
-            } else {
-
-                $reportType = '';
-
-            }
-
-
-            if ($request->filled('branch')) {
-
-                $reportQuery->where(
-                    'branch',
-                    'like',
-                    '%' . trim((string) $reportBranch) . '%'
-                );
-
-            }
-
-
-            $reportSummary['total'] =
-                (clone $reportQuery)->count();
-
-
-            $reportSummary['staff'] =
-                (clone $reportQuery)->where('job_type', 'staff')->count();
-
-
-            $reportSummary['internship'] =
-                (clone $reportQuery)->where('job_type', 'internship')->count();
-
-
-            $reportSummary['passed'] = $applyStatusFilter(
-                clone $reportQuery,
-                'status',
-                $passedStatuses
-            )->count();
-
-
-            $reportSummary['rejected'] = $applyStatusFilter(
-                clone $reportQuery,
-                'status',
-                $rejectedStatuses
-            )->count();
-
-
-            $reportSummary['in_process'] = $applyStatusFilter(
-                clone $reportQuery,
-                'status',
-                $inProcessStatuses
-            )->count();
-
-
-            if ($dashboardPage === 'reports') {
-
-                $reportRows = (clone $reportQuery)
-                    ->orderByDesc('created_at')
-                    ->limit(100)
-                    ->get();
-
-            }
-
-        }
-
-
-        /*
-        |--------------------------------------------------------------------------
-        | 9. JADWAL SELEKSI
+        | S. JADWAL SELEKSI UNTUK RINGKASAN DASHBOARD
         |--------------------------------------------------------------------------
         */
 
         if ($hasSchedules) {
 
-            $totalSchedules = DB::table('selection_schedules')->count();
+            $scheduleQuery = DB::table('selection_schedules');
 
 
-            if (
-                Schema::hasColumn(
-                    'selection_schedules',
-                    'scheduled_at'
-                )
-            ) {
+            $totalSchedules = (clone $scheduleQuery)->count();
 
-                $upcomingSchedules = DB::table('selection_schedules')
-                    ->where('scheduled_at', '>=', Carbon::now())
+
+            $hasScheduledAt = Schema::hasColumn(
+                'selection_schedules',
+                'scheduled_at'
+            );
+
+
+            if ($hasScheduledAt) {
+
+                $upcomingSchedules = (clone $scheduleQuery)
+
+                    ->where(
+                        'scheduled_at',
+                        '>=',
+                        Carbon::now()
+                    )
+
                     ->count();
 
             }
 
 
+            // JADWAL TERBARU
+
+            $scheduleRows = DB::table('selection_schedules as ss');
+
+
+            $scheduleRows->select('ss.*');
+
+
             if (
-                in_array(
-                    $dashboardPage,
-                    ['home', 'schedule'],
-                    true
+                $hasApplications &&
+                Schema::hasColumn(
+                    'selection_schedules',
+                    'application_id'
                 )
             ) {
 
-                $scheduleQuery = DB::table('selection_schedules as ss');
+                $scheduleRows->leftJoin(
+                    'job_applications as ja',
+                    'ja.id',
+                    '=',
+                    'ss.application_id'
+                );
 
 
-                if ($hasApplications) {
-
-                    $scheduleQuery->leftJoin(
-                        'job_applications as ja',
-                        'ja.id',
-                        '=',
-                        'ss.application_id'
-                    );
-
-                    $scheduleQuery->addSelect([
-                        'ja.full_name',
-                        'ja.position',
-                        'ja.email',
-                        'ja.job_type',
-                    ]);
-
-                }
-
-
-                $scheduleQuery->addSelect('ss.*');
-
-
-                if (
-                    Schema::hasColumn(
-                        'selection_schedules',
-                        'scheduled_at'
-                    )
+                foreach (
+                    ['full_name', 'position', 'email', 'job_type']
+                    as $column
                 ) {
 
-                    $scheduleQuery->orderBy('ss.scheduled_at', 'asc');
+                    if (
+                        Schema::hasColumn(
+                            'job_applications',
+                            $column
+                        )
+                    ) {
+
+                        $scheduleRows->addSelect(
+                            "ja.{$column} as {$column}"
+                        );
+
+                    }
 
                 }
 
+            }
 
-                $scheduleRows = $scheduleQuery
-                    ->limit($dashboardPage === 'home' ? 5 : 100)
-                    ->get();
+
+            if ($hasScheduledAt) {
+
+                $scheduleRows->orderBy('ss.scheduled_at', 'asc');
+
+            } elseif (
+                Schema::hasColumn('selection_schedules', 'created_at')
+            ) {
+
+                $scheduleRows->orderByDesc('ss.created_at');
+
+            } else {
+
+                $scheduleRows->orderByDesc('ss.id');
 
             }
+
+
+            $scheduleRows = $scheduleRows
+
+                ->limit(5)
+
+                ->get();
 
         }
 
 
         /*
         |--------------------------------------------------------------------------
-        | 10. HASIL SELEKSI
+        | T. RINGKASAN HASIL SELEKSI
         |--------------------------------------------------------------------------
         */
 
@@ -1677,64 +1771,12 @@ $typeAnalytics = [
             $totalSelectionResults = DB::table('selection_results')
                 ->count();
 
-
-            if ($dashboardPage === 'results') {
-
-                $resultQuery = DB::table('selection_results as sr');
-
-
-                if ($hasApplications) {
-
-                    $resultQuery->leftJoin(
-                        'job_applications as ja',
-                        'ja.id',
-                        '=',
-                        'sr.application_id'
-                    );
-
-                    $resultQuery->addSelect([
-                        'ja.full_name',
-                        'ja.position',
-                        'ja.job_type',
-                        'ja.email',
-                    ]);
-
-                }
-
-
-                if (
-                    $hasUsers &&
-                    Schema::hasColumn('selection_results', 'evaluated_by')
-                ) {
-
-                    $resultQuery->leftJoin(
-                        'users as evaluator',
-                        'evaluator.id',
-                        '=',
-                        'sr.evaluated_by'
-                    );
-
-                    $resultQuery->addSelect(
-                        'evaluator.name as evaluator_name'
-                    );
-
-                }
-
-
-                $selectionResultRows = $resultQuery
-                    ->addSelect('sr.*')
-                    ->orderByDesc('sr.evaluated_at')
-                    ->limit(100)
-                    ->get();
-
-            }
-
         }
 
 
         /*
         |--------------------------------------------------------------------------
-        | 11. RIWAYAT SELEKSI
+        | U. RINGKASAN RIWAYAT SELEKSI
         |--------------------------------------------------------------------------
         */
 
@@ -1743,44 +1785,12 @@ $typeAnalytics = [
             $totalSelectionHistories = DB::table('selection_histories')
                 ->count();
 
-
-            if ($dashboardPage === 'results') {
-
-                $historyQuery = DB::table('selection_histories as sh');
-
-
-                if ($hasApplications) {
-
-                    $historyQuery->leftJoin(
-                        'job_applications as ja',
-                        'ja.id',
-                        '=',
-                        'sh.application_id'
-                    );
-
-                    $historyQuery->addSelect([
-                        'ja.full_name',
-                        'ja.position',
-                        'ja.email',
-                    ]);
-
-                }
-
-
-                $selectionHistoryRows = $historyQuery
-                    ->addSelect('sh.*')
-                    ->orderByDesc('sh.created_at')
-                    ->limit(100)
-                    ->get();
-
-            }
-
         }
 
 
         /*
         |--------------------------------------------------------------------------
-        | 12. DOKUMEN MAGANG
+        | V. DOKUMEN MAGANG
         |--------------------------------------------------------------------------
         */
 
@@ -1789,7 +1799,7 @@ $typeAnalytics = [
             $documentQuery = DB::table('internship_documents');
 
 
-            $totalInternshipDocuments = $documentQuery->count();
+            $totalInternshipDocuments = (clone $documentQuery)->count();
 
 
             if (
@@ -1804,17 +1814,23 @@ $typeAnalytics = [
             ) {
 
                 $loaIssuedCount = (clone $documentQuery)
+
                     ->where('document_type', 'loa')
+
                     ->where('document_status', 'issued')
+
                     ->count();
 
 
                 $certificateIssuedCount = (clone $documentQuery)
+
                     ->whereIn(
                         'document_type',
                         ['certificate', 'sertifikat']
                     )
+
                     ->where('document_status', 'issued')
+
                     ->count();
 
             }
@@ -1828,29 +1844,43 @@ $typeAnalytics = [
             ) {
 
                 $emailSentCount = (clone $documentQuery)
+
                     ->where('email_status', 'sent')
+
                     ->count();
 
 
                 $emailFailedCount = (clone $documentQuery)
+
                     ->where('email_status', 'failed')
+
                     ->count();
 
             }
 
 
+            $failedDocumentCount = $emailFailedCount;
+
+
+            // DOKUMEN GAGAL TERKIRIM UNTUK RINGKASAN DASHBOARD
+
             if (
-                in_array(
-                    $dashboardPage,
-                    ['home', 'internship'],
-                    true
+                Schema::hasColumn(
+                    'internship_documents',
+                    'email_status'
                 )
             ) {
 
                 $documentsQuery = DB::table('internship_documents as doc');
 
 
-                if ($hasApplications) {
+                if (
+                    $hasApplications &&
+                    Schema::hasColumn(
+                        'internship_documents',
+                        'application_id'
+                    )
+                ) {
 
                     $documentsQuery->leftJoin(
                         'job_applications as ja',
@@ -1859,34 +1889,62 @@ $typeAnalytics = [
                         'doc.application_id'
                     );
 
-                    $documentsQuery->addSelect([
-                        'ja.full_name',
-                        'ja.email as application_email',
-                    ]);
+
+                    if (
+                        Schema::hasColumn(
+                            'job_applications',
+                            'full_name'
+                        )
+                    ) {
+
+                        $documentsQuery->addSelect(
+                            'ja.full_name'
+                        );
+
+                    }
+
+
+                    if (
+                        Schema::hasColumn(
+                            'job_applications',
+                            'email'
+                        )
+                    ) {
+
+                        $documentsQuery->addSelect(
+                            'ja.email as application_email'
+                        );
+
+                    }
 
                 }
 
 
+                $documentsQuery->where(
+                    'doc.email_status',
+                    'failed'
+                );
+
+
+                $documentsQuery->addSelect('doc.*');
+
+
                 if (
-                    $dashboardPage === 'home' &&
                     Schema::hasColumn(
                         'internship_documents',
-                        'email_status'
+                        'created_at'
                     )
                 ) {
 
-                    $documentsQuery->where(
-                        'doc.email_status',
-                        'failed'
-                    );
+                    $documentsQuery->orderByDesc('doc.created_at');
 
                 }
 
 
                 $internshipDocumentRows = $documentsQuery
-                    ->addSelect('doc.*')
-                    ->orderByDesc('doc.created_at')
-                    ->limit($dashboardPage === 'home' ? 100 : 150)
+
+                    ->limit(5)
+
                     ->get();
 
             }
@@ -1896,24 +1954,30 @@ $typeAnalytics = [
 
         /*
         |--------------------------------------------------------------------------
-        | 13. ALIAS VARIABEL UNTUK KOMPATIBILITAS BLADE
+        | W. RINGKASAN LAPORAN DASHBOARD
         |--------------------------------------------------------------------------
         */
 
-        $totalRejected = $rejectedApplications;
+        $reportSummary = [
 
-        $totalInProcess = $inProcessApplications;
+            'total' => $totalApplications,
 
-        $documentModuleAvailable = $hasInternshipDocuments;
+            'staff' => $totalStaff,
 
-        $scheduleModuleAvailable = $hasSchedules;
+            'internship' => $totalInternship,
 
-        $failedDocumentCount = $emailFailedCount;
+            'passed' => $passedApplications,
+
+            'rejected' => $rejectedApplications,
+
+            'in_process' => $inProcessApplications,
+
+        ];
 
 
         /*
         |--------------------------------------------------------------------------
-        | 14. DATA WHAT-IF ANALYSIS
+        | X. WHAT-IF ANALYSIS
         |--------------------------------------------------------------------------
         */
 
@@ -1934,15 +1998,37 @@ $typeAnalytics = [
         ];
 
 
+        $whatIfJobType = $request->query(
+            'whatif_type',
+            'all'
+        );
+
+
+        if (!in_array(
+            $whatIfJobType,
+            ['all', 'staff', 'internship'],
+            true
+        )) {
+
+            $whatIfJobType = 'all';
+
+        }
+
+
         $whatIfForm = [
 
-            'job_type' => $request->query('whatif_type', 'all'),
+            'job_type' => $whatIfJobType,
 
-            'branch' => $request->query('whatif_branch', ''),
+            'branch' => $hasApplicationBranch
+                ? trim((string) $request->query('whatif_branch', ''))
+                : '',
 
             'target_hires' => max(
                 0,
-                min(10000, (int) $request->query('whatif_target', 10))
+                min(
+                    10000,
+                    (int) $request->query('whatif_target', 10)
+                )
             ),
 
             'pass_rate' => max(
@@ -1951,7 +2037,9 @@ $typeAnalytics = [
                     100,
                     (float) $request->query(
                         'whatif_pass_rate',
-                        $conversionRate > 0 ? $conversionRate : 25
+                        $conversionRate > 0
+                            ? $conversionRate
+                            : 25
                     )
                 )
             ),
@@ -1959,14 +2047,16 @@ $typeAnalytics = [
         ];
 
 
-        $whatIfQuery = $hasApplications
-            ? DB::table('job_applications')
-            : null;
+        $whatIfActualCandidates = 0;
 
 
-        if ($whatIfQuery) {
+        if ($hasApplications) {
+
+            $whatIfQuery = DB::table('job_applications');
+
 
             if (
+                $hasApplicationJobType &&
                 in_array(
                     $whatIfForm['job_type'],
                     ['staff', 'internship'],
@@ -1982,7 +2072,10 @@ $typeAnalytics = [
             }
 
 
-            if ($whatIfForm['branch'] !== '') {
+            if (
+                $hasApplicationBranch &&
+                $whatIfForm['branch'] !== ''
+            ) {
 
                 $whatIfQuery->where(
                     'branch',
@@ -1991,12 +2084,10 @@ $typeAnalytics = [
 
             }
 
+
+            $whatIfActualCandidates = $whatIfQuery->count();
+
         }
-
-
-        $whatIfActualCandidates = $whatIfQuery
-            ? (clone $whatIfQuery)->count()
-            : 0;
 
 
         $whatIfTarget = $whatIfForm['target_hires'];
@@ -2005,7 +2096,11 @@ $typeAnalytics = [
 
 
         $whatIfRequiredCandidates = $whatIfTarget > 0
-            ? (int) ceil($whatIfTarget / ($whatIfPassRate / 100))
+
+            ? (int) ceil(
+                $whatIfTarget / ($whatIfPassRate / 100)
+            )
+
             : 0;
 
 
@@ -2035,7 +2130,7 @@ $typeAnalytics = [
 
         /*
         |--------------------------------------------------------------------------
-        | 15. EXECUTIVE INSIGHTS
+        | Y. EXECUTIVE INSIGHTS
         |--------------------------------------------------------------------------
         */
 
@@ -2050,7 +2145,8 @@ $typeAnalytics = [
 
                 'title' => 'Belum ada lowongan aktif',
 
-                'description' => 'Periksa halaman Lowongan Kerja dan publikasikan lowongan yang telah disetujui.',
+                'description' =>
+                    'Periksa halaman Lowongan Pekerjaan dan publikasikan lowongan yang telah disetujui.',
 
             ];
 
@@ -2065,7 +2161,8 @@ $typeAnalytics = [
 
                 'title' => 'Belum ada data pendaftaran',
 
-                'description' => 'Statistik dan analisis akan terbentuk setelah pendaftaran masuk.',
+                'description' =>
+                    'Statistik dan analisis akan terbentuk setelah pendaftaran masuk.',
 
             ];
 
@@ -2077,7 +2174,8 @@ $typeAnalytics = [
 
                 'title' => 'Belum ada pelamar diterima',
 
-                'description' => 'Periksa proses peninjauan dan pencatatan hasil seleksi.',
+                'description' =>
+                    'Periksa proses peninjauan dan pencatatan hasil seleksi.',
 
             ];
 
@@ -2092,7 +2190,8 @@ $typeAnalytics = [
 
                 'title' => 'Agenda seleksi mendatang',
 
-                'description' => number_format($upcomingSchedules, 0, ',', '.') .
+                'description' =>
+                    number_format($upcomingSchedules, 0, ',', '.') .
                     ' jadwal seleksi akan berlangsung.',
 
             ];
@@ -2108,7 +2207,8 @@ $typeAnalytics = [
 
                 'title' => 'Pengiriman dokumen perlu ditindaklanjuti',
 
-                'description' => number_format($emailFailedCount, 0, ',', '.') .
+                'description' =>
+                    number_format($emailFailedCount, 0, ',', '.') .
                     ' pengiriman dokumen gagal.',
 
             ];
@@ -2124,7 +2224,8 @@ $typeAnalytics = [
 
                 'title' => 'Data rekrutmen tersedia',
 
-                'description' => 'Gunakan KPI, grafik, dan analisis untuk mengevaluasi kebutuhan rekrutmen.',
+                'description' =>
+                    'Gunakan KPI, grafik, dan analisis untuk mengevaluasi kebutuhan rekrutmen.',
 
             ];
 
@@ -2133,7 +2234,7 @@ $typeAnalytics = [
 
         /*
         |--------------------------------------------------------------------------
-        | 16. PEMETAAN RPS SISTEM INFORMASI EKSEKUTIF
+        | Z. PEMETAAN RPS SISTEM INFORMASI EKSEKUTIF
         |--------------------------------------------------------------------------
         */
 
@@ -2291,7 +2392,7 @@ $typeAnalytics = [
 
         /*
         |--------------------------------------------------------------------------
-        | 17. ANALISIS KEBUTUHAN ORGANISASI
+        | AA. ANALISIS KEBUTUHAN ORGANISASI
         |--------------------------------------------------------------------------
         */
 
@@ -2332,7 +2433,7 @@ $typeAnalytics = [
 
         /*
         |--------------------------------------------------------------------------
-        | 18. TAHAPAN SDLC
+        | AB. TAHAPAN SDLC
         |--------------------------------------------------------------------------
         */
 
@@ -2373,7 +2474,7 @@ $typeAnalytics = [
 
         /*
         |--------------------------------------------------------------------------
-        | 19. ETL METRICS
+        | AC. RINGKASAN ETL
         |--------------------------------------------------------------------------
         */
 
@@ -2381,26 +2482,36 @@ $typeAnalytics = [
 
             [
                 'stage' => 'Extract',
-                'description' => 'Mengambil data pelamar, lowongan, jadwal, hasil, dan dokumen dari MySQL.',
-                'count' => $totalApplications +
-                    $totalVacancies +
-                    $totalSchedules +
-                    $totalSelectionResults +
-                    $totalInternshipDocuments,
+
+                'description' =>
+                    'Mengambil data pelamar, lowongan, program, jadwal, hasil, dan dokumen dari MySQL.',
+
+                'count' => $totalApplications
+                    + $totalVacancies
+                    + $totalInternshipPrograms
+                    + $totalSchedules
+                    + $totalSelectionResults
+                    + $totalInternshipDocuments,
             ],
 
             [
                 'stage' => 'Transform',
-                'description' => 'Menormalisasi status, jenis lamaran, periode, cabang, dan posisi.',
+
+                'description' =>
+                    'Menormalisasi status, jenis lamaran, periode, cabang, dan posisi.',
+
                 'count' => $totalApplications,
             ],
 
             [
                 'stage' => 'Load',
-                'description' => 'Menyajikan hasil pengolahan sebagai KPI, grafik, dan laporan.',
-                'count' => count($chartMonths) +
-                    $branchAnalytics->count() +
-                    $positionAnalytics->count(),
+
+                'description' =>
+                    'Menyajikan hasil pengolahan sebagai KPI, grafik, dan laporan.',
+
+                'count' => count($chartMonths)
+                    + $branchAnalytics->count()
+                    + $positionAnalytics->count(),
             ],
 
         ];
@@ -2408,73 +2519,78 @@ $typeAnalytics = [
 
         /*
         |--------------------------------------------------------------------------
-        | 20. ALIAS UNTUK KOMPATIBILITAS BLADE
+        | AD. STATUS KETERSEDIAAN MODUL
         |--------------------------------------------------------------------------
-        |
-        | Beberapa versi content.blade.php menggunakan nama variabel
-        | yang berbeda. Alias ini menjaga kompatibilitas.
-        |
         */
 
-        $totalRejected = $rejectedApplications;
-
-        $totalInProcess = $inProcessApplications;
+        $scheduleModuleAvailable = $hasSchedules;
 
         $documentModuleAvailable = $hasInternshipDocuments;
-
-        $scheduleModuleAvailable = $hasSchedules;
 
         $resultModuleAvailable = $hasSelectionResults;
 
         $historyModuleAvailable = $hasSelectionHistories;
 
-        $failedDocumentCount = $emailFailedCount;
-
 
         /*
         |--------------------------------------------------------------------------
-        | 21. DATA UNTUK VIEW
+        | AE. DATA UNTUK DASHBOARD INDEX BARU
         |--------------------------------------------------------------------------
         */
 
         $viewData = compact(
 
+            // IDENTITAS
+
             'user',
             'displayName',
             'avatar',
-
             'dashboardPage',
             'pageTitle',
             'pageDescription',
             'today',
 
+
+            // PENDAFTAR
+
             'totalApplications',
+            'totalApplicants',
             'todayApplications',
+
+            'totalStaff',
+            'totalInternship',
+
+            'totalStaffApplications',
+            'totalInternshipApplications',
+
             'passedApplications',
             'rejectedApplications',
-            'inProcessApplications',
             'pendingApplications',
+            'activeProcessApplications',
+            'inProcessApplications',
             'otherApplications',
-            'statusDistribution',
-            'recruitmentTypeComparison',
 
             'totalRejected',
             'totalInProcess',
 
-            'totalStaff',
-            'totalInternship',
             'totalPending',
             'totalPassed',
             'totalInternshipPassed',
 
             'conversionRate',
 
-            'activeVacancies',
+            'statusDistribution',
+            'recruitmentTypeComparison',
+
+
+            // LOWONGAN
+
             'totalVacancies',
+            'activeVacancies',
             'draftVacancies',
             'closedVacancies',
-            'vacancyDescription',
 
+            'vacancyDescription',
             'vacancyTable',
             'vacancyTitleColumn',
             'vacancyLocationColumn',
@@ -2482,12 +2598,33 @@ $typeAnalytics = [
             'vacancyActiveColumn',
             'vacancyRows',
 
+
+            // PROGRAM MAGANG
+
+            'totalInternshipPrograms',
+            'totalPrograms',
+            'activeInternshipPrograms',
+            'publishedInternshipPrograms',
+            'draftInternshipPrograms',
+            'closedInternshipPrograms',
+            'archivedInternshipPrograms',
+            'programModuleAvailable',
+
+
+            // PELAMAR TERBARU
+
             'applicantRows',
             'applicantPaginator',
             'availableUsers',
 
+
+            // GRAFIK
+
             'chartMonths',
             'chartMax',
+
+
+            // ANALISIS
 
             'branchAnalytics',
             'positionAnalytics',
@@ -2497,20 +2634,35 @@ $typeAnalytics = [
             'maxBranchTotal',
             'maxPositionTotal',
 
+
+            // DRILLDOWN
+
             'drilldownRows',
             'drilldownTitle',
             'drilldownType',
             'drilldownValue',
 
+
+            // JADWAL SELEKSI
+
             'totalSchedules',
             'upcomingSchedules',
             'scheduleRows',
 
+
+            // HASIL SELEKSI
+
             'totalSelectionResults',
             'selectionResultRows',
 
+
+            // RIWAYAT SELEKSI
+
             'totalSelectionHistories',
             'selectionHistoryRows',
+
+
+            // DOKUMEN MAGANG
 
             'totalInternshipDocuments',
             'loaIssuedCount',
@@ -2520,6 +2672,9 @@ $typeAnalytics = [
             'failedDocumentCount',
             'internshipDocumentRows',
 
+
+            // LAPORAN RINGKAS
+
             'reportSummary',
             'reportRows',
             'reportFrom',
@@ -2527,27 +2682,51 @@ $typeAnalytics = [
             'reportBranch',
             'reportType',
 
+
+            // WHAT-IF
+
             'whatIfBase',
             'whatIfForm',
             'whatIfResult',
 
+
+            // EXECUTIVE INSIGHTS
+
             'executiveInsights',
+
+
+            // SIE
 
             'sieCourse',
             'sieCpl',
             'sieCpmks',
             'sieIndicators',
 
+
+            // ORGANISASI DAN SDLC
+
             'organizationalNeeds',
             'sdlcStages',
+
+
+            // ETL
+
             'etlMetrics',
 
+
+            // STATUS TABEL DATABASE
+
             'hasApplications',
+            'hasUsers',
             'hasVacancies',
+            'hasInternshipPrograms',
             'hasSchedules',
             'hasSelectionResults',
             'hasSelectionHistories',
             'hasInternshipDocuments',
+
+
+            // KETERSEDIAAN MODUL
 
             'scheduleModuleAvailable',
             'documentModuleAvailable',
@@ -2559,16 +2738,15 @@ $typeAnalytics = [
 
         /*
         |--------------------------------------------------------------------------
-        | 22. CATATAN PERFORMA
+        | AF. CATATAN PERFORMA DASHBOARD
         |--------------------------------------------------------------------------
         */
 
         if (config('app.debug')) {
 
             logger()->debug(
-                'HRD Executive Dashboard Performance',
+                'HRD Dashboard Performance',
                 [
-                    'page' => $dashboardPage,
 
                     'execution_ms' => round(
                         (microtime(true) - $startedAt) * 1000,
@@ -2577,7 +2755,14 @@ $typeAnalytics = [
 
                     'applications' => $totalApplications,
 
+                    'staff' => $totalStaff,
+
+                    'internship' => $totalInternship,
+
                     'vacancies' => $totalVacancies,
+
+                    'internship_programs' => $totalInternshipPrograms,
+
                 ]
             );
 
@@ -2586,11 +2771,19 @@ $typeAnalytics = [
 
         /*
         |--------------------------------------------------------------------------
-        | 23. TAMPILKAN DASHBOARD HRD
+        | AG. TAMPILKAN DASHBOARD HRD BARU
         |--------------------------------------------------------------------------
+        |
+        | Tidak ada lagi pemanggilan hrd.dashboard yang lama.
+        | Dashboard selalu menggunakan folder dan file baru.
+        |
         */
 
-        return view('hrd.dashboard', $viewData);
+        return view(
+            'hrd.dashboard.index',
+            $viewData
+        );
+
     }
 
 
@@ -2598,6 +2791,9 @@ $typeAnalytics = [
     |--------------------------------------------------------------------------
     | 3. DASHBOARD PELAMAR
     |--------------------------------------------------------------------------
+    |
+    | Tetap dipertahankan. Tidak mengganggu alur Dashboard HRD.
+    |
     */
 
     public function pelamar()
@@ -2616,4 +2812,5 @@ $typeAnalytics = [
             compact('user', 'application')
         );
     }
+
 }

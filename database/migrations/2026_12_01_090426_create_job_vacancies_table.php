@@ -1,3 +1,4 @@
+
 <?php
 
 use Illuminate\Database\Migrations\Migration;
@@ -19,9 +20,6 @@ return new class extends Migration
 
             $table->longText('qualifications');
 
-            // PENEMPATAN
-            $table->string('branch', 150);
-
             // JENIS PEKERJAAN
             $table->string('employment_type', 50)
                 ->default('Full-time');
@@ -30,13 +28,14 @@ return new class extends Migration
             $table->date('deadline')->nullable();
 
             // STATUS PUBLIKASI
-            // draft, published, closed
+            // draft, published, closed, archived
             $table->string('status', 20)
                 ->default('draft');
 
+            // WAKTU PUBLIKASI
             $table->timestamp('published_at')->nullable();
 
-            // HRD YANG MEMBUAT LOWONGAN
+            // HRD PEMBUAT LOWONGAN
             $table->foreignId('created_by')
                 ->nullable()
                 ->constrained('users')
@@ -45,10 +44,8 @@ return new class extends Migration
             // WAKTU PEMBUATAN DAN PERUBAHAN
             $table->timestamps();
 
-            // INDEX UNTUK PENCARIAN DAN FILTER
+            // INDEX
             $table->index('title');
-
-            $table->index('branch');
 
             $table->index(['status', 'deadline']);
 

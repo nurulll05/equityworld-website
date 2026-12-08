@@ -18,6 +18,10 @@ use App\Http\Controllers\Admin\ApplicantManagementController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\SecurityManagementController;
 use App\Http\Controllers\HRD\ApplicantController;
+use App\Http\Controllers\HRD\JobVacancyController;
+use App\Http\Controllers\HRD\InternshipProgramController;
+use App\Http\Controllers\HRD\SelectionController;
+use App\Http\Controllers\HRD\ReportController;
 
 // HALAMAN UTAMA
 Route::get('/', [HomeController::class, 'index'])
@@ -222,6 +226,72 @@ Route::middleware(['auth', 'single.device', 'role:admin'])
         ])->middleware('permission:applications.view')
         ->name('applicants.documents.view');
 
+
+// =====================================================
+// PROSES SELEKSI
+// =====================================================
+
+Route::prefix('selection')
+    ->name('selection.')
+    ->controller(SelectionController::class)
+    ->group(function () {
+
+        // HALAMAN JADWAL SELEKSI
+        Route::get('/schedule', 'schedule')
+            ->name('schedule');
+
+        // TAMBAH JADWAL
+        Route::post('/schedule', 'storeSchedule')
+            ->name('schedule.store');
+
+        // EDIT JADWAL
+        Route::put('/schedule/{id}', 'updateSchedule')
+            ->whereNumber('id')
+            ->name('schedule.update');
+
+        // HAPUS JADWAL
+        Route::delete('/schedule/{id}', 'destroySchedule')
+            ->whereNumber('id')
+            ->name('schedule.destroy');
+
+
+        // HALAMAN HASIL SELEKSI
+        Route::get('/results', 'results')
+            ->name('results');
+
+        // TAMBAH HASIL
+        Route::post('/results', 'storeResult')
+            ->name('results.store');
+
+        // EDIT HASIL
+        Route::put('/results/{id}', 'updateResult')
+            ->whereNumber('id')
+            ->name('results.update');
+
+        // HAPUS HASIL
+        Route::delete('/results/{id}', 'destroyResult')
+            ->whereNumber('id')
+            ->name('results.destroy');
+
+    });
+
+
+// =====================================================
+// LAPORAN DATA PELAMAR
+// =====================================================
+
+// HALAMAN LAPORAN
+Route::get('/reports', [
+    ReportController::class,
+    'index'
+])->name('reports.index');
+
+// EKSPOR LAPORAN CSV
+Route::get('/reports/export', [
+    ReportController::class,
+    'export'
+])->name('reports.export');
+
         // ROLE MANAGEMENT (RBAC)
         Route::prefix('roles')
             ->name('roles.')
@@ -319,6 +389,80 @@ Route::middleware(['auth', 'single.device', 'role:hrd'])
 
 
         // =================================================
+        // PENGELOLAAN PROGRAM MAGANG
+        // =================================================
+
+        Route::prefix('programs/internship')
+            ->name('programs.internship.')
+            ->controller(InternshipProgramController::class)
+            ->group(function () {
+
+                Route::get('/', 'index')
+                    ->name('index');
+
+                Route::post('/', 'store')
+                    ->name('store');
+
+                Route::get('/{id}', 'show')
+                    ->whereNumber('id')
+                    ->name('show');
+
+                Route::put('/{id}', 'update')
+                    ->whereNumber('id')
+                    ->name('update');
+
+                Route::patch('/{id}/status', 'updateStatus')
+                    ->whereNumber('id')
+                    ->name('status');
+
+            });
+
+
+        // =================================================
+        // PENGELOLAAN LOWONGAN PEKERJAAN
+        // =================================================
+
+        Route::prefix('programs/vacancies')
+            ->name('programs.vacancies.')
+            ->controller(JobVacancyController::class)
+            ->group(function () {
+
+                Route::get('/', 'index')
+                    ->name('index');
+
+                Route::post('/', 'store')
+                    ->name('store');
+
+                Route::get('/{id}', 'show')
+                    ->whereNumber('id')
+                    ->name('show');
+
+                Route::put('/{id}', 'update')
+                    ->whereNumber('id')
+                    ->name('update');
+
+                Route::patch('/{id}/status', 'updateStatus')
+                    ->whereNumber('id')
+                    ->name('status');
+
+            });
+
+        
+        // DAFTAR PENDAFTAR MAGANG
+        Route::get('/applicants/internship', [
+            ApplicantController::class,
+            'indexInternship'
+        ])->name('applicants.internship.index');
+
+
+        // DAFTAR PELAMAR STAFF
+        Route::get('/applicants/staff', [
+            ApplicantController::class,
+            'indexStaff'
+        ])->name('applicants.staff.index');
+
+
+        // =================================================
         // CRUD DATA PELAMAR HRD
         // =================================================
 
@@ -353,6 +497,7 @@ Route::middleware(['auth', 'single.device', 'role:hrd'])
           ->name('applicants.destroy');
 
 
+        
         // DOKUMEN PELAMAR
         Route::get('/applicants/{id}/documents/{document}', [
             ApplicantController::class,
@@ -360,7 +505,55 @@ Route::middleware(['auth', 'single.device', 'role:hrd'])
         ])->whereNumber('id')
           ->name('applicants.documents.view');
 
-    });
+
+        // PROSES SELEKSI
+        Route::prefix('selection')
+            ->name('selection.')
+            ->controller(SelectionController::class)
+            ->group(function () {
+
+                Route::get('/schedule', 'schedule')
+                    ->name('schedule');
+
+                Route::post('/schedule', 'storeSchedule')
+                    ->name('schedule.store');
+
+                Route::put('/schedule/{id}', 'updateSchedule')
+                    ->whereNumber('id')
+                    ->name('schedule.update');
+
+                Route::delete('/schedule/{id}', 'destroySchedule')
+                    ->whereNumber('id')
+                    ->name('schedule.destroy');
+
+                Route::get('/results', 'results')
+                    ->name('results');
+
+                Route::post('/results', 'storeResult')
+                    ->name('results.store');
+
+                Route::put('/results/{id}', 'updateResult')
+                    ->whereNumber('id')
+                    ->name('results.update');
+
+                Route::delete('/results/{id}', 'destroyResult')
+                    ->whereNumber('id')
+                    ->name('results.destroy');
+            });
+
+
+        // PELAPORAN DATA PELAMAR
+        Route::get('/reports', [
+            ReportController::class,
+            'index'
+        ])->name('reports.index');
+
+        Route::get('/reports/export', [
+            ReportController::class,
+            'export'
+        ])->name('reports.export');
+
+    }); // PENUTUP GRUP HRD
 
 
 // =====================================================
@@ -389,26 +582,6 @@ Route::middleware(['auth', 'single.device', 'role:pelamar'])
             'updatePassword'
         ])->name('password.update');
 
-    });
-
-// DASHBOARD PELAMAR
-Route::middleware(['auth', 'single.device', 'role:pelamar'])
-    ->prefix('pelamar')
-    ->name('pelamar.')
-    ->group(function () {
-
-        Route::get('/dashboard', [
-            PortalDashboardController::class,
-            'pelamar'
-        ])->name('dashboard');
-
-        // EDIT PROFIL
-            Route::put('/profile', [ProfileController::class, 'update'])
-                ->name('profile.update');
-
-        // GANTI PASSWORD
-        Route::put('/password', [ProfileController::class, 'updatePassword'])
-            ->name('password.update');
     });
 
 // FORMULIR LAMARAN PELAMAR
