@@ -131,6 +131,9 @@ class JobApplicationController extends Controller
 
                 'institusi' =>
                     'required|string|max:150',
+                
+                'npm' =>
+                    'nullable|string|max:50',
 
                 'jurusan' =>
                     'required|string|max:100',
@@ -187,6 +190,8 @@ class JobApplicationController extends Controller
 
         $major = null;
 
+        $npm = null;
+
         $semester = null;
 
         $internshipStart = null;
@@ -210,6 +215,8 @@ class JobApplicationController extends Controller
             $education = $validated['jenjang_pendidikan'];
 
             $university = $validated['institusi'];
+
+            $npm = $validated['npm'] ?? null;
 
             $major = $validated['jurusan'];
 
@@ -341,6 +348,7 @@ class JobApplicationController extends Controller
                 $availability,
                 $education,
                 $university,
+                $npm,
                 $major,
                 $semester,
                 $internshipStart,
@@ -400,6 +408,8 @@ class JobApplicationController extends Controller
                 $application->education = $education;
 
                 $application->university = $university;
+
+                $application->npm = $npm;
 
                 $application->major = $major;
 

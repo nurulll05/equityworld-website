@@ -639,27 +639,274 @@
                                 </div>
 
                             </div>
+              
+                            {{-- POPUP NOTIFIKASI STATUS LAMARAN --}}
+                            @php
+                                $toastTitle = '';
+                                $toastMessage = '';
+                                $toastColor = 'blue';
 
-                            <div class="mt-6 rounded-xl border border-orange-100 bg-orange-50 p-4">
+                                if ($application->status === 'lolos') {
+                                    $toastTitle = 'Selamat, Anda Dinyatakan Lolos!';
+                                    $toastMessage = $application->job_type === 'internship'
+                                        ? 'Anda telah dinyatakan lolos seleksi magang. Silakan periksa dokumen LoA Anda.'
+                                        : 'Selamat! Anda telah dinyatakan lolos proses seleksi.';
 
+                                    $toastColor = 'green';
+
+                                } elseif ($application->status === 'ditolak') {
+                                    $toastTitle = 'Mohon Maaf, Anda Belum Lolos';
+                                    $toastMessage = 'Terima kasih telah mengikuti proses seleksi di PT Equityworld Futures.';
+                                    $toastColor = 'red';
+
+                                } elseif ($application->status === 'submitted') {
+                                    $toastTitle = 'Lamaran Berhasil Dikirim';
+                                    $toastMessage = 'Lamaran Anda telah diterima dan sedang menunggu pemeriksaan oleh tim HRD.';
+                                    $toastColor = 'orange';
+
+                                } else {
+                                    $toastTitle = 'Informasi Status Lamaran';
+                                    $toastMessage = 'Status lamaran Anda: ' .
+                                        ucfirst(str_replace('_', ' ', $application->status)) .
+                                        '. Silakan pantau perkembangan seleksi secara berkala.';
+
+                                    $toastColor = 'blue';
+                                }
+
+                                $toastStyles = [
+                                    'green' => [
+                                        'bg' => 'bg-emerald-50',
+                                        'border' => 'border-emerald-200',
+                                        'icon' => 'text-emerald-600',
+                                        'title' => 'text-emerald-800',
+                                        'message' => 'text-emerald-700',
+                                        'symbol' => '✓',
+                                    ],
+                                    'red' => [
+                                        'bg' => 'bg-red-50',
+                                        'border' => 'border-red-200',
+                                        'icon' => 'text-red-600',
+                                        'title' => 'text-red-800',
+                                        'message' => 'text-red-700',
+                                        'symbol' => '!',
+                                    ],
+                                    'orange' => [
+                                        'bg' => 'bg-orange-50',
+                                        'border' => 'border-orange-200',
+                                        'icon' => 'text-orange-600',
+                                        'title' => 'text-orange-800',
+                                        'message' => 'text-orange-700',
+                                        'symbol' => 'ℹ',
+                                    ],
+                                    'blue' => [
+                                        'bg' => 'bg-blue-50',
+                                        'border' => 'border-blue-200',
+                                        'icon' => 'text-blue-600',
+                                        'title' => 'text-blue-800',
+                                        'message' => 'text-blue-700',
+                                        'symbol' => 'ℹ',
+                                    ],
+                                ];
+
+                                $style = $toastStyles[$toastColor];
+                            @endphp
+
+                            <div
+                                id="applicationStatusToast"
+                                data-toast-key="application-{{ $application->id }}-{{ $application->status }}"
+                                class="fixed left-1/2 top-20 z-[9999] w-max max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-xl border {{ $style['border'] }} {{ $style['bg'] }} px-5 py-4 shadow-xl"
+                                role="status"
+                            >
                                 <div class="flex items-start gap-3">
-                                    <span class="text-lg">ℹ️</span>
+                                    <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white {{ $style['icon'] }} font-bold">
+                                        {{ $style['symbol'] }}
+                                    </span>
 
-                                    <div>
-                                        <p class="text-sm font-bold text-[#102B4A]">
-                                            Lamaran Anda Berhasil Dikirim
+                                    <div class="min-w-0">
+                                        <p class="text-sm font-bold {{ $style['title'] }}">
+                                            {{ $toastTitle }}
                                         </p>
 
-                                        <p class="mt-1 text-xs leading-relaxed text-slate-600">
-                                            Terima kasih telah mendaftar di PT Equityworld Futures.
-                                            Lamaran Anda telah diterima dan sedang menunggu proses pemeriksaan oleh tim HRD.
-                                            Silakan pantau halaman ini untuk mengetahui perkembangan seleksi selanjutnya.
+                                        <p class="mt-1 text-xs leading-relaxed {{ $style['message'] }}">
+                                            {{ $toastMessage }}
                                         </p>
                                     </div>
                                 </div>
-
                             </div>
 
+                            <style>
+                                @keyframes toastSlideIn {
+                                    from {
+                                        opacity: 0;
+                                        transform: translate(-50%, -20px);
+                                    }
+                                    to {
+                                        opacity: 1;
+                                        transform: translate(-50%, 0);
+                                    }
+                                }
+
+                                @keyframes toastSlideOut {
+                                    from {
+                                        opacity: 1;
+                                        transform: translate(-50%, 0);
+                                    }
+                                    to {
+                                        opacity: 0;
+                                        transform: translate(-50%, -15px);
+                                    }
+                                }
+
+                                #applicationStatusToast {
+                                    animation: toastSlideIn 0.4s ease-out forwards;
+                                }
+
+                                #applicationStatusToast.toast-hide {
+                                    animation: toastSlideOut 0.35s ease-in forwards;
+                                }
+                            </style>
+
+                            <script>
+                                (function () {
+                                    const toast = document.getElementById('applicationStatusToast');
+
+                                    if (!toast) return;
+
+                                    const toastKey = toast.dataset.toastKey;
+
+                                    // Hindari popup berulang ketika pelamar berpindah tab.
+                                    try {
+                                        if (sessionStorage.getItem(toastKey)) {
+                                            toast.remove();
+                                            return;
+                                        }
+
+                                        sessionStorage.setItem(toastKey, 'shown');
+                                    } catch (error) {
+                                        // Tetap tampil jika sessionStorage tidak tersedia.
+                                    }
+
+                                    // Popup menghilang otomatis setelah 4,5 detik.
+                                    setTimeout(function () {
+                                        toast.classList.add('toast-hide');
+
+                                        setTimeout(function () {
+                                            toast.remove();
+                                        }, 350);
+                                    }, 4500);
+                                })();
+                            </script>
+
+                            {{-- INFORMASI DAN UNDUHAN LoA --}}
+                            @if (
+                                $application->job_type === 'internship' &&
+                                $application->status === 'lolos'
+                            )
+                                @if ($loaDocument)
+                                    <div class="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+                                        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                                            <div>
+                                                <p class="text-sm font-bold text-emerald-800">
+                                                    Letter of Acceptance (LoA) Tersedia
+                                                </p>
+
+                                                <p class="mt-1 text-xs text-emerald-700">
+                                                    HRD telah menerbitkan LoA untuk lamaran magang Anda.
+                                                    Silakan unduh dokumen melalui tombol berikut.
+                                                </p>
+                                            </div>
+
+                                            <a
+                                                href="{{ route('pelamar.loa.download', $application->id) }}"
+                                                class="inline-flex items-center justify-center rounded-lg bg-[#102B4A] px-5 py-3 text-sm font-bold text-white transition hover:bg-orange-500"
+                                            >
+                                                Unduh LoA
+                                            </a>
+                                        </div>
+                                    </div>
+                                @else
+                                    <div class="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4">
+                                        <p class="text-sm font-bold text-amber-800">
+                                            LoA Belum Diterbitkan
+                                        </p>
+
+                                        <p class="mt-1 text-xs text-amber-700">
+                                            Anda telah dinyatakan lolos seleksi. Dokumen LoA
+                                            belum diterbitkan oleh HRD. Silakan periksa kembali
+                                            halaman ini setelah dokumen tersedia.
+                                        </p>
+                                    </div>
+                                @endif
+                            @endif
+
+                            {{-- INFORMASI DAN UNDUHAN SERTIFIKAT MAGANG --}}
+                            @php
+                                $certificateAvailableDate = $application->internship_end_date
+                                    ? \Illuminate\Support\Carbon::parse($application->internship_end_date)
+                                        ->startOfDay()
+                                        ->subDays(3)
+                                    : null;
+
+                                $canDownloadCertificate = $certificateDocument
+                                    && $certificateAvailableDate
+                                    && now()->startOfDay()->greaterThanOrEqualTo($certificateAvailableDate);
+                            @endphp
+
+                            @if ($certificateDocument && $canDownloadCertificate)
+
+                                <div class="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+                                    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+
+                                        <div>
+                                            <p class="text-sm font-bold text-emerald-800">
+                                                Sertifikat Magang Tersedia
+                                            </p>
+
+                                            <p class="mt-1 text-xs text-emerald-700">
+                                                HRD telah menerbitkan sertifikat magang Anda.
+                                                Silakan unduh sertifikat melalui tombol berikut.
+                                            </p>
+                                        </div>
+
+                                        <a
+                                            href="{{ route('pelamar.certificate.download', $application->id) }}"
+                                            class="inline-flex items-center justify-center rounded-lg bg-[#102B4A] px-5 py-3 text-sm font-bold text-white transition hover:bg-orange-500"
+                                        >
+                                            Unduh Sertifikat
+                                        </a>
+
+                                    </div>
+                                </div>
+
+                            @elseif ($certificateDocument && $certificateAvailableDate)
+
+                                <div class="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4">
+                                    <p class="text-sm font-bold text-amber-800">
+                                        Sertifikat Sudah Diterbitkan
+                                    </p>
+
+                                    <p class="mt-1 text-xs text-amber-700">
+                                        Sertifikat Anda sudah diterbitkan oleh HRD.
+                                        Unduhan akan tersedia mulai H-3 sebelum masa magang berakhir,
+                                        yaitu tanggal
+                                        {{ $certificateAvailableDate->format('d F Y') }}.
+                                    </p>
+                                </div>
+
+                            @else
+
+                                <div class="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4">
+                                    <p class="text-sm font-bold text-amber-800">
+                                        Sertifikat Belum Diterbitkan
+                                    </p>
+
+                                    <p class="mt-1 text-xs text-amber-700">
+                                        Sertifikat magang Anda belum diterbitkan oleh HRD.
+                                        Silakan periksa kembali halaman ini setelah sertifikat tersedia.
+                                    </p>
+                                </div>
+
+                            @endif
                         </div>
 
                     @endif

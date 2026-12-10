@@ -3,11 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Models\JobApplication;
+use App\Models\InternshipDocument;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 
 class DashboardController extends Controller
 {
@@ -2791,11 +2793,7 @@ class DashboardController extends Controller
     |--------------------------------------------------------------------------
     | 3. DASHBOARD PELAMAR
     |--------------------------------------------------------------------------
-    |
-    | Tetap dipertahankan. Tidak mengganggu alur Dashboard HRD.
-    |
     */
-
     public function pelamar()
     {
         $user = Auth::user();
@@ -2807,10 +2805,136 @@ class DashboardController extends Controller
             ->latest()
             ->first();
 
+        // Cek dokumen LoA milik lamaran pelamar.
+        $loaDocument = null;
+
+        // Cek dokumen sertifikat milik lamaran pelamar.
+        $certificateDocument = null;
+
+        if (
+            $application &&
+            $application->job_type === 'internship' &&
+            $application->status === 'lolos'
+        ) {
+            $loaDocument = InternshipDocument::where(
+                'job_application_id',
+                $application->id
+            )
+                ->where('document_type', 'loa')
+                ->first();
+
+            $certificateDocument = InternshipDocument::where(
+                'job_application_id',
+                $application->id
+            )
+                ->where('document_type', 'certificate')
+                ->first();
+        }
+
         return view(
             'dashboards.pelamar',
-            compact('user', 'application')
+            compact(
+                'user',
+                'application',
+                'loaDocument',
+                'certificateDocument'
+            )
         );
     }
 
+    /*
+    |--------------------------------------------------------------------------
+    | 4. DOWNLOAD LoA UNTUK PELAMAR
+    |--------------------------------------------------------------------------
+    */
+
+    public function downloadLoa($id)
+    {
+        // Ambil lamaran milik pengguna yang sedang login.
+        $application = JobApplication::where('id', $id)
+            ->where('user_id', Auth::id())
+            ->where('job_type', 'internship')
+            ->where('status', 'lolos')
+            ->firstOrFail();
+
+        // Ambil dokumen LoA milik lamaran tersebut.
+        $document = InternshipDocument::where(
+            'job_application_id',
+            $application->id
+        )
+            ->where('document_type', 'loa')
+            ->firstOrFail();
+
+        // Pastikan file tersedia di penyimpanan privat.
+        $disk = Storage::disk('local');
+
+        abort_unless(
+            $disk->exists($document->file_path),
+            404,
+            'Dokumen LoA tidak ditemukan.'
+        );
+
+        // Unduh dokumen.
+        return $disk->download(
+            $document->file_path,
+            'LoA-' . $application->id . '.pdf'
+        );
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | 5. DOWNLOAD SERTIFIKAT MAGANG UNTUK PELAMAR
+    |--------------------------------------------------------------------------
+    */
+
+    public function downloadCertificate($id)
+    {
+        // Ambil lamaran milik pengguna yang sedang login.
+        $application = JobApplication::where('id', $id)
+            ->where('user_id', Auth::id())
+            ->where('job_type', 'internship')
+            ->where('status', 'lolos')
+            ->firstOrFail();
+
+        // Pastikan tanggal akhir magang tersedia.
+        abort_unless(
+            $application->internship_end_date,
+            404,
+            'Tanggal akhir magang tidak ditemukan.'
+        );
+
+        // Unduhan sertifikat hanya tersedia mulai H-3.
+        $downloadAvailableDate = Carbon::parse(
+            $application->internship_end_date
+        )->startOfDay()->subDays(3);
+
+        abort_if(
+            Carbon::today()->lt($downloadAvailableDate),
+            403,
+            'Sertifikat magang baru dapat diunduh mulai H-3 sebelum magang berakhir.'
+        );
+
+        // Ambil sertifikat milik lamaran tersebut.
+        $document = InternshipDocument::where(
+            'job_application_id',
+            $application->id
+        )
+            ->where('document_type', 'certificate')
+            ->firstOrFail();
+
+        // Pastikan file tersedia di penyimpanan privat.
+        $disk = Storage::disk('local');
+
+        abort_unless(
+            $disk->exists($document->file_path),
+            404,
+            'File sertifikat tidak ditemukan.'
+        );
+
+        // Unduh sertifikat.
+        return $disk->download(
+            $document->file_path,
+            'Sertifikat-Magang-' . $application->id . '.pdf'
+        );
+    }
 }

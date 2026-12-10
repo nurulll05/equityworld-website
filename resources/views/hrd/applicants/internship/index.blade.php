@@ -1,13 +1,15 @@
 
 @php
-    /* HRD - PENDAFTAR MAGANG */
+    /* =========================================
+       HRD - PENDAFTAR MAGANG
+    ========================================= */
 
     $user = auth()->user();
     $displayName = $user?->name ?: 'HRD';
     $avatar = strtoupper(substr($displayName, 0, 1));
 
-    // Mendukung data dari ApplicantController maupun DashboardController lama.
     $applicantPaginator = $applicantPaginator ?? ($applicants ?? null);
+
     $isPaginator = is_object($applicantPaginator)
         && method_exists($applicantPaginator, 'getCollection')
         && method_exists($applicantPaginator, 'firstItem')
@@ -20,6 +22,7 @@
             ? $applicantPaginator->getCollection()
             : collect($applicants ?? []);
     }
+
     $applicantRows = collect($applicantRows);
 
     $totalInternship = (int) (
@@ -30,7 +33,6 @@
 
     $totalInternshipPassed = (int) ($totalInternshipPassed ?? $totalPassed ?? 0);
     $totalPending = (int) ($totalPending ?? 0);
-    $totalInProcess = (int) ($totalInProcess ?? 0);
     $totalRejected = (int) ($totalRejected ?? $rejectedApplications ?? 0);
 
     $firstItem = $isPaginator
@@ -45,23 +47,24 @@
         ? $applicantPaginator->total()
         : $applicantRows->count();
 
-    $documentModuleAvailable = (bool) ($documentModuleAvailable ?? false);
-    $internshipDocumentRows = collect($internshipDocumentRows ?? []);
     $applicantBaseUrl = url('/hrd/applicants');
 
-    // Fallback URL jika route belum didaftarkan.
     $selectionScheduleUrl = \Illuminate\Support\Facades\Route::has('hrd.selection.schedule')
-        ? route('hrd.selection.schedule') : url('/hrd/selection/schedule');
+        ? route('hrd.selection.schedule')
+        : url('/hrd/selection/schedule');
 
     $selectionResultsUrl = \Illuminate\Support\Facades\Route::has('hrd.selection.results')
-        ? route('hrd.selection.results') : url('/hrd/selection/results');
+        ? route('hrd.selection.results')
+        : url('/hrd/selection/results');
 
     $reportIndexUrl = \Illuminate\Support\Facades\Route::has('hrd.reports.index')
-        ? route('hrd.reports.index') : url('/hrd/reports');
+        ? route('hrd.reports.index')
+        : url('/hrd/reports');
 
-    // FORMAT TANGGAL
     $formatDate = function ($value) {
-        if (empty($value)) return '-';
+        if (empty($value)) {
+            return '-';
+        }
 
         try {
             return \Illuminate\Support\Carbon::parse($value)->translatedFormat('d M Y');
@@ -70,34 +73,28 @@
         }
     };
 
-    // FORMAT STATUS
     $getStatusStyle = function ($status) {
-
-        if (is_array($status) && isset($status['label'], $status['class'])) {
-            return $status;
-        }
-
         $status = strtolower(trim((string) $status));
 
         if (in_array($status, ['lolos', 'lulus', 'diterima', 'accepted', 'passed', 'qualified'], true)) {
-            return ['label' => 'Diterima', 'class' => 'success'];
+            return ['label' => 'Diterima', 'class' => 'bg-green-100 text-green-700'];
         }
 
         if (in_array($status, ['ditolak', 'rejected', 'gagal', 'failed'], true)) {
-            return ['label' => 'Ditolak', 'class' => 'danger'];
+            return ['label' => 'Ditolak', 'class' => 'bg-red-100 text-red-700'];
         }
 
         if (in_array($status, ['submitted', 'pending', 'menunggu', 'baru', 'belum_ditinjau'], true)) {
-            return ['label' => 'Menunggu', 'class' => 'warning'];
+            return ['label' => 'Menunggu', 'class' => 'bg-amber-100 text-amber-700'];
         }
 
         if (in_array($status, ['diproses', 'proses', 'review', 'screening', 'administrasi', 'tes', 'interview', 'wawancara'], true)) {
-            return ['label' => ucwords(str_replace('_', ' ', $status)), 'class' => 'info'];
+            return ['label' => ucwords(str_replace('_', ' ', $status)), 'class' => 'bg-blue-100 text-blue-700'];
         }
 
         return [
             'label' => $status !== '' ? ucwords(str_replace('_', ' ', $status)) : 'Belum ditinjau',
-            'class' => 'neutral'
+            'class' => 'bg-slate-100 text-slate-600'
         ];
     };
 @endphp
@@ -108,1174 +105,246 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+
     <title>Pendaftar Magang | Equityworld Futures</title>
 
-    <style>
-        :root {
-            --navy: #102b50;
-            --navy-dark: #0b203c;
-            --navy-light: #183b68;
-            --orange: #f7941d;
-            --bg: #f5f7fb;
-            --text: #172b45;
-            --muted: #8793a5;
-            --border: #e8edf4;
-            --green: #16865b;
-            --red: #c84c4c;
-            --blue: #3975c6;
-        }
-
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
-
-        html {
-            scroll-behavior: smooth;
-        }
-
-        body {
-            font-family: Inter, "Segoe UI", Arial, sans-serif;
-            background: var(--bg);
-            color: var(--text);
-            font-size: 13px;
-            min-height: 100vh;
-            overflow-x: hidden;
-        }
-
-        a {
-            color: inherit;
-            text-decoration: none;
-        }
-
-        button, input, select, textarea {
-            font: inherit;
-        }
-
-        button {
-            cursor: pointer;
-        }
-
-        /* APP LAYOUT */
-
-        .app-shell {
-            min-height: 100vh;
-            width: 100%;
-        }
-
-        .sidebar {
-            width: 245px;
-            height: 100vh;
-            position: fixed;
-            inset: 0 auto 0 0;
-            z-index: 100;
-            display: flex;
-            flex-direction: column;
-            background: var(--navy-dark);
-            color: #dce6f4;
-            box-shadow: 4px 0 18px rgba(11,32,60,.08);
-        }
-
-        .main {
-            width: calc(100% - 245px);
-            min-height: 100vh;
-            margin-left: 245px;
-            min-width: 0;
-        }
-
-        .page-content {
-            width: 100%;
-            max-width: 1600px;
-            margin: auto;
-            padding: 25px 29px 35px;
-        }
-
-        /* BRAND */
-
-        .brand {
-            min-height: 82px;
-            display: flex;
-            align-items: center;
-            gap: 11px;
-            padding: 0 20px;
-            border-bottom: 1px solid rgba(255,255,255,.08);
-        }
-
-        .brand-logo {
-            width: 46px;
-            height: 46px;
-            object-fit: contain;
-            flex-shrink: 0;
-        }
-
-        .brand-name {
-            color: #fff;
-            font-size: 13px;
-            font-weight: 800;
-        }
-
-        .brand-sub {
-            margin-top: 4px;
-            color: #aabbd0;
-            font-size: 9px;
-        }
-
-        /* SIDEBAR MENU */
-
-        .sidebar-content {
-            flex: 1;
-            min-height: 0;
-            padding: 19px 12px;
-            overflow-y: auto;
-        }
-
-        .menu-heading {
-            padding: 16px 11px 9px;
-            color: #8296b2;
-            font-size: 9px;
-            font-weight: 800;
-            letter-spacing: 1px;
-        }
-
-        .nav-link {
-            display: flex;
-            align-items: center;
-            gap: 11px;
-            min-height: 42px;
-            padding: 10px 12px;
-            margin-bottom: 5px;
-            border-radius: 8px;
-            color: #c2d0e2;
-            font-size: 11px;
-            transition: .2s;
-        }
-
-        .nav-link:hover {
-            background: rgba(255,255,255,.08);
-            color: #fff;
-        }
-
-        .nav-link.active {
-            background: var(--orange);
-            color: #fff;
-            font-weight: 800;
-            box-shadow: 0 5px 15px rgba(247,148,29,.18);
-        }
-
-        .nav-icon {
-            width: 19px;
-            flex-shrink: 0;
-            text-align: center;
-            font-size: 15px;
-        }
-
-        .nav-badge {
-            margin-left: auto;
-            padding: 4px 7px;
-            border-radius: 5px;
-            background: rgba(247,148,29,.2);
-            color: #ffc77d;
-            font-size: 9px;
-            font-weight: 700;
-        }
-
-        .nav-link.active .nav-badge {
-            background: rgba(255,255,255,.2);
-            color: #fff;
-        }
-
-        /* PROFILE */
-
-        .sidebar-footer {
-            padding: 15px;
-            border-top: 1px solid rgba(255,255,255,.09);
-            flex-shrink: 0;
-        }
-
-        .sidebar-profile-dropdown {
-            position: relative;
-        }
-
-        .sidebar-profile-trigger {
-            display: flex;
-            align-items: center;
-            gap: 9px;
-            width: 100%;
-            color: #fff;
-            cursor: pointer;
-            list-style: none;
-        }
-
-        .sidebar-profile-trigger::-webkit-details-marker {
-            display: none;
-        }
-
-        .sidebar-profile-trigger::marker {
-            content: "";
-        }
-
-        .avatar {
-            width: 35px;
-            height: 35px;
-            display: grid;
-            place-items: center;
-            flex-shrink: 0;
-            border-radius: 50%;
-            background: var(--orange);
-            color: #fff;
-            font-weight: 800;
-        }
-
-        .sidebar-user-info {
-            flex: 1;
-            min-width: 0;
-        }
-
-        .sidebar-user-name {
-            color: #fff;
-            font-size: 11px;
-            font-weight: 700;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-
-        .sidebar-user-role {
-            margin-top: 3px;
-            color: #91a5bf;
-            font-size: 9px;
-        }
-
-        .sidebar-profile-chevron {
-            margin-left: auto;
-            transition: transform .2s;
-        }
-
-        .sidebar-profile-dropdown[open] .sidebar-profile-chevron {
-            transform: rotate(180deg);
-        }
-
-        .sidebar-profile-panel {
-            position: absolute;
-            right: 0;
-            bottom: calc(100% + 10px);
-            left: 0;
-            z-index: 110;
-            padding: 12px;
-            border: 1px solid var(--border);
-            border-radius: 10px;
-            background: #fff;
-            color: var(--navy);
-            box-shadow: 0 12px 30px rgba(15,23,42,.16);
-        }
-
-        .sidebar-profile-heading {
-            display: flex;
-            flex-direction: column;
-            gap: 5px;
-            padding: 4px 5px 12px;
-            font-size: 11px;
-        }
-
-        .sidebar-profile-heading span {
-            color: #64748b;
-            font-size: 10px;
-        }
-
-        .logout-button {
-            width: 100%;
-            padding: 10px;
-            border: 0;
-            border-radius: 8px;
-            background: #fff1f0;
-            color: #c0392b;
-            font-size: 11px;
-            font-weight: 700;
-        }
-
-        .logout-button:hover {
-            background: #fee2e2;
-        }
-
-        /* TOPBAR */
-
-        .topbar {
-            min-height: 70px;
-            position: sticky;
-            top: 0;
-            z-index: 50;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 0 29px;
-            border-bottom: 1px solid var(--border);
-            background: #fff;
-        }
-
-        .topbar-left,
-        .topbar-actions,
-        .profile {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-
-        .breadcrumb {
-            color: var(--muted);
-            font-size: 11px;
-        }
-
-        .breadcrumb strong {
-            color: var(--navy);
-        }
-
-        .profile {
-            padding-left: 15px;
-            border-left: 1px solid var(--border);
-        }
-
-        .profile-avatar {
-            width: 35px;
-            height: 35px;
-            display: grid;
-            place-items: center;
-            border-radius: 8px;
-            background: var(--navy);
-            color: #fff;
-            font-weight: 800;
-        }
-
-        .profile-name {
-            font-size: 10px;
-            font-weight: 700;
-        }
-
-        .profile-role {
-            margin-top: 3px;
-            color: var(--muted);
-            font-size: 9px;
-        }
-
-        .mobile-toggle {
-            display: none;
-            border: 0;
-            background: transparent;
-            color: var(--navy);
-            font-size: 23px;
-        }
-
-        .sidebar-overlay {
-            display: none;
-        }
-
-        /* BUTTON */
-
-        .button {
-            display: inline-flex;
-            justify-content: center;
-            align-items: center;
-            gap: 7px;
-            min-height: 36px;
-            padding: 9px 13px;
-            border: 1px solid var(--border);
-            border-radius: 7px;
-            background: #fff;
-            color: var(--navy);
-            font-size: 10px;
-            font-weight: 700;
-            transition: .2s;
-        }
-
-        .button:hover {
-            background: #f7f9fc;
-        }
-
-        .button-orange {
-            border-color: var(--orange);
-            background: var(--orange);
-            color: #fff;
-        }
-
-        .button-orange:hover {
-            border-color: #e7830b;
-            background: #e7830b;
-            color: #fff;
-        }
-
-        /* WELCOME */
-
-        .welcome {
-            min-height: 135px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 15px;
-            padding: 26px 28px;
-            margin-bottom: 23px;
-            border-radius: 11px;
-            background: linear-gradient(115deg,#102b50,#183c68);
-            color: #fff;
-        }
-
-        .welcome-label {
-            margin-bottom: 10px;
-            color: #ffbd70;
-            font-size: 10px;
-            font-weight: 800;
-            letter-spacing: 1px;
-        }
-
-        .welcome h1 {
-            margin-bottom: 9px;
-            font-size: 24px;
-            font-weight: 800;
-            line-height: 1.3;
-        }
-
-        .welcome p {
-            max-width: 610px;
-            color: #d0dced;
-            font-size: 11px;
-            line-height: 1.8;
-        }
-
-        .welcome-date {
-            padding: 12px 16px;
-            border: 1px solid rgba(255,255,255,.15);
-            border-radius: 8px;
-            background: rgba(255,255,255,.1);
-            font-size: 10px;
-            white-space: nowrap;
-        }
-
-        /* SECTION */
-
-        .section-heading {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 12px;
-            margin-bottom: 15px;
-        }
-
-        .section-title {
-            color: var(--navy);
-            font-size: 14px;
-            font-weight: 800;
-        }
-
-        .section-description {
-            margin-top: 5px;
-            color: var(--muted);
-            font-size: 10px;
-            line-height: 1.6;
-        }
-
-        /* STATISTICS */
-
-        .stats-grid {
-            display: grid;
-            grid-template-columns: repeat(5,minmax(0,1fr));
-            gap: 13px;
-            margin-bottom: 23px;
-        }
-
-        .stat-card {
-            min-width: 0;
-            padding: 17px;
-            border: 1px solid var(--border);
-            border-radius: 10px;
-            background: #fff;
-            box-shadow: 0 3px 12px rgba(16,43,80,.025);
-        }
-
-        .stat-label {
-            color: #78879a;
-            font-size: 10px;
-            font-weight: 600;
-            line-height: 1.5;
-        }
-
-        .stat-number {
-            margin: 10px 0 7px;
-            color: var(--navy);
-            font-size: 27px;
-            font-weight: 800;
-        }
-
-        .stat-description {
-            color: #9aa4b2;
-            font-size: 9px;
-            line-height: 1.6;
-        }
-
-        /* CARD */
-
-        .card {
-            min-width: 0;
-            padding: 19px;
-            border: 1px solid var(--border);
-            border-radius: 10px;
-            background: #fff;
-            box-shadow: 0 3px 12px rgba(16,43,80,.025);
-        }
-
-        .table-card {
-            margin-bottom: 22px;
-        }
-
-        .card-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-            gap: 12px;
-            margin-bottom: 19px;
-        }
-
-        .card-title {
-            color: var(--navy);
-            font-size: 12px;
-            font-weight: 800;
-        }
-
-        .card-description {
-            margin-top: 5px;
-            color: var(--muted);
-            font-size: 9px;
-            line-height: 1.6;
-        }
-
-        .period-label {
-            color: #e88918;
-            font-size: 9px;
-            font-weight: 800;
-            white-space: nowrap;
-        }
-
-        /* FILTER */
-
-        .filter-form {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 10px;
-            margin-bottom: 20px;
-        }
-
-        .form-control {
-            width: 100%;
-            min-height: 40px;
-            padding: 10px 12px;
-            border: 1px solid #dce3ed;
-            border-radius: 7px;
-            outline: none;
-            background: #fff;
-            color: #172b45;
-            font-size: 11px;
-        }
-
-        .form-control:focus {
-            border-color: var(--orange);
-            box-shadow: 0 0 0 3px rgba(247,148,29,.12);
-        }
-
-        .filter-form .form-control {
-            flex: 1;
-            min-width: 150px;
-        }
-
-        /* TABLE */
-
-        .table-wrap {
-            width: 100%;
-            overflow-x: auto;
-        }
-
-        .applicant-table {
-            width: 100%;
-            min-width: 1000px;
-            border-collapse: collapse;
-        }
-
-        .applicant-table th {
-            padding: 12px 10px;
-            border-bottom: 1px solid var(--border);
-            background: #f7f9fc;
-            color: #8592a5;
-            font-size: 9px;
-            font-weight: 800;
-            text-align: left;
-            white-space: nowrap;
-        }
-
-        .applicant-table td {
-            padding: 13px 10px;
-            border-bottom: 1px solid #edf0f5;
-            color: #53657b;
-            font-size: 10px;
-            vertical-align: middle;
-        }
-
-        .applicant-table tr:last-child td {
-            border-bottom: 0;
-        }
-
-        .applicant-name {
-            color: var(--navy);
-            font-weight: 700;
-        }
-
-        .applicant-email {
-            display: block;
-            margin-top: 4px;
-            color: #9aa5b3;
-            font-size: 9px;
-        }
-
-        /* STATUS */
-
-        .status {
-            display: inline-block;
-            padding: 5px 9px;
-            border-radius: 5px;
-            font-size: 9px;
-            font-weight: 700;
-            white-space: nowrap;
-        }
-
-        .status.success {
-            background: #e4f5eb;
-            color: #16865b;
-        }
-
-        .status.warning {
-            background: #fff1dc;
-            color: #c47b16;
-        }
-
-        .status.danger {
-            background: #fde9e9;
-            color: #c84c4c;
-        }
-
-        .status.info {
-            background: #e8f0ff;
-            color: #3975c6;
-        }
-
-        .status.neutral {
-            background: #edf0f5;
-            color: #748195;
-        }
-
-        /* EMPTY STATE */
-
-        .empty-state {
-            padding: 35px 15px;
-            border: 1px dashed #dce3ed;
-            border-radius: 8px;
-            background: #f8f9fc;
-            text-align: center;
-        }
-
-        .empty-state strong {
-            display: block;
-            margin-bottom: 7px;
-            color: var(--navy);
-            font-size: 11px;
-        }
-
-        .empty-state p {
-            color: var(--muted);
-            font-size: 10px;
-            line-height: 1.7;
-        }
-
-        /* PAGINATION */
-
-        .table-footer {
-            padding-top: 13px;
-            margin-top: 5px;
-            border-top: 1px solid var(--border);
-            color: #98a4b3;
-            font-size: 9px;
-        }
-
-        .pagination-wrap {
-            display: flex;
-            justify-content: flex-end;
-            margin-top: 18px;
-            overflow-x: auto;
-        }
-
-        .pagination-wrap nav {
-            display: flex;
-            gap: 4px;
-        }
-
-        .pagination-wrap nav a,
-        .pagination-wrap nav span {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            min-width: 32px;
-            min-height: 32px;
-            padding: 5px 9px;
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            background: #fff;
-            color: var(--navy);
-            font-size: 10px;
-        }
-
-        .pagination-wrap nav span[aria-current="page"] {
-            background: var(--orange);
-            border-color: var(--orange);
-            color: #fff;
-        }
-
-        /* DOCUMENT */
-
-        .document-note {
-            padding: 12px 14px;
-            margin-bottom: 15px;
-            border-radius: 7px;
-            background: #f4f7fc;
-            color: #627895;
-            font-size: 10px;
-            line-height: 1.7;
-        }
-
-        /* DETAIL MODAL */
-
-        .modal-overlay {
-            display: none;
-            position: fixed;
-            inset: 0;
-            z-index: 9999;
-            overflow-y: auto;
-            padding: 20px 15px;
-            background: rgba(11,32,60,.72);
-            backdrop-filter: blur(3px);
-        }
-
-        .modal-card {
-            width: 100%;
-            max-width: 800px;
-            padding: 25px;
-            margin: 20px auto;
-            border-radius: 12px;
-            background: #fff;
-            box-shadow: 0 20px 60px rgba(0,0,0,.18);
-        }
-
-        .modal-close {
-            width: 35px;
-            height: 35px;
-            border: 1px solid var(--border);
-            border-radius: 7px;
-            background: #fff;
-            color: var(--navy);
-            font-size: 17px;
-        }
-
-        .detail-grid {
-            display: grid;
-            grid-template-columns: repeat(2,minmax(0,1fr));
-            gap: 12px;
-            margin: 20px 0;
-        }
-
-        .detail-item {
-            min-width: 0;
-            padding: 12px;
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            background: #f8f9fc;
-        }
-
-        .detail-item.full {
-            grid-column: 1/-1;
-        }
-
-        .detail-item strong {
-            display: block;
-            margin-bottom: 6px;
-            color: var(--navy);
-            font-size: 10px;
-        }
-
-        .detail-item p {
-            color: #64748b;
-            font-size: 11px;
-            line-height: 1.7;
-            overflow-wrap: anywhere;
-            white-space: pre-line;
-        }
-
-        .document-list {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 9px;
-            margin-top: 15px;
-        }
-
-        .modal-loading {
-            padding: 30px 10px;
-            text-align: center;
-            color: #64748b;
-            font-size: 11px;
-        }
-
-        /* ALERT */
-
-        .alert {
-            padding: 12px 15px;
-            margin-bottom: 15px;
-            border-radius: 7px;
-            font-size: 11px;
-            line-height: 1.7;
-        }
-
-        .alert-success {
-            background: #e4f5eb;
-            color: #16865b;
-        }
-
-        .alert-error {
-            background: #fde9e9;
-            color: #c84c4c;
-        }
-
-        /* FOOTER */
-
-        .footer {
-            display: flex;
-            justify-content: space-between;
-            gap: 10px;
-            padding: 13px 16px;
-            border-radius: 8px;
-            background: #eaf1ff;
-            color: #627895;
-            font-size: 9px;
-            line-height: 1.6;
-        }
-
-        .footer strong {
-            color: var(--navy);
-        }
-
-        /* RESPONSIVE */
-
-        @media(max-width:1300px) {
-            .stats-grid {
-                grid-template-columns: repeat(3,minmax(0,1fr));
-            }
-        }
-
-        @media(max-width:1050px) {
-            .stats-grid {
-                grid-template-columns: repeat(2,minmax(0,1fr));
-            }
-        }
-
-        @media(max-width:760px) {
-            .sidebar {
-                transform: translateX(-100%);
-                transition: transform .25s ease;
-            }
-
-            .app-shell.sidebar-open .sidebar {
-                transform: translateX(0);
-            }
-
-            .sidebar-overlay {
-                display: block;
-                position: fixed;
-                inset: 0;
-                z-index: 90;
-                background: rgba(11,32,60,.55);
-                opacity: 0;
-                visibility: hidden;
-                transition: .2s;
-            }
-
-            .app-shell.sidebar-open .sidebar-overlay {
-                opacity: 1;
-                visibility: visible;
-            }
-
-            .main {
-                width: 100%;
-                margin-left: 0;
-            }
-
-            .mobile-toggle {
-                display: block;
-            }
-
-            .topbar {
-                min-height: 62px;
-                padding: 0 14px;
-            }
-
-            .profile-name,
-            .profile-role {
-                display: none;
-            }
-
-            .page-content {
-                padding: 17px 13px 25px;
-            }
-
-            .welcome {
-                min-height: 145px;
-                padding: 21px;
-            }
-
-            .welcome h1 {
-                font-size: 19px;
-            }
-
-            .welcome-date {
-                display: none;
-            }
-
-            .filter-form {
-                flex-direction: column;
-            }
-
-            .filter-form .form-control,
-            .filter-form button,
-            .filter-form a {
-                width: 100%;
-            }
-
-            .modal-card {
-                padding: 17px;
-                margin: 10px auto;
-            }
-
-            .detail-grid {
-                grid-template-columns: 1fr;
-            }
-
-            .detail-item.full {
-                grid-column: auto;
-            }
-
-            .footer {
-                flex-direction: column;
-            }
-        }
-
-        @media(max-width:420px) {
-            .stats-grid {
-                grid-template-columns: repeat(2,minmax(0,1fr));
-                gap: 9px;
-            }
-
-            .stat-card {
-                padding: 13px;
-            }
-
-            .stat-number {
-                font-size: 23px;
-            }
-
-            .welcome h1 {
-                font-size: 17px;
-            }
-        }
-    </style>
+    <script src="https://cdn.tailwindcss.com"></script>
 </head>
 
-<body>
-<div class="app-shell" id="appShell">
+<body class="min-h-screen bg-[#f5f7fb] text-[#53657b]">
 
-    {{-- SIDEBAR HRD --}}
-    <aside class="sidebar" id="hrdSidebar">
+<div id="appShell" class="min-h-screen w-full">
 
-        <div class="brand">
-            <img src="{{ asset('images/logo-ewf-transparent.png') }}"
-                 alt="Logo Equityworld Futures"
-                 class="brand-logo">
+    {{-- SIDEBAR --}}
+    <aside
+        id="hrdSidebar"
+        class="fixed inset-y-0 left-0 z-[100] flex h-screen w-[245px] -translate-x-full flex-col bg-[#0b203c] text-[#dce6f4] shadow-lg transition-transform duration-300 min-[761px]:translate-x-0"
+    >
+        <div class="flex min-h-[82px] items-center gap-3 border-b border-white/10 px-5">
+            <img
+                src="{{ asset('images/logo-ewf-transparent.png') }}"
+                alt="Logo Equityworld Futures"
+                class="h-[46px] w-[46px] shrink-0 object-contain"
+            >
 
             <div>
-                <div class="brand-name">PT. Equityworld Futures</div>
-                <div class="brand-sub">HRD & Recruitment Portal</div>
+                <div class="text-[13px] font-extrabold text-white">
+                    PT. Equityworld Futures
+                </div>
+                <div class="mt-1 text-[9px] text-[#aabbd0]">
+                    HRD & Recruitment Portal
+                </div>
             </div>
         </div>
 
-        <nav class="sidebar-content" aria-label="Navigasi HRD">
+        <nav class="min-h-0 flex-1 overflow-y-auto px-3 py-5" aria-label="Navigasi HRD">
 
-            {{-- MENU UTAMA --}}
-            <div class="menu-heading">MENU UTAMA</div>
+            <div class="px-3 pb-2 pt-4 text-[9px] font-extrabold tracking-widest text-[#8296b2]">
+                MENU UTAMA
+            </div>
 
-            <a href="{{ route('hrd.dashboard') }}"
-               class="nav-link {{ request()->routeIs('hrd.dashboard') ? 'active' : '' }}">
-                <span class="nav-icon">⌂</span>
+            <a
+                href="{{ route('hrd.dashboard') }}"
+                data-nav-link
+                class="mb-1 flex min-h-[42px] items-center gap-3 rounded-lg px-3 py-2.5 text-[11px] text-[#c2d0e2] transition hover:bg-white/10 hover:text-white"
+            >
+                <span class="w-[19px] text-center text-[15px]">⌂</span>
                 <span>Dashboard</span>
             </a>
 
-            {{-- MANAJEMEN PROGRAM --}}
-            <div class="menu-heading">MANAJEMEN PROGRAM</div>
+            <div class="px-3 pb-2 pt-4 text-[9px] font-extrabold tracking-widest text-[#8296b2]">
+                MANAJEMEN PROGRAM
+            </div>
 
-            <a href="{{ route('hrd.programs.internship.index') }}"
-               class="nav-link {{ request()->routeIs('hrd.programs.internship.*') ? 'active' : '' }}">
-                <span class="nav-icon">▤</span>
+            <a
+                href="{{ route('hrd.programs.internship.index') }}"
+                data-nav-link
+                class="mb-1 flex min-h-[42px] items-center gap-3 rounded-lg px-3 py-2.5 text-[11px] text-[#c2d0e2] transition hover:bg-white/10 hover:text-white"
+            >
+                <span class="w-[19px] text-center text-[15px]">▤</span>
                 <span>Program Magang</span>
             </a>
 
-            <a href="{{ route('hrd.programs.vacancies.index') }}"
-               class="nav-link {{ request()->routeIs('hrd.programs.vacancies.*') ? 'active' : '' }}">
-                <span class="nav-icon">▣</span>
+            <a
+                href="{{ route('hrd.programs.vacancies.index') }}"
+                data-nav-link
+                class="mb-1 flex min-h-[42px] items-center gap-3 rounded-lg px-3 py-2.5 text-[11px] text-[#c2d0e2] transition hover:bg-white/10 hover:text-white"
+            >
+                <span class="w-[19px] text-center text-[15px]">▣</span>
                 <span>Lowongan Pekerjaan</span>
             </a>
 
-            {{-- DATA PENDAFTARAN --}}
-            <div class="menu-heading">DATA PENDAFTARAN</div>
+            <div class="px-3 pb-2 pt-4 text-[9px] font-extrabold tracking-widest text-[#8296b2]">
+                DATA PENDAFTARAN
+            </div>
 
-            <a href="{{ route('hrd.applicants.internship.index') }}"
-               class="nav-link {{ request()->routeIs('hrd.applicants.internship.*') ? 'active' : '' }}"
-               aria-current="page">
-                <span class="nav-icon">♙</span>
+            <a
+                href="{{ route('hrd.applicants.internship.index') }}"
+                data-nav-link
+                aria-current="page"
+                class="mb-1 flex min-h-[42px] items-center gap-3 rounded-lg bg-[#f7941d] px-3 py-2.5 text-[11px] font-extrabold text-white shadow-md"
+            >
+                <span class="w-[19px] text-center text-[15px]">♙</span>
                 <span>Pendaftar Magang</span>
-                <span class="nav-badge">
+                <span class="ml-auto rounded-md bg-white/20 px-2 py-1 text-[9px] font-bold">
                     {{ number_format($totalInternship, 0, ',', '.') }}
                 </span>
             </a>
 
-            <a href="{{ route('hrd.applicants.staff.index') }}"
-               class="nav-link {{ request()->routeIs('hrd.applicants.staff.*') ? 'active' : '' }}">
-                <span class="nav-icon">♧</span>
+            <a
+                href="{{ route('hrd.applicants.staff.index') }}"
+                data-nav-link
+                class="mb-1 flex min-h-[42px] items-center gap-3 rounded-lg px-3 py-2.5 text-[11px] text-[#c2d0e2] transition hover:bg-white/10 hover:text-white"
+            >
+                <span class="w-[19px] text-center text-[15px]">♧</span>
                 <span>Pelamar Kerja</span>
             </a>
 
-            {{-- PROSES SELEKSI --}}
-            <div class="menu-heading">PROSES SELEKSI</div>
+            <div class="px-3 pb-2 pt-4 text-[9px] font-extrabold tracking-widest text-[#8296b2]">
+                PROSES SELEKSI
+            </div>
 
-            <a href="{{ $selectionScheduleUrl }}"
-               class="nav-link {{ request()->routeIs('hrd.selection.schedule') ? 'active' : '' }}">
-                <span class="nav-icon">▦</span>
+            <a
+                href="{{ $selectionScheduleUrl }}"
+                data-nav-link
+                class="mb-1 flex min-h-[42px] items-center gap-3 rounded-lg px-3 py-2.5 text-[11px] text-[#c2d0e2] transition hover:bg-white/10 hover:text-white"
+            >
+                <span class="w-[19px] text-center text-[15px]">▦</span>
                 <span>Jadwal Seleksi</span>
             </a>
 
-            <a href="{{ $selectionResultsUrl }}"
-               class="nav-link {{ request()->routeIs('hrd.selection.results') ? 'active' : '' }}">
-                <span class="nav-icon">✓</span>
+            <a
+                href="{{ $selectionResultsUrl }}"
+                data-nav-link
+                class="mb-1 flex min-h-[42px] items-center gap-3 rounded-lg px-3 py-2.5 text-[11px] text-[#c2d0e2] transition hover:bg-white/10 hover:text-white"
+            >
+                <span class="w-[19px] text-center text-[15px]">✓</span>
                 <span>Hasil Seleksi</span>
             </a>
 
-            {{-- PELAPORAN --}}
-            <div class="menu-heading">PELAPORAN</div>
+            <div class="px-3 pb-2 pt-4 text-[9px] font-extrabold tracking-widest text-[#8296b2]">
+                PELAPORAN
+            </div>
 
-            <a href="{{ $reportIndexUrl }}"
-               class="nav-link {{ request()->routeIs('hrd.reports.*') ? 'active' : '' }}">
-                <span class="nav-icon">▥</span>
+            <a
+                href="{{ $reportIndexUrl }}"
+                data-nav-link
+                class="mb-1 flex min-h-[42px] items-center gap-3 rounded-lg px-3 py-2.5 text-[11px] text-[#c2d0e2] transition hover:bg-white/10 hover:text-white"
+            >
+                <span class="w-[19px] text-center text-[15px]">▥</span>
                 <span>Laporan Data Pelamar</span>
             </a>
-
         </nav>
 
         {{-- PROFIL HRD --}}
-        <div class="sidebar-footer">
-            <details class="sidebar-profile-dropdown">
-
-                <summary class="sidebar-profile-trigger">
-                    <div class="avatar">{{ $avatar }}</div>
-
-                    <div class="sidebar-user-info">
-                        <div class="sidebar-user-name">{{ $displayName }}</div>
-                        <div class="sidebar-user-role">Human Resource Department</div>
+        <div class="shrink-0 border-t border-white/10 p-4">
+            <details class="relative">
+                <summary class="flex w-full list-none cursor-pointer items-center gap-2 text-white [&::-webkit-details-marker]:hidden">
+                    <div class="grid h-[35px] w-[35px] shrink-0 place-items-center rounded-full bg-[#f7941d] font-extrabold text-white">
+                        {{ $avatar }}
                     </div>
 
-                    <span class="sidebar-profile-chevron">▾</span>
+                    <div class="min-w-0 flex-1">
+                        <div class="overflow-hidden text-ellipsis whitespace-nowrap text-[11px] font-bold">
+                            {{ $displayName }}
+                        </div>
+                        <div class="mt-1 text-[9px] text-[#91a5bf]">
+                            Human Resource Department
+                        </div>
+                    </div>
+
+                    <span class="ml-auto">▾</span>
                 </summary>
 
-                <div class="sidebar-profile-panel">
-                    <div class="sidebar-profile-heading">
+                <div class="absolute bottom-[calc(100%+10px)] left-0 right-0 z-[110] rounded-xl border border-gray-200 bg-white p-3 text-[#102b50] shadow-xl">
+                    <div class="flex flex-col gap-1 px-1 pb-3 pt-1 text-[11px]">
                         <strong>Akun HRD</strong>
-                        <span>{{ $displayName }}</span>
+                        <span class="text-[10px] text-slate-500">{{ $displayName }}</span>
                     </div>
 
                     <form action="{{ route('logout') }}" method="POST">
                         @csrf
-                        <button type="submit" class="logout-button">
+                        <button
+                            type="submit"
+                            class="w-full rounded-lg bg-red-50 p-2.5 text-[11px] font-bold text-red-700 hover:bg-red-100"
+                        >
                             ↪ Keluar dari Dashboard
                         </button>
                     </form>
                 </div>
-
             </details>
         </div>
-
     </aside>
 
     {{-- OVERLAY MOBILE --}}
-    <div class="sidebar-overlay" id="sidebarOverlay" aria-hidden="true"></div>
+    <div
+        id="sidebarOverlay"
+        class="invisible fixed inset-0 z-[90] hidden bg-[#0b203c]/60 opacity-0 transition-opacity duration-200 min-[761px]:hidden"
+        aria-hidden="true"
+    ></div>
 
     {{-- MAIN CONTENT --}}
-    <main class="main">
+    <main class="ml-0 min-h-screen min-w-0 w-full min-[761px]:ml-[245px] min-[761px]:w-[calc(100%-245px)]">
 
         {{-- TOPBAR --}}
-        <header class="topbar">
-
-            <div class="topbar-left">
-                <button class="mobile-toggle"
-                        type="button"
-                        id="mobileToggle"
-                        aria-label="Buka navigasi"
-                        aria-controls="hrdSidebar"
-                        aria-expanded="false">
+        <header class="sticky top-0 z-50 flex min-h-[70px] items-center justify-between border-b border-[#e8edf4] bg-white px-4 min-[761px]:px-7">
+            <div class="flex items-center gap-3">
+                <button
+                    id="mobileToggle"
+                    type="button"
+                    aria-label="Buka navigasi"
+                    aria-controls="hrdSidebar"
+                    aria-expanded="false"
+                    class="block bg-transparent text-[23px] text-[#102b50] min-[761px]:hidden"
+                >
                     ☰
                 </button>
 
-                <div class="breadcrumb">
-                    Portal HRD &nbsp;/&nbsp;
-                    <strong>Pendaftar Magang</strong>
+                <div class="text-[11px] text-[#8793a5]">
+                    Portal HRD / <strong class="text-[#102b50]">Pendaftar Magang</strong>
                 </div>
             </div>
 
-            <div class="topbar-actions">
-
-                <a href="{{ $selectionScheduleUrl }}"
-                   class="button button-orange">
-                    ▦ &nbsp; Agenda Seleksi
+            <div class="flex items-center gap-3">
+                <a
+                    href="{{ $selectionScheduleUrl }}"
+                    class="inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-[#f7941d] bg-[#f7941d] px-3 py-2 text-xs font-bold text-white transition hover:bg-[#e7830b]"
+                >
+                    ▦ Agenda Seleksi
                 </a>
 
-                <div class="profile">
-                    <div class="profile-avatar">{{ $avatar }}</div>
+                <div class="flex items-center gap-3 border-l border-[#e8edf4] pl-4">
+                    <div class="grid h-[35px] w-[35px] place-items-center rounded-lg bg-[#102b50] font-extrabold text-white">
+                        {{ $avatar }}
+                    </div>
 
-                    <div>
-                        <div class="profile-name">{{ $displayName }}</div>
-                        <div class="profile-role">Human Resources</div>
+                    <div class="hidden sm:block">
+                        <div class="text-[10px] font-bold text-[#102b50]">{{ $displayName }}</div>
+                        <div class="mt-1 text-[9px] text-[#8793a5]">Human Resources</div>
                     </div>
                 </div>
-
             </div>
         </header>
 
-        {{-- PAGE CONTENT --}}
-        <div class="page-content">
+        <div class="mx-auto w-full max-w-[1600px] px-[13px] py-5 min-[761px]:px-[29px] min-[761px]:py-[25px]">
 
             {{-- NOTIFIKASI --}}
             @if(session('success'))
-                <div class="alert alert-success">
+                <div class="mb-4 rounded-lg bg-green-50 px-4 py-3 text-[11px] leading-relaxed text-green-700">
                     {{ session('success') }}
                 </div>
             @endif
 
             @if(session('error'))
-                <div class="alert alert-error">
+                <div class="mb-4 rounded-lg bg-red-50 px-4 py-3 text-[11px] leading-relaxed text-red-700">
                     {{ session('error') }}
                 </div>
             @endif
 
             @if($errors->any())
-                <div class="alert alert-error">
+                <div class="mb-4 rounded-lg bg-red-50 px-4 py-3 text-[11px] leading-relaxed text-red-700">
                     <strong>Terjadi kesalahan:</strong>
-                    <ul style="margin:8px 0 0 18px">
+                    <ul class="ml-5 mt-2 list-disc">
                         @foreach($errors->all() as $error)
                             <li>{{ $error }}</li>
                         @endforeach
@@ -1284,177 +353,192 @@
             @endif
 
             {{-- WELCOME --}}
-            <section class="welcome">
+            <section class="mb-6 flex min-h-[135px] items-center justify-between gap-4 rounded-xl bg-gradient-to-r from-[#102b50] to-[#183c68] p-5 text-white min-[761px]:px-7 min-[761px]:py-[26px]">
                 <div>
-                    <div class="welcome-label">INTERNSHIP MANAGEMENT</div>
-                    <h1>Pendaftar Magang</h1>
-                    <p>
+                    <div class="mb-2.5 text-[10px] font-extrabold tracking-widest text-[#ffbd70]">
+                        INTERNSHIP MANAGEMENT
+                    </div>
+
+                    <h1 class="text-xl font-extrabold sm:text-2xl">
+                        Pendaftar Magang
+                    </h1>
+
+                    <p class="mt-2 max-w-2xl text-xs leading-relaxed text-blue-100">
                         Pantau data calon peserta magang, informasi pendidikan,
-                        periode pelaksanaan, hasil seleksi, serta dokumen
-                        administrasi peserta.
+                        periode pelaksanaan, hasil seleksi, serta dokumen administrasi peserta.
                     </p>
                 </div>
 
-                <div class="welcome-date">
-                    📅 &nbsp; {{ now()->translatedFormat('d F Y') }}
+                <div class="hidden whitespace-nowrap rounded-lg border border-white/20 bg-white/10 px-4 py-3 text-[10px] sm:block">
+                    📅 {{ now()->translatedFormat('d F Y') }}
                 </div>
             </section>
 
             {{-- STATISTIK --}}
-            <section>
-                <div class="section-heading">
-                    <div>
-                        <div class="section-title">
-                            Ringkasan Pendaftaran Magang
-                        </div>
-                        <div class="section-description">
-                            Statistik calon peserta magang berdasarkan status pendaftaran.
-                        </div>
-                    </div>
+            <section class="mb-6">
+                <div class="mb-4">
+                    <h2 class="text-sm font-extrabold text-[#102b50]">
+                        Ringkasan Pendaftaran Magang
+                    </h2>
+                    <p class="mt-1 text-xs text-gray-500">
+                        Statistik calon peserta magang berdasarkan status pendaftaran.
+                    </p>
                 </div>
 
-                <div class="stats-grid">
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
 
-                    <article class="stat-card">
-                        <div class="stat-label">Total Pendaftar Magang</div>
-                        <div class="stat-number">
+                    <article class="min-w-0 rounded-xl border border-gray-100 bg-white p-4 shadow-sm">
+                        <p class="text-xs font-medium leading-5 text-gray-500">
+                            Total Pendaftar Magang
+                        </p>
+                        <p class="mt-2 text-3xl font-extrabold text-[#102b50]">
                             {{ number_format($totalInternship, 0, ',', '.') }}
-                        </div>
-                        <div class="stat-description">
+                        </p>
+                        <p class="mt-2 text-[10px] text-gray-400">
                             Seluruh peserta yang mendaftar.
-                        </div>
+                        </p>
                     </article>
 
-                    <article class="stat-card">
-                        <div class="stat-label">Menunggu Peninjauan</div>
-                        <div class="stat-number">
+                    <article class="min-w-0 rounded-xl border border-gray-100 bg-white p-4 shadow-sm">
+                        <p class="text-xs font-medium leading-5 text-gray-500">
+                            Menunggu Peninjauan
+                        </p>
+                        <p class="mt-2 text-3xl font-extrabold text-[#102b50]">
                             {{ number_format($totalPending, 0, ',', '.') }}
-                        </div>
-                        <div class="stat-description">
+                        </p>
+                        <p class="mt-2 text-[10px] text-gray-400">
                             Pendaftaran yang belum ditinjau.
-                        </div>
+                        </p>
                     </article>
 
-                    <article class="stat-card">
-                        <div class="stat-label">Dalam Proses Seleksi</div>
-                        <div class="stat-number">
-                            {{ number_format($totalInProcess, 0, ',', '.') }}
-                        </div>
-                        <div class="stat-description">
-                            Peserta yang sedang menjalani seleksi.
-                        </div>
-                    </article>
-
-                    <article class="stat-card">
-                        <div class="stat-label">Peserta Diterima</div>
-                        <div class="stat-number">
+                    <article class="min-w-0 rounded-xl border border-gray-100 bg-white p-4 shadow-sm">
+                        <p class="text-xs font-medium leading-5 text-gray-500">
+                            Peserta Diterima
+                        </p>
+                        <p class="mt-2 text-3xl font-extrabold text-[#102b50]">
                             {{ number_format($totalInternshipPassed, 0, ',', '.') }}
-                        </div>
-                        <div class="stat-description">
+                        </p>
+                        <p class="mt-2 text-[10px] text-gray-400">
                             Peserta yang dinyatakan lolos.
-                        </div>
+                        </p>
                     </article>
 
-                    <article class="stat-card">
-                        <div class="stat-label">Peserta Ditolak</div>
-                        <div class="stat-number">
+                    <article class="min-w-0 rounded-xl border border-gray-100 bg-white p-4 shadow-sm">
+                        <p class="text-xs font-medium leading-5 text-gray-500">
+                            Peserta Ditolak
+                        </p>
+                        <p class="mt-2 text-3xl font-extrabold text-[#102b50]">
                             {{ number_format($totalRejected, 0, ',', '.') }}
-                        </div>
-                        <div class="stat-description">
+                        </p>
+                        <p class="mt-2 text-[10px] text-gray-400">
                             Peserta yang tidak lolos seleksi.
-                        </div>
+                        </p>
                     </article>
 
                 </div>
             </section>
 
-            {{-- DATA PENDAFTAR MAGANG --}}
-            <section class="card table-card">
+            {{-- TABEL PENDAFTAR --}}
+            <section class="mb-6 min-w-0 rounded-xl border border-[#e8edf4] bg-white p-5 shadow-sm">
 
-                <div class="card-header">
+                <div class="mb-5 flex items-start justify-between gap-3">
                     <div>
-                        <div class="card-title">Daftar Pendaftar Magang</div>
-                        <div class="card-description">
+                        <h2 class="text-sm font-extrabold text-[#102b50]">
+                            Daftar Pendaftar Magang
+                        </h2>
+                        <p class="mt-1 text-xs leading-relaxed text-[#8793a5]">
                             Data identitas dan pendidikan calon peserta magang.
-                        </div>
+                        </p>
                     </div>
 
-                    <span class="period-label">INTERNSHIP APPLICANTS</span>
+                    <span class="whitespace-nowrap text-[9px] font-extrabold text-[#e88918]">
+                        INTERNSHIP APPLICANTS
+                    </span>
                 </div>
 
                 {{-- FILTER --}}
-                <form method="GET"
-                      action="{{ route('hrd.applicants.internship.index') }}"
-                      class="filter-form">
+                <form
+                    id="internshipFilterForm"
+                    method="GET"
+                    action="{{ route('hrd.applicants.internship.index') }}"
+                    class="mb-5 flex w-full flex-col gap-3 md:flex-row md:items-center"
+                >
+                    <div class="w-full md:w-[360px] md:flex-none">
+                        <input
+                            type="text"
+                            id="internshipSearch"
+                            name="search"
+                            value="{{ request('search') }}"
+                            placeholder="Cari nama, email, telepon, atau institusi..."
+                            autocomplete="off"
+                            class="h-[42px] w-full rounded-xl border-2 border-gray-300 bg-white px-4 text-sm text-gray-700 outline-none transition placeholder:text-gray-400 focus:border-orange-400 focus:ring-2 focus:ring-orange-100"
+                        >
+                    </div>
 
-                    <input type="text"
-                           name="search"
-                           value="{{ request('search') }}"
-                           placeholder="Cari nama, email, telepon, atau universitas..."
-                           class="form-control">
+                    <div class="w-full md:w-[230px] md:flex-none">
+                        <select
+                            id="internshipStatus"
+                            name="status"
+                            class="h-[42px] w-full rounded-xl border-2 border-gray-300 bg-white px-4 text-sm text-gray-700 outline-none transition focus:border-orange-400 focus:ring-2 focus:ring-orange-100"
+                        >
+                            <option value="">Semua Status</option>
+                            @foreach([
+                                'submitted' => 'Menunggu',
+                                'diproses' => 'Diproses',
+                                'lolos' => 'Diterima',
+                                'ditolak' => 'Ditolak'
+                            ] as $value => $label)
+                                <option
+                                    value="{{ $value }}"
+                                    {{ request('status') === $value ? 'selected' : '' }}
+                                >
+                                    {{ $label }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
 
-                    <select name="status" class="form-control">
-                        <option value="">Semua Status</option>
-
-                        @foreach([
-                            'submitted'=>'Menunggu',
-                            'pending'=>'Pending',
-                            'diproses'=>'Diproses',
-                            'review'=>'Review',
-                            'screening'=>'Screening',
-                            'interview'=>'Wawancara',
-                            'lolos'=>'Diterima',
-                            'ditolak'=>'Ditolak'
-                        ] as $value => $label)
-
-                            <option value="{{ $value }}"
-                                {{ request('status') === $value ? 'selected' : '' }}>
-                                {{ $label }}
-                            </option>
-
-                        @endforeach
-                    </select>
-
-                    <input type="text"
-                           name="branch"
-                           value="{{ request('branch') }}"
-                           placeholder="Cari cabang..."
-                           class="form-control">
-
-                    <button type="submit" class="button button-orange">
-                        Cari
-                    </button>
-
-                    <a href="{{ route('hrd.applicants.internship.index') }}"
-                       class="button">
-                        Reset
+                    <a
+                        href="{{ route('hrd.applicants.internship.index') }}"
+                        title="Reset filter"
+                        aria-label="Reset filter"
+                        class="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-lg text-gray-600 transition hover:bg-orange-50 hover:text-orange-500"
+                    >
+                        <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            width="21"
+                            height="21"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                        >
+                            <path d="M3 12a9 9 0 1 0 2.64-6.36L3 8"/>
+                            <path d="M3 3v5h5"/>
+                        </svg>
                     </a>
-
                 </form>
 
-                {{-- TABEL PESERTA --}}
-                <div class="table-wrap">
-                    <table class="applicant-table">
-
+                {{-- DATA TABEL --}}
+                <div class="w-full overflow-x-auto">
+                    <table class="w-full min-w-[850px] border-collapse text-left text-[13px] text-[#53657b]">
                         <thead>
-                            <tr>
-                                <th>NO.</th>
-                                <th>NAMA PESERTA</th>
-                                <th>EMAIL</th>
-                                <th>UNIVERSITAS</th>
-                                <th>JURUSAN</th>
-                                <th>KATEGORI</th>
-                                <th>SEMESTER</th>
-                                <th>PERIODE MAGANG</th>
-                                <th>STATUS</th>
-                                <th>AKSI</th>
+                            <tr class="bg-[#f7f9fc] text-xs font-extrabold text-[#8592a5]">
+                                <th class="whitespace-nowrap border-b border-[#e8edf4] px-3 py-3">NO.</th>
+                                <th class="whitespace-nowrap border-b border-[#e8edf4] px-3 py-3">NAMA PESERTA</th>
+                                <th class="whitespace-nowrap border-b border-[#e8edf4] px-3 py-3">EMAIL</th>
+                                <th class="whitespace-nowrap border-b border-[#e8edf4] px-3 py-3">INSTITUSI</th>
+                                <th class="whitespace-nowrap border-b border-[#e8edf4] px-3 py-3">KATEGORI</th>
+                                <th class="whitespace-nowrap border-b border-[#e8edf4] px-3 py-3">PERIODE MAGANG</th>
+                                <th class="whitespace-nowrap border-b border-[#e8edf4] px-3 py-3">STATUS</th>
+                                <th class="w-24 border-b border-[#e8edf4] px-3 py-3 text-center">AKSI</th>
                             </tr>
                         </thead>
 
                         <tbody>
-
                             @forelse($applicantRows as $index => $applicant)
-
                                 @php
                                     $applicantId = data_get($applicant, 'id');
 
@@ -1462,88 +546,80 @@
                                         ?: data_get($applicant, 'name')
                                         ?: ('Peserta #' . $applicantId);
 
-                                    $statusData = $getStatusStyle(
-                                        data_get($applicant, 'status')
-                                    );
+                                    $institution = data_get($applicant, 'institution')
+                                        ?: data_get($applicant, 'university')
+                                        ?: data_get($applicant, 'school_name')
+                                        ?: '-';
+
+                                    $statusData = $getStatusStyle(data_get($applicant, 'status'));
                                 @endphp
 
-                                <tr>
-                                    <td>{{ $firstItem + $index }}</td>
-
-                                    <td>
-                                        <div class="applicant-name">
-                                            {{ $applicantName }}
-                                        </div>
-                                        <span class="applicant-email">
-                                            {{ data_get($applicant, 'phone') ?: '-' }}
-                                        </span>
+                                <tr class="transition hover:bg-slate-50/70">
+                                    <td class="border-b border-[#edf0f5] px-3 py-3">
+                                        {{ $firstItem + $index }}
                                     </td>
 
-                                    <td>
+                                    <td class="min-w-[160px] border-b border-[#edf0f5] px-3 py-3">
+                                        <div class="text-sm font-bold text-[#102b50]">
+                                            {{ $applicantName }}
+                                        </div>
+                                    </td>
+
+                                    <td class="max-w-[190px] break-words border-b border-[#edf0f5] px-3 py-3">
                                         {{ data_get($applicant, 'email') ?: '-' }}
                                     </td>
 
-                                    <td>
-                                        {{ data_get($applicant, 'university') ?: '-' }}
+                                    <td class="max-w-[160px] border-b border-[#edf0f5] px-3 py-3">
+                                        {{ $institution }}
                                     </td>
 
-                                    <td>
-                                        {{ data_get($applicant, 'major') ?: '-' }}
-                                    </td>
-
-                                    <td>
+                                    <td class="max-w-[150px] border-b border-[#edf0f5] px-3 py-3">
                                         {{ data_get($applicant, 'internship_category') ?: '-' }}
                                     </td>
 
-                                    <td>
-                                        {{ data_get($applicant, 'semester') ?: '-' }}
-                                    </td>
-
-                                    <td>
+                                    <td class="whitespace-nowrap border-b border-[#edf0f5] px-3 py-3">
                                         {{ $formatDate(data_get($applicant, 'internship_start_date')) }}
-                                        <span class="applicant-email">
-                                            s.d.
-                                            {{ $formatDate(data_get($applicant, 'internship_end_date')) }}
+                                        <span class="mt-1 block text-xs text-[#9aa5b3]">
+                                            s.d. {{ $formatDate(data_get($applicant, 'internship_end_date')) }}
                                         </span>
                                     </td>
 
-                                    <td>
-                                        <span class="status {{ $statusData['class'] }}">
+                                    <td class="border-b border-[#edf0f5] px-3 py-3">
+                                        <span class="inline-block whitespace-nowrap rounded-md px-2.5 py-1.5 text-xs font-bold {{ $statusData['class'] }}">
                                             {{ $statusData['label'] }}
                                         </span>
                                     </td>
 
-                                    <td>
-                                        <button type="button"
-                                                class="button button-orange"
-                                                onclick="showInternshipApplicant({{ (int) $applicantId }})">
+                                    <td class="border-b border-[#edf0f5] px-3 py-3 text-center">
+                                        <button
+                                            type="button"
+                                            class="inline-flex min-h-8 items-center justify-center rounded-lg bg-[#f7941d] px-3 py-2 text-xs font-bold text-white transition hover:bg-[#e7830b]"
+                                            onclick="showInternshipApplicant({{ (int) $applicantId }})"
+                                        >
                                             Detail
                                         </button>
                                     </td>
                                 </tr>
-
                             @empty
-
                                 <tr>
-                                    <td colspan="10">
-                                        <div class="empty-state">
-                                            <strong>Belum Ada Pendaftar Magang</strong>
-                                            <p>
-                                                Data peserta magang akan muncul setelah
-                                                pendaftaran berhasil dikirim melalui website.
+                                    <td colspan="8" class="px-3 py-10 text-center">
+                                        <div class="rounded-lg border border-dashed border-[#dce3ed] bg-[#f8f9fc] px-4 py-9">
+                                            <strong class="mb-2 block text-sm text-[#102b50]">
+                                                Belum Ada Pendaftar Magang
+                                            </strong>
+                                            <p class="text-xs leading-relaxed text-[#8793a5]">
+                                                Data peserta magang akan muncul setelah pendaftaran berhasil dikirim melalui website.
                                             </p>
                                         </div>
                                     </td>
                                 </tr>
-
                             @endforelse
-
                         </tbody>
                     </table>
                 </div>
 
                 {{-- PAGINATION --}}
-                <div class="table-footer">
+                <div class="mt-1 border-t border-[#e8edf4] pt-3 text-[13px] text-[#98a4b3]">
                     Menampilkan {{ $firstItem }}
                     sampai {{ $lastItem }}
                     dari {{ $totalApplicantRows }}
@@ -1551,146 +627,16 @@
                 </div>
 
                 @if($isPaginator && $applicantPaginator->hasPages())
-                    <div class="pagination-wrap">
+                    <div class="mt-5 flex justify-end overflow-x-auto">
                         {{ $applicantPaginator->withQueryString()->links() }}
                     </div>
                 @endif
-
-            </section>
-
-            {{-- STATUS DOKUMEN MAGANG --}}
-            <section class="card table-card">
-
-                <div class="card-header">
-                    <div>
-                        <div class="card-title">Status Dokumen Magang</div>
-                        <div class="card-description">
-                            Pemantauan penerbitan dan pengiriman LOA serta sertifikat peserta.
-                        </div>
-                    </div>
-                    <span class="period-label">DOCUMENT MANAGEMENT</span>
-                </div>
-
-                @if($documentModuleAvailable)
-
-                    <div class="document-note">
-                        Informasi dokumen berasal dari tabel
-                        <strong>internship_documents</strong>.
-                    </div>
-
-                    <div class="table-wrap">
-                        <table class="applicant-table">
-
-                            <thead>
-                                <tr>
-                                    <th>NO.</th>
-                                    <th>NAMA PESERTA</th>
-                                    <th>JENIS DOKUMEN</th>
-                                    <th>NOMOR DOKUMEN</th>
-                                    <th>EMAIL PENERIMA</th>
-                                    <th>STATUS DOKUMEN</th>
-                                    <th>STATUS EMAIL</th>
-                                </tr>
-                            </thead>
-
-                            <tbody>
-
-                                @forelse($internshipDocumentRows as $index => $document)
-
-                                    @php
-                                        $docStatus = strtolower(
-                                            (string) data_get($document, 'document_status', 'pending')
-                                        );
-
-                                        $emailStatus = strtolower(
-                                            (string) data_get($document, 'email_status', 'pending')
-                                        );
-
-                                        $docClass = $docStatus === 'issued'
-                                            ? 'success'
-                                            : 'warning';
-
-                                        $emailClass = $emailStatus === 'sent'
-                                            ? 'success'
-                                            : (
-                                                $emailStatus === 'failed'
-                                                    ? 'danger'
-                                                    : 'warning'
-                                            );
-                                    @endphp
-
-                                    <tr>
-                                        <td>{{ $index + 1 }}</td>
-
-                                        <td>
-                                            <span class="applicant-name">
-                                                {{ data_get($document, 'full_name')
-                                                    ?: ('Peserta #' . data_get($document, 'application_id')) }}
-                                            </span>
-                                        </td>
-
-                                        <td>
-                                            {{ strtoupper((string) data_get($document, 'document_type', '-')) }}
-                                        </td>
-
-                                        <td>
-                                            {{ data_get($document, 'document_number') ?: '-' }}
-                                        </td>
-
-                                        <td>
-                                            {{ data_get($document, 'recipient_email')
-                                                ?: data_get($document, 'application_email')
-                                                ?: '-' }}
-                                        </td>
-
-                                        <td>
-                                            <span class="status {{ $docClass }}">
-                                                {{ strtoupper($docStatus) }}
-                                            </span>
-                                        </td>
-
-                                        <td>
-                                            <span class="status {{ $emailClass }}">
-                                                {{ strtoupper($emailStatus) }}
-                                            </span>
-                                        </td>
-                                    </tr>
-
-                                @empty
-
-                                    <tr>
-                                        <td colspan="7">
-                                            <div class="empty-state">
-                                                <strong>Belum Ada Dokumen Magang</strong>
-                                                <p>Belum ada dokumen yang diterbitkan.</p>
-                                            </div>
-                                        </td>
-                                    </tr>
-
-                                @endforelse
-
-                            </tbody>
-                        </table>
-                    </div>
-
-                @else
-
-                    <div class="empty-state">
-                        <strong>Data Dokumen Belum Terhubung</strong>
-                        <p>
-                            Modul dokumen belum dikirim oleh controller pada halaman ini.
-                            Data pendaftaran tetap dapat dilihat melalui tombol Detail.
-                        </p>
-                    </div>
-
-                @endif
-
             </section>
 
             {{-- FOOTER --}}
-            <footer class="footer">
+            <footer class="flex justify-between gap-3 rounded-lg bg-[#eaf1ff] px-4 py-3 text-xs leading-relaxed text-[#627895] max-[760px]:flex-col">
                 <div>
-                    <strong>PT. Equityworld Futures</strong>
+                    <strong class="text-[#102b50]">PT. Equityworld Futures</strong>
                     <br>
                     Human Resource & Recruitment Management
                 </div>
@@ -1701,55 +647,191 @@
                     Sistem Informasi Rekrutmen
                 </div>
             </footer>
-
         </div>
     </main>
 </div>
 
+
+{{-- NOTIFIKASI POP-UP TENGAH --}}
+<div
+    id="hrdToast"
+    class="pointer-events-none fixed left-1/2 top-1/2 z-[20000] hidden w-[90%] max-w-sm -translate-x-1/2 -translate-y-1/2 scale-95 rounded-xl border border-green-200 bg-white px-5 py-4 opacity-0 shadow-2xl transition-all duration-300"
+    role="status"
+    aria-live="polite"
+>
+    <div class="flex items-center gap-3">
+        <div
+            id="hrdToastIcon"
+            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-green-100 text-xl font-bold text-green-600"
+        >
+            ✓
+        </div>
+
+        <div class="text-left">
+            <p id="hrdToastTitle" class="text-sm font-bold text-[#102b50]">
+                Berhasil!
+            </p>
+
+            <p id="hrdToastMessage" class="mt-1 text-xs text-slate-500">
+                Perubahan berhasil disimpan.
+            </p>
+        </div>
+    </div>
+</div>
+
 {{-- MODAL DETAIL PESERTA --}}
-<div class="modal-overlay" id="internshipDetailModal">
+<div
+    id="internshipDetailModal"
+    class="fixed inset-0 z-[9999] hidden overflow-y-auto bg-[#0b203c]/75 px-4 py-5 backdrop-blur-sm"
+>
+    <div class="mx-auto my-5 w-full max-w-[1100px] rounded-xl bg-white p-5 shadow-2xl max-[760px]:my-2.5 max-[760px]:p-4">
 
-    <div class="modal-card">
-
-        <div class="card-header">
+        <div class="mb-5 flex items-start justify-between gap-3">
             <div>
-                <div class="card-title">Detail Pendaftar Magang</div>
-                <div class="card-description">
+                <h2 class="text-base font-extrabold text-[#102b50]">
+                    Detail Pendaftar Magang
+                </h2>
+                <p class="mt-1 text-xs leading-relaxed text-[#8793a5]">
                     Informasi lengkap calon peserta magang.
-                </div>
+                </p>
             </div>
 
-            <button type="button"
-                    class="modal-close"
-                    onclick="closeInternshipDetail()"
-                    aria-label="Tutup modal">
+            <button
+                type="button"
+                onclick="closeInternshipDetail()"
+                aria-label="Tutup modal"
+                class="grid h-[35px] w-[35px] place-items-center rounded-lg border border-[#e8edf4] bg-white text-[17px] text-[#102b50] hover:bg-slate-50"
+            >
                 ✕
             </button>
         </div>
 
-        <div id="internshipDetailContent" class="modal-loading">
+        <div id="internshipDetailContent" class="p-8 text-center text-sm text-slate-500">
             Memuat data peserta...
         </div>
-
     </div>
 </div>
 
-{{-- JAVASCRIPT --}}
+{{-- MODAL PREVIEW DOKUMEN --}}
+<div
+    id="internshipDocumentModal"
+    class="fixed inset-0 z-[10000] hidden items-center justify-center bg-[#0b203c]/85 p-3 backdrop-blur-sm"
+>
+    <div
+        id="internshipDocumentPanel"
+        class="flex max-h-[94vh] w-fit max-w-[96vw] flex-col overflow-hidden rounded-xl bg-white shadow-2xl"
+    >
+        {{-- HEADER --}}
+        <div class="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
+            <div class="min-w-0">
+                <h3
+                    id="documentPreviewTitle"
+                    class="truncate text-sm font-extrabold text-[#102b50]"
+                >
+                    Preview Dokumen
+                </h3>
+
+                <p class="mt-1 text-[10px] text-slate-500">
+                    Pratinjau dokumen peserta magang
+                </p>
+            </div>
+
+            <button
+                type="button"
+                onclick="closeInternshipDocument()"
+                class="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-slate-200 text-lg text-slate-600 hover:bg-slate-100"
+                aria-label="Tutup preview"
+            >
+                ✕
+            </button>
+        </div>
+
+        {{-- AREA PREVIEW --}}
+        <div
+            id="internshipDocumentArea"
+            class="flex items-center justify-center overflow-auto bg-slate-200 p-3"
+        >
+            {{-- PREVIEW GAMBAR --}}
+            <img
+                id="internshipDocumentImage"
+                src=""
+                alt="Pratinjau dokumen"
+                class="hidden max-h-[82vh] max-w-[92vw] h-auto w-auto object-contain"
+            >
+
+            {{-- PREVIEW PDF --}}
+            <iframe
+                id="internshipDocumentFrame"
+                title="Preview dokumen PDF"
+                src="about:blank"
+                class="hidden border-0 bg-white"
+                style="width: 92vw; height: 82vh;"
+            ></iframe>
+        </div>
+    </div>
+</div>
+
 <script>
 (function () {
     'use strict';
 
     const element = id => document.getElementById(id);
 
+    // FUNGSI NOTIFIKASI POP-UP
+    let toastTimer = null;
+
+    function showHrdToast(message, type = 'success') {
+        const toast = element('hrdToast');
+        const icon = element('hrdToastIcon');
+        const title = element('hrdToastTitle');
+        const text = element('hrdToastMessage');
+
+        if (!toast) return;
+
+        clearTimeout(toastTimer);
+
+        const isSuccess = type === 'success';
+
+        icon.textContent = isSuccess ? '✓' : '!';
+
+        icon.className = isSuccess
+            ? 'flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-green-100 text-xl font-bold text-green-600'
+            : 'flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-100 text-xl font-bold text-red-600';
+
+        title.textContent = isSuccess ? 'Berhasil!' : 'Gagal!';
+        text.textContent = message;
+
+        toast.classList.remove('hidden');
+
+        requestAnimationFrame(() => {
+            toast.classList.remove('scale-95', 'opacity-0');
+            toast.classList.add('scale-100', 'opacity-100');
+        });
+
+        toastTimer = setTimeout(() => {
+            toast.classList.remove('scale-100', 'opacity-100');
+            toast.classList.add('scale-95', 'opacity-0');
+
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 300);
+        }, 3000);
+    }
+
     const shell = element('appShell');
     const sidebar = element('hrdSidebar');
     const overlay = element('sidebarOverlay');
     const toggle = element('mobileToggle');
 
+    const detailModal = element('internshipDetailModal');
+    const detailContent = element('internshipDetailContent');
+
+    const documentModal = element('internshipDocumentModal');
+    const documentFrame = element('internshipDocumentFrame');
+    const documentTitle = element('documentPreviewTitle');
+
     const applicantBaseUrl = @json($applicantBaseUrl);
-
     const mobileQuery = window.matchMedia('(max-width: 760px)');
-
     function escapeHtml(value) {
         return String(value ?? '-').replace(/[&<>"']/g, character => ({
             '&': '&amp;',
@@ -1760,11 +842,13 @@
         }[character]));
     }
 
-    // SIDEBAR MOBILE
     function openSidebar() {
         if (!shell || !mobileQuery.matches) return;
 
-        shell.classList.add('sidebar-open');
+        sidebar?.classList.add('translate-x-0');
+        overlay?.classList.remove('hidden', 'invisible', 'opacity-0');
+        overlay?.classList.add('block', 'visible', 'opacity-100');
+
         toggle?.setAttribute('aria-expanded', 'true');
         toggle?.setAttribute('aria-label', 'Tutup navigasi');
     }
@@ -1772,20 +856,24 @@
     function closeSidebar() {
         if (!shell) return;
 
-        shell.classList.remove('sidebar-open');
+        sidebar?.classList.remove('translate-x-0');
+
+        overlay?.classList.add('hidden', 'invisible', 'opacity-0');
+        overlay?.classList.remove('block', 'visible', 'opacity-100');
+
         toggle?.setAttribute('aria-expanded', 'false');
         toggle?.setAttribute('aria-label', 'Buka navigasi');
     }
 
     toggle?.addEventListener('click', () => {
-        shell?.classList.contains('sidebar-open')
+        sidebar?.classList.contains('translate-x-0')
             ? closeSidebar()
             : openSidebar();
     });
 
     overlay?.addEventListener('click', closeSidebar);
 
-    sidebar?.querySelectorAll('.nav-link').forEach(link => {
+    sidebar?.querySelectorAll('[data-nav-link]').forEach(link => {
         link.addEventListener('click', () => {
             if (mobileQuery.matches) closeSidebar();
         });
@@ -1793,9 +881,8 @@
 
     mobileQuery.addEventListener('change', closeSidebar);
 
-    // AMBIL DETAIL PESERTA
+    // MENGAMBIL DETAIL PESERTA
     async function fetchInternshipApplicant(id) {
-
         const response = await fetch(
             `${applicantBaseUrl}/${encodeURIComponent(id)}`,
             {
@@ -1809,13 +896,10 @@
         );
 
         if (!response.ok) {
-            throw new Error(
-                `Gagal mengambil data peserta. HTTP ${response.status}`
-            );
+            throw new Error(`Gagal mengambil data peserta. HTTP ${response.status}`);
         }
 
         const result = await response.json();
-
         const applicant = result?.data || result?.applicant || null;
 
         if (result?.success === false || !applicant?.id) {
@@ -1828,112 +912,114 @@
         return applicant;
     }
 
-    // DETAIL PESERTA MAGANG
+    // MENAMPILKAN DETAIL PESERTA
     window.showInternshipApplicant = async function (id) {
-
-        const modal = element('internshipDetailModal');
-        const content = element('internshipDetailContent');
-
-        if (!modal || !content) {
+        if (!detailModal || !detailContent) {
             alert('Modal detail peserta tidak ditemukan.');
             return;
         }
 
-        modal.style.display = 'block';
+        detailModal.classList.remove('hidden');
         document.body.style.overflow = 'hidden';
 
-        content.className = 'modal-loading';
-        content.textContent = 'Memuat data peserta...';
+        detailContent.className = 'p-8 text-center text-sm text-slate-500';
+        detailContent.textContent = 'Memuat data peserta...';
 
         try {
-
             const applicant = await fetchInternshipApplicant(id);
 
-            const fields = [
-                ['Nama Lengkap', applicant.full_name],
-                ['Email', applicant.email],
-                ['Nomor Telepon', applicant.phone],
-                ['Tempat Lahir', applicant.birth_place],
-                ['Tanggal Lahir', applicant.birth_date],
-                ['Jenis Kelamin', applicant.gender],
-                ['Domisili', applicant.domicile],
-                ['Universitas', applicant.university],
-                ['Jurusan', applicant.major],
-                ['Kategori Magang', applicant.internship_category],
-                ['Semester', applicant.semester],
-                ['Tanggal Mulai Magang', applicant.internship_start_date],
-                ['Tanggal Selesai Magang', applicant.internship_end_date],
-                ['Status Seleksi', applicant.status],
-                ['Cabang', applicant.branch],
-                ['Posisi', applicant.position],
-                ['Tanggal Pendaftaran', applicant.created_at]
+            const detailGroups = [
+                {
+                    title: 'A. Identitas Pribadi',
+                    fields: [
+                        ['Nama Lengkap', applicant.full_name],
+                        ['Email', applicant.email],
+                        ['Nomor Telepon', applicant.phone],
+                        ['Tempat Lahir', applicant.birth_place],
+                        ['Tanggal Lahir', applicant.birth_date],
+                        ['Jenis Kelamin', applicant.gender],
+                        ['Alamat Lengkap', applicant.address]
+                    ]
+                },
+                {
+                    title: 'B. Informasi Pendidikan',
+                    fields: [
+                        ['Institusi', applicant.institution || applicant.university || applicant.school_name],
+                        ['Jurusan', applicant.major],
+                        ['Semester', applicant.semester],
+                        ['NPM/NIS', applicant.npm]
+                    ]
+                },
+                {
+                    title: 'C. Informasi Magang',
+                    fields: [
+                        ['Kategori Magang', applicant.internship_category],
+                        ['Tanggal Mulai Magang', applicant.internship_start_date],
+                        ['Tanggal Selesai Magang', applicant.internship_end_date],
+                        ['Cabang', applicant.branch],
+                        ['Posisi', applicant.position],
+                        ['Tanggal Pendaftaran', applicant.created_at]
+                    ]
+                }
             ];
 
-            let html = '<div class="detail-grid">';
+            let html = '<div class="my-5 space-y-6 text-left">';
 
-            fields.forEach(([label, value]) => {
+            detailGroups.forEach(group => {
                 html += `
-                    <div class="detail-item">
-                        <strong>${escapeHtml(label)}</strong>
-                        <p>${escapeHtml(value)}</p>
-                    </div>
+                    <section>
+                        <h3 class="mb-3 border-b border-[#e8edf4] pb-2 text-sm font-extrabold text-[#102b50]">
+                            ${escapeHtml(group.title)}
+                        </h3>
+
+                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 ${group.title === 'B. Informasi Pendidikan' ? 'xl:grid-cols-4' : 'xl:grid-cols-3'}">
+                `;
+
+                group.fields.forEach(([label, value]) => {
+                    html += `
+                        <div class="min-w-0 rounded-lg border border-[#e8edf4] bg-[#f8f9fc] p-3 ${label === 'Alamat Lengkap' ? 'sm:col-span-2 xl:col-span-3' : ''}">
+                            <strong class="mb-1.5 block text-xs font-bold text-[#102b50]">
+                                ${escapeHtml(label)}
+                            </strong>
+
+                            <p class="break-words text-sm leading-relaxed text-slate-500">
+                                ${escapeHtml(value || '-')}
+                            </p>
+                        </div>
+                    `;
+                });
+
+                html += `
+                        </div>
+                    </section>
                 `;
             });
 
-            html += '</div>';
-
-            html += `
-                <div class="detail-item full">
-                    <strong>Alamat Lengkap</strong>
-                    <p>${escapeHtml(applicant.address)}</p>
-                </div>
-
-                <div style="margin-top:22px">
-                    <div class="card-title">Dokumen Peserta</div>
-                    <div class="card-description">
-                        Buka dokumen untuk melihat berkas peserta.
-                    </div>
-                    <div class="document-list">
-            `;
-
-            const documents = {
-                cv: {
-                    label: 'CV',
-                    available: applicant.cv_path
+            // D. DOKUMEN PESERTA
+            const documents = [
+                {
+                    key: 'cv',
+                    label: 'Curriculum Vitae (CV)',
+                    path: applicant.cv_path
                 },
-                transcript: {
-                    label: 'Transkrip',
-                    available: applicant.transcript_path
+                {
+                    key: 'cover-letter',
+                    label: 'Surat Pengantar Sekolah / Kampus',
+                    path: applicant.cover_letter_path
                 },
-                photo: {
-                    label: 'Foto',
-                    available: applicant.photo_path
+                {
+                    key: 'identity',
+                    label: 'Dokumen Identitas',
+                    path: applicant.identity_path
                 },
-                ktp: {
-                    label: 'KTP',
-                    available: applicant.ktp_path
+                {
+                    key: 'photo',
+                    label: 'Pas Foto Terbaru',
+                    path: applicant.photo_path
                 }
-            };
+            ];
 
-            Object.entries(documents).forEach(([key, item]) => {
-
-                if (!item.available) return;
-
-                const url =
-                    `${applicantBaseUrl}/${encodeURIComponent(id)}` +
-                    `/documents/${encodeURIComponent(key)}`;
-
-                html += `
-                    <a href="${url}"
-                       target="_blank"
-                       rel="noopener noreferrer"
-                       class="button">
-                        Lihat ${escapeHtml(item.label)}
-                    </a>
-                `;
-            });
-
-            // DOKUMEN PENDUKUNG
+            // Mengambil dokumen pendukung
             let supportingDocuments = applicant.supporting_documents;
 
             if (typeof supportingDocuments === 'string') {
@@ -1944,65 +1030,860 @@
                 }
             }
 
-            if (Array.isArray(supportingDocuments)) {
+            if (!Array.isArray(supportingDocuments)) {
+                supportingDocuments = [];
+            }
+
+            // Membuat satu bagian dokumen peserta
+            html += `
+                <section>
+                    <h3 class="mb-3 border-b border-[#e8edf4] pb-2 text-sm font-extrabold text-[#102b50]">
+                        D. Dokumen Peserta
+                    </h3>
+
+                    <p class="mb-4 text-xs text-[#8793a5]">
+                        Daftar dokumen wajib dan dokumen pendukung yang diunggah peserta.
+                    </p>
+
+                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            `;
+
+            // Menampilkan empat dokumen wajib
+            documents.forEach(item => {
+                html += `
+                    <div class="flex min-w-0 items-center justify-between gap-3 rounded-lg border border-[#e8edf4] bg-[#f8f9fc] p-3">
+                        <div class="min-w-0">
+                            <p class="text-sm font-bold text-[#102b50]">
+                                ${escapeHtml(item.label)}
+                            </p>
+
+                            <p class="mt-1 text-xs ${item.path ? 'text-green-600' : 'text-red-500'}">
+                                ${item.path ? 'Dokumen tersedia' : 'Belum diunggah'}
+                            </p>
+                        </div>
+
+                        ${
+                            item.path
+                            ? `
+                                <button
+                                    type="button"
+                                    data-document-key="${escapeHtml(item.key)}"
+                                    data-document-label="${escapeHtml(item.label)}"
+                                    data-document-path="${escapeHtml(item.path)}"
+                                    class="preview-document-btn shrink-0 rounded-lg bg-[#f7941d] px-3 py-2 text-xs font-bold text-white hover:bg-[#e7830b]">
+                                    Lihat
+                                </button>
+                            `
+                            : `
+                                <span class="shrink-0 rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-500">
+                                    Tidak tersedia
+                                </span>
+                            `
+                        }
+                    </div>
+                `;
+            });
+
+            // Menampilkan dokumen pendukung jika tersedia
+            if (supportingDocuments.length > 0) {
+                html += `
+                    <div class="sm:col-span-2 mt-2">
+                        <h4 class="mb-3 text-xs font-extrabold text-[#102b50]">
+                            Dokumen Pendukung (Opsional)
+                        </h4>
+
+                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                `;
 
                 supportingDocuments.forEach((document, index) => {
-
                     if (!document) return;
+
+                    html += `
+                        <div class="flex min-w-0 items-center justify-between gap-3 rounded-lg border border-[#e8edf4] bg-[#f8f9fc] p-3">
+                            <span class="text-sm font-bold text-[#102b50]">
+                                Dokumen Pendukung ${index + 1}
+                            </span>
+
+                            <button
+                                type="button"
+                                data-supporting-index="${index}"
+                                data-document-label="Dokumen Pendukung ${index + 1}"
+                                class="preview-supporting-btn shrink-0 rounded-lg bg-[#f7941d] px-3 py-2 text-xs font-bold text-white hover:bg-[#e7830b]">
+                                Lihat
+                            </button>
+                        </div>
+                    `;
+                });
+
+                html += `
+                        </div>
+                    </div>
+                `;
+            } else {
+                html += `
+                    <p class="sm:col-span-2 rounded-lg bg-slate-50 p-3 text-xs text-slate-500">
+                        Tidak ada dokumen pendukung yang diunggah.
+                    </p>
+                `;
+            }
+
+            // E. STATUS PENDAFTARAN
+            const statusLabels = {
+                submitted: 'Menunggu',
+                pending: 'Menunggu',
+                diproses: 'Diproses',
+                lolos: 'Diterima',
+                lulus: 'Diterima',
+                diterima: 'Diterima',
+                accepted: 'Diterima',
+                passed: 'Diterima',
+                qualified: 'Diterima',
+                ditolak: 'Ditolak',
+                rejected: 'Ditolak'
+            };
+
+            let currentStatus = String(applicant.status || 'submitted').toLowerCase();
+
+            let isAccepted = [
+                'lolos',
+                'lulus',
+                'diterima',
+                'accepted',
+                'passed',
+                'qualified'
+            ].includes(currentStatus);
+
+            // STATUS LoA DAN SERTIFIKAT
+            let loaIssued = Boolean(applicant.loa_issued);
+            let certificateIssued = Boolean(applicant.certificate_issued);
+
+            const internshipEndDate = applicant.internship_end_date
+                ? new Date(applicant.internship_end_date + 'T00:00:00')
+                : null;
+
+            const todayDate = new Date();
+            todayDate.setHours(0, 0, 0, 0);
+
+            const daysUntilEnd = internshipEndDate
+                ? Math.round((internshipEndDate - todayDate) / 86400000)
+                : null;
+
+            let canIssueCertificate =
+                isAccepted &&
+                internshipEndDate !== null &&
+                daysUntilEnd <= 7;
+
+            html += `
+                <section>
+                    <h3 class="mb-3 border-b border-[#e8edf4] pb-2 text-sm font-extrabold text-[#102b50]">
+                        E. Status Pendaftaran
+                    </h3>
+
+                    <div class="rounded-lg border border-[#e8edf4] bg-[#f8f9fc] p-4">
+                        <p class="mb-3 text-xs text-[#8793a5]">
+                            Status peserta saat ini:
+                            <strong
+                                id="currentInternshipStatus"
+                                class="font-extrabold text-[#102b50]"
+                            >
+                                ${escapeHtml(statusLabels[currentStatus] || currentStatus)}
+                            </strong>
+                        </p>
+
+                        <label for="detailInternshipStatus" class="mb-2 block text-xs font-bold text-[#102b50]">
+                            Ubah status peserta
+                        </label>
+
+                        <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+                            <select
+                                id="detailInternshipStatus"
+                                class="min-h-10 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700 outline-none focus:border-orange-400 sm:max-w-xs"
+                            >
+                                <option value="submitted" ${currentStatus === 'submitted' ? 'selected' : ''}>Menunggu</option>
+                                <option value="diproses" ${currentStatus === 'diproses' ? 'selected' : ''}>Diproses</option>
+                                <option value="lolos" ${currentStatus === 'lolos' ? 'selected' : ''}>Diterima</option>
+                                <option value="ditolak" ${currentStatus === 'ditolak' ? 'selected' : ''}>Ditolak</option>
+                            </select>
+
+                            <button
+                                type="button"
+                                id="saveInternshipStatus"
+                                class="min-h-10 rounded-lg bg-[#f7941d] px-5 py-2 text-xs font-bold text-white transition hover:bg-[#e7830b]"
+                            >
+                                Simpan Status
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- F. LETTER OF ACCEPTANCE -->
+                <section>
+                    <h3 class="mb-3 border-b border-[#e8edf4] pb-2 text-sm font-extrabold text-[#102b50]">
+                        F. Letter of Acceptance
+                    </h3>
+
+                    <div class="flex flex-col gap-4 rounded-lg border border-[#e8edf4] bg-[#f8f9fc] p-4 sm:flex-row sm:items-center sm:justify-between">
+
+                        <div class="flex items-center gap-3">
+                            <div class="grid h-12 w-12 shrink-0 place-items-center rounded-lg border border-[#e8edf4] bg-white text-2xl">
+                                📄
+                            </div>
+
+                            <div>
+                                <p class="text-sm font-bold text-[#102b50]">
+                                    Letter of Acceptance
+                                </p>
+
+                                <p id="loaDescription" class="mt-1 text-xs text-slate-500">
+                                    ${
+                                        loaIssued
+                                            ? 'LoA sudah diterbitkan.'
+                                            : !isAccepted
+                                                ? 'LoA hanya tersedia untuk peserta yang diterima.'
+                                                : 'LoA siap diterbitkan.'
+                                    }
+                                </p>
+                            </div>
+                        </div>
+
+                        <button
+                            type="button"
+                            id="publishLoaButton"
+                            ${!isAccepted || loaIssued ? 'disabled' : ''}
+                            class="inline-flex w-fit self-start min-h-10 items-center justify-center gap-2 rounded-lg px-5 py-2 text-xs font-bold transition ${
+                                !isAccepted || loaIssued
+                                    ? 'cursor-not-allowed bg-gray-200 text-gray-500'
+                                    : 'bg-[#102b50] text-white hover:bg-[#183c68]'
+                            }"
+                        >
+                            ${loaIssued ? 'LoA Sudah Diterbitkan' : 'Terbitkan LoA'}
+                        </button>
+
+                    </div>
+                </section>
+
+                <!-- G. SERTIFIKAT MAGANG -->
+                <section>
+                    <h3 class="mb-3 border-b border-[#e8edf4] pb-2 text-sm font-extrabold text-[#102b50]">
+                        G. Sertifikat Magang
+                    </h3>
+
+                    <div class="flex flex-col gap-4 rounded-lg border border-[#e8edf4] bg-[#f8f9fc] p-4 sm:flex-row sm:items-center sm:justify-between">
+
+                        <div class="flex items-center gap-3">
+                            <div class="grid h-12 w-12 shrink-0 place-items-center rounded-lg border border-[#e8edf4] bg-white text-2xl">
+                                🏅
+                            </div>
+
+                            <div>
+                                <p class="text-sm font-bold text-[#102b50]">
+                                    Sertifikat Magang
+                                </p>
+
+                                <p id="certificateDescription"
+                                   class="mt-1 text-xs text-slate-500">
+                                    ${
+                                        certificateIssued
+                                            ? 'Sertifikat sudah diterbitkan.'
+                                            : !isAccepted
+                                                ? 'Sertifikat hanya tersedia untuk peserta yang diterima.'
+                                                : !internshipEndDate
+                                                    ? 'Tanggal selesai magang belum tersedia.'
+                                                    : canIssueCertificate
+                                                        ? 'Sertifikat sudah dapat diterbitkan.'
+                                                        : 'Sertifikat dapat diterbitkan mulai H-7.'
+                                    }
+                                </p>
+                            </div>
+                        </div>
+
+                        <button
+                            type="button"
+                            id="publishCertificateButton"
+                            ${(certificateIssued || !canIssueCertificate) ? 'disabled' : ''}
+                            class="inline-flex min-h-10 items-center justify-center rounded-lg px-4 py-2 text-xs font-bold transition ${
+                                !certificateIssued && canIssueCertificate
+                                    ? 'bg-[#f7941d] text-white hover:bg-[#e7830b]'
+                                    : 'cursor-not-allowed bg-gray-200 text-gray-400'
+                            }"
+                        >
+                            ${
+                                certificateIssued
+                                    ? 'Sertifikat Sudah Diterbitkan'
+                                    : canIssueCertificate
+                                        ? 'Terbitkan Sertifikat'
+                                        : 'Belum Waktunya Terbit'
+                            }
+                        </button>
+
+                    </div>
+                </section>
+            `;
+
+            // Menutup pembungkus utama detail
+            html += `</div>`;
+
+            detailContent.className = 'text-left';
+            detailContent.innerHTML = html;
+
+            // SIMPAN STATUS TANPA RELOAD HALAMAN
+            const saveStatusButton = detailContent.querySelector('#saveInternshipStatus');
+            const detailStatusSelect = detailContent.querySelector('#detailInternshipStatus');
+
+            saveStatusButton?.addEventListener('click', async () => {
+                const newStatus = detailStatusSelect?.value;
+
+                if (!newStatus) return;
+
+                if (newStatus === currentStatus) {
+                    showHrdToast('Status peserta belum berubah.', 'error');
+                    return;
+                }
+
+                if (!confirm('Apakah Anda yakin ingin mengubah status pendaftar ini?')) {
+                    return;
+                }
+
+                saveStatusButton.disabled = true;
+                saveStatusButton.textContent = 'Menyimpan...';
+
+                try {
+                    const response = await fetch(
+                        `${applicantBaseUrl}/${encodeURIComponent(id)}/status`,
+                        {
+                            method: 'PATCH',
+                            credentials: 'same-origin',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                                'X-Requested-With': 'XMLHttpRequest'
+                            },
+                            body: JSON.stringify({
+                                status: newStatus
+                            })
+                        }
+                    );
+
+                    const result = await response.json();
+
+                    if (!response.ok || !result.success) {
+                        throw new Error(
+                            result.message || 'Gagal memperbarui status peserta.'
+                        );
+                    }
+
+                    // Perbarui status lokal
+                    currentStatus = newStatus;
+
+                    // Perbarui tulisan status pada modal
+                    const statusDisplay = detailContent.querySelector(
+                        '#currentInternshipStatus'
+                    );
+
+                    if (statusDisplay) {
+                        statusDisplay.textContent =
+                            statusLabels[newStatus] || newStatus;
+                    }
+
+                    // Perbarui status penerimaan peserta
+                    isAccepted = newStatus === 'lolos';
+
+                    // Perbarui tombol LoA sesuai status
+                    const loaButton = detailContent.querySelector('#publishLoaButton');
+
+                    if (loaButton) {
+                        loaButton.disabled = loaIssued || !isAccepted;
+
+                        loaButton.textContent = loaIssued
+                            ? 'LoA Sudah Diterbitkan'
+                            : 'Terbitkan LoA';
+
+                        loaButton.className =
+                            'inline-flex w-fit self-start min-h-10 items-center justify-center gap-2 rounded-lg px-5 py-2 text-xs font-bold transition ' +
+                            (!loaIssued && isAccepted
+                                ? 'bg-[#102b50] text-white hover:bg-[#183c68]'
+                                : 'cursor-not-allowed bg-gray-200 text-gray-500');
+                    }
+
+                    // Perbarui keterangan LoA
+                    const loaDescription = detailContent.querySelector('#loaDescription');
+
+                    if (loaDescription) {
+                        loaDescription.textContent = isAccepted
+                            ? 'Peserta telah diterima. LoA siap diterbitkan.'
+                            : 'LoA dapat diterbitkan setelah peserta dinyatakan diterima.';
+                    }
+
+                    // HITUNG ULANG KELAYAKAN PENERBITAN SERTIFIKAT
+                    canIssueCertificate =
+                        isAccepted &&
+                        internshipEndDate !== null &&
+                        daysUntilEnd <= 7;
+
+                    // Ambil elemen tombol dan keterangan sertifikat
+                    const certificateButton = detailContent.querySelector(
+                        '#publishCertificateButton'
+                    );
+
+                    const certificateDescription = detailContent.querySelector(
+                        '#certificateDescription'
+                    );
+
+                    // Perbarui tombol sertifikat
+                    if (certificateButton) {
+                        certificateButton.disabled =
+                            certificateIssued || !canIssueCertificate;
+
+                        certificateButton.className =
+                            'inline-flex min-h-10 items-center justify-center rounded-lg px-4 py-2 text-xs font-bold transition ' +
+                            (!certificateIssued && canIssueCertificate
+                                ? 'bg-[#f7941d] text-white hover:bg-[#e7830b]'
+                                : 'cursor-not-allowed bg-gray-200 text-gray-400');
+
+                        certificateButton.textContent =
+                            certificateIssued
+                                ? 'Sertifikat Sudah Diterbitkan'
+                                : canIssueCertificate
+                                    ? 'Terbitkan Sertifikat'
+                                    : 'Belum Waktunya Terbit';
+                    }
+
+                    // Perbarui keterangan sertifikat
+                    if (certificateDescription) {
+                        certificateDescription.textContent =
+                            certificateIssued
+                                ? 'Sertifikat sudah diterbitkan.'
+                                : !isAccepted
+                                    ? 'Sertifikat hanya tersedia untuk peserta yang diterima.'
+                                    : !internshipEndDate
+                                        ? 'Tanggal selesai magang belum tersedia.'
+                                        : canIssueCertificate
+                                            ? 'Sertifikat sudah dapat diterbitkan.'
+                                            : 'Sertifikat dapat diterbitkan mulai H-7.';
+                    }
+
+                    // Tampilkan pop-up berhasil
+                    showHrdToast('Status peserta berhasil diperbarui.');
+
+                } catch (error) {
+                    showHrdToast(
+                        error.message || 'Terjadi kesalahan saat mengubah status.',
+                        'error'
+                    );
+
+                    saveStatusButton.disabled = false;
+                    saveStatusButton.textContent = 'Simpan Status';
+                }
+            });
+
+           // TERBITKAN DAN UNDUH LoA
+            const loaButton = detailContent.querySelector('#publishLoaButton');
+
+            if (loaIssued && loaButton) {
+                loaButton.disabled = true;
+                loaButton.textContent = 'LoA Sudah Diterbitkan';
+                loaButton.className =
+                    'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-4 py-2 text-xs font-bold transition cursor-not-allowed bg-gray-200 text-gray-500';
+            }
+
+            loaButton?.addEventListener('click', async () => {
+                if (currentStatus !== 'lolos') {
+                    showHrdToast('LoA hanya dapat diterbitkan untuk peserta yang diterima.', 'error');
+                    return;
+                }
+
+                if (!confirm('Apakah Anda yakin ingin menerbitkan LoA untuk peserta ini?')) {
+                    return;
+                }
+
+                loaButton.disabled = true;
+                loaButton.textContent = 'Menerbitkan...';
+
+                try {
+                    const response = await fetch(
+                        `${applicantBaseUrl}/${encodeURIComponent(id)}/loa/publish`,
+                        {
+                            method: 'POST',
+                            credentials: 'same-origin',
+                            headers: {
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                                'X-Requested-With': 'XMLHttpRequest'
+                            }
+                        }
+                    );
+
+                    const result = await response.json();
+
+                    if (!response.ok || !result.success) {
+                        throw new Error(result.message || 'Gagal menerbitkan LoA.');
+                    }
+
+                    loaIssued = true;
+                    loaButton.disabled = true;
+                    loaButton.textContent = 'LoA Sudah Diterbitkan';
+
+                    loaButton.className =
+                        'inline-flex w-fit self-start min-h-10 items-center justify-center gap-2 rounded-lg px-5 py-2 text-xs font-bold transition cursor-not-allowed bg-gray-200 text-gray-500';
+
+                    showHrdToast('LoA berhasil diterbitkan dan disimpan.');
+
+                } catch (error) {
+                    loaButton.disabled = false;
+                    loaButton.textContent = 'Terbitkan LoA';
+
+                    showHrdToast(
+                        error.message || 'Terjadi kesalahan saat menerbitkan LoA.',
+                        'error'
+                    );
+                }
+            });
+
+            // TERBITKAN SERTIFIKAT MAGANG
+            const certificateButton = detailContent.querySelector(
+                '#publishCertificateButton'
+            );
+
+            const certificateDescription = detailContent.querySelector(
+                '#certificateDescription'
+            );
+
+            certificateButton?.addEventListener('click', async () => {
+
+                if (currentStatus !== 'lolos') {
+                    showHrdToast(
+                        'Sertifikat hanya dapat diterbitkan untuk peserta yang diterima.',
+                        'error'
+                    );
+                    return;
+                }
+
+                if (!canIssueCertificate) {
+                    showHrdToast(
+                        'Sertifikat baru dapat diterbitkan mulai H-7 sebelum magang berakhir.',
+                        'error'
+                    );
+                    return;
+                }
+
+                if (certificateIssued) {
+                    showHrdToast(
+                        'Sertifikat peserta sudah diterbitkan.',
+                        'error'
+                    );
+                    return;
+                }
+
+                if (!confirm(
+                    'Apakah Anda yakin ingin menerbitkan sertifikat magang untuk peserta ini?'
+                )) {
+                    return;
+                }
+
+                certificateButton.disabled = true;
+                certificateButton.textContent = 'Menerbitkan...';
+
+                try {
+                    const response = await fetch(
+                        `${applicantBaseUrl}/${encodeURIComponent(id)}/certificate/publish`,
+                        {
+                            method: 'POST',
+                            credentials: 'same-origin',
+                            headers: {
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': document.querySelector(
+                                    'meta[name="csrf-token"]'
+                                ).content,
+                                'X-Requested-With': 'XMLHttpRequest'
+                            }
+                        }
+                    );
+
+                    const result = await response.json();
+
+                    if (!response.ok || !result.success) {
+                        throw new Error(
+                            result.message || 'Gagal menerbitkan sertifikat.'
+                        );
+                    }
+
+                    // Perbarui status sertifikat
+                    certificateIssued = true;
+
+                    certificateButton.disabled = true;
+                    certificateButton.textContent = 'Sertifikat Sudah Diterbitkan';
+
+                    certificateButton.className =
+                        'inline-flex min-h-10 items-center justify-center rounded-lg px-4 py-2 text-xs font-bold transition cursor-not-allowed bg-gray-200 text-gray-500';
+
+                    if (certificateDescription) {
+                        certificateDescription.textContent =
+                            'Sertifikat berhasil diterbitkan dan disimpan.';
+                    }
+
+                    // Tampilkan pop-up berhasil
+                    showHrdToast(
+                        'Sertifikat magang berhasil diterbitkan dan disimpan.'
+                    );
+
+                } catch (error) {
+
+                    certificateButton.disabled = false;
+                    certificateButton.textContent = 'Terbitkan Sertifikat';
+
+                    showHrdToast(
+                        error.message || 'Terjadi kesalahan saat menerbitkan sertifikat.',
+                        'error'
+                    );
+                }
+            });
+
+            // Tombol preview dokumen wajib
+            detailContent.querySelectorAll('.preview-document-btn').forEach(button => {
+                button.addEventListener('click', () => {
+                    const key = button.dataset.documentKey;
+                    const label = button.dataset.documentLabel;
+                    const filePath = button.dataset.documentPath;
 
                     const url =
                         `${applicantBaseUrl}/${encodeURIComponent(id)}` +
-                        `/documents/supporting-${index}`;
+                        `/documents/${encodeURIComponent(key)}`;
 
-                    html += `
-                        <a href="${url}"
-                           target="_blank"
-                           rel="noopener noreferrer"
-                           class="button">
-                            Dokumen Pendukung ${index + 1}
-                        </a>
-                    `;
+                    window.previewInternshipDocument(url, label);
                 });
+            });
+
+            // Tombol preview dokumen pendukung
+            detailContent.querySelectorAll('.preview-supporting-btn').forEach(button => {
+            button.addEventListener('click', () => {
+                const index = Number(button.dataset.supportingIndex);
+                const label = button.dataset.documentLabel;
+
+                const filePath = supportingDocuments[index];
+
+                const url =
+                    `${applicantBaseUrl}/${encodeURIComponent(id)}` +
+                    `/documents/supporting-${index}`;
+
+                window.previewInternshipDocument(url, label);
+            });
+        });
+
+        } catch (error) {
+            detailContent.className = 'rounded-lg bg-red-50 p-5 text-sm text-red-700';
+            detailContent.textContent = error.message || 'Terjadi kesalahan saat memuat detail peserta.';
+        }
+    };
+    
+    // PREVIEW DOKUMEN
+    const documentImage = element('internshipDocumentImage');
+    const documentPanel = element('internshipDocumentPanel');
+    const documentArea = element('internshipDocumentArea');
+
+    let activeDocumentObjectUrl = null;
+
+
+    window.previewInternshipDocument = async function (url, label) {
+
+        if (!documentModal || !documentFrame || !documentImage) {
+            alert('Modal preview dokumen tidak ditemukan.');
+            return;
+        }
+
+        documentTitle.textContent = label || 'Preview Dokumen';
+
+        // Nonaktifkan event gambar sebelumnya sebelum mengosongkan src
+        documentImage.onload = null;
+        documentImage.onerror = null;
+
+        documentImage.classList.add('hidden');
+        documentFrame.classList.add('hidden');
+
+        documentImage.removeAttribute('src');
+        documentFrame.src = 'about:blank';
+
+        if (activeDocumentObjectUrl) {
+            URL.revokeObjectURL(activeDocumentObjectUrl);
+            activeDocumentObjectUrl = null;
+        }
+
+        documentModal.classList.remove('hidden');
+        documentModal.classList.add('flex');
+
+        document.body.style.overflow = 'hidden';
+
+        try {
+
+            const response = await fetch(url, {
+                method: 'GET',
+                credentials: 'same-origin',
+                headers: {
+                    'Accept': 'application/pdf, image/jpeg, image/png',
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            });
+
+            if (!response.ok) {
+                throw new Error(`Dokumen gagal dimuat. HTTP ${response.status}`);
             }
 
-            html += '</div></div>';
+            const blob = await response.blob();
+            const mimeType = blob.type.toLowerCase();
 
-            content.className = '';
-            content.innerHTML = html;
+            if (
+                !mimeType.startsWith('image/') &&
+                mimeType !== 'application/pdf'
+            ) {
+                throw new Error('Format dokumen tidak didukung: ' + mimeType);
+            }
+
+            activeDocumentObjectUrl = URL.createObjectURL(blob);
+
+            if (mimeType.startsWith('image/')) {
+
+                documentPanel.style.width = 'fit-content';
+                documentPanel.style.height = 'auto';
+
+                documentArea.style.width = 'fit-content';
+                documentArea.style.height = 'auto';
+                documentArea.style.flex = '';
+
+                documentImage.onload = function () {
+                    documentImage.classList.remove('hidden');
+                };
+
+                documentImage.onerror = function () {
+                    console.error('Gagal membaca gambar:', url);
+                    documentImage.classList.add('hidden');
+
+                    // Tidak menampilkan alert ketika gambar sedang dibersihkan
+                };
+
+                documentImage.src = activeDocumentObjectUrl;
+
+            } else {
+
+                documentPanel.style.width = '94vw';
+                documentPanel.style.height = '92vh';
+
+                documentArea.style.width = '100%';
+                documentArea.style.height = '100%';
+                documentArea.style.flex = '1';
+
+                documentFrame.style.width = '100%';
+                documentFrame.style.height = '100%';
+
+                documentFrame.classList.remove('hidden');
+
+                documentFrame.src =
+                    activeDocumentObjectUrl + '#page=1&zoom=page-fit';
+            }
 
         } catch (error) {
 
-            content.className = 'modal-loading';
-            content.textContent = error.message;
+            console.error('Preview dokumen:', error);
+
+            alert(error.message || 'Dokumen tidak dapat ditampilkan.');
+
+            window.closeInternshipDocument();
         }
     };
 
-    // TUTUP MODAL
-    window.closeInternshipDetail = function () {
+    // TUTUP PREVIEW DOKUMEN 
+    window.closeInternshipDocument = function () {
 
-        const modal = element('internshipDetailModal');
+        if (!documentModal) return;
 
-        if (modal) {
-            modal.style.display = 'none';
+        documentModal.classList.add('hidden');
+        documentModal.classList.remove('flex');
+
+        // Hapus event sebelum membersihkan gambar
+        documentImage.onload = null;
+        documentImage.onerror = null;
+
+        documentImage.removeAttribute('src');
+        documentImage.classList.add('hidden');
+
+        documentFrame.src = 'about:blank';
+        documentFrame.classList.add('hidden');
+
+        if (activeDocumentObjectUrl) {
+            URL.revokeObjectURL(activeDocumentObjectUrl);
+            activeDocumentObjectUrl = null;
         }
+
+        documentPanel.style.width = 'fit-content';
+        documentPanel.style.height = 'auto';
+
+        documentArea.style.width = 'fit-content';
+        documentArea.style.height = 'auto';
+        documentArea.style.flex = '';
+
+        documentFrame.style.width = '92vw';
+        documentFrame.style.height = '82vh';
+
+        document.body.style.overflow =
+            detailModal && !detailModal.classList.contains('hidden')
+                ? 'hidden'
+                : '';
+    };
+
+    // TUTUP MODAL DETAIL
+    window.closeInternshipDetail = function () {
+        if (!detailModal) return;
+
+        detailModal.classList.add('hidden');
 
         document.body.style.overflow = '';
     };
 
-    // KLIK AREA LUAR MODAL
-    document.addEventListener('click', event => {
-        if (event.target === element('internshipDetailModal')) {
+    // Klik area luar modal detail
+    detailModal?.addEventListener('click', event => {
+        if (event.target === detailModal) {
             window.closeInternshipDetail();
         }
     });
 
-    // ESCAPE KEY
-    document.addEventListener('keydown', event => {
-
-        if (event.key === 'Escape') {
-            closeSidebar();
-            window.closeInternshipDetail();
+    // Klik area luar modal preview
+    documentModal?.addEventListener('click', event => {
+        if (event.target === documentModal) {
+            window.closeInternshipDocument();
         }
+    });
+
+    // Tombol Escape
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape') {
+            if (documentModal && !documentModal.classList.contains('hidden')) {
+                window.closeInternshipDocument();
+            } else {
+                closeSidebar();
+                window.closeInternshipDetail();
+            }
+        }
+    });
+
+    // PENCARIAN OTOMATIS
+    const filterForm = element('internshipFilterForm');
+    const searchInput = element('internshipSearch');
+    const statusSelect = element('internshipStatus');
+
+    let searchTimer = null;
+
+    // Cari otomatis setelah berhenti mengetik 500 ms
+    searchInput?.addEventListener('input', function () {
+        clearTimeout(searchTimer);
+
+        searchTimer = setTimeout(() => {
+            filterForm?.requestSubmit();
+        }, 500);
+    });
+
+    // Filter status langsung diterapkan
+    statusSelect?.addEventListener('change', function () {
+        clearTimeout(searchTimer);
+        filterForm?.requestSubmit();
     });
 
     closeSidebar();

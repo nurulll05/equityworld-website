@@ -480,6 +480,40 @@ Route::middleware(['auth', 'single.device', 'role:hrd'])
         ])->whereNumber('id')
           ->name('applicants.show');
 
+        // PREVIEW SURAT LETTER OF ACCEPTANCE (LoA)
+        Route::get('/applicants/{id}/loa/preview', [
+            ApplicantController::class,
+            'previewLoa'
+        ])->whereNumber('id')
+          ->name('applicants.loa.preview');
+
+        // TERBITKAN SURAT LETTER OF ACCEPTANCE (LoA)
+        Route::post('/applicants/{id}/loa/publish', [
+            ApplicantController::class,
+            'publishLoa'
+        ])->whereNumber('id')
+        ->name('applicants.loa.publish');
+
+        // UNDUH SURAT LETTER OF ACCEPTANCE (LoA)
+        Route::get('/applicants/{id}/loa/download', [
+            ApplicantController::class,
+            'downloadLoa'
+        ])->whereNumber('id')
+        ->name('applicants.loa.download');
+
+        // PREVIEW SERTIFIKAT MAGANG
+        Route::get('/applicants/{id}/certificate/preview', [
+            ApplicantController::class,
+            'previewCertificate'
+        ])->whereNumber('id')
+        ->name('applicants.certificate.preview');
+
+        // TERBITKAN SERTIFIKAT MAGANG
+        Route::post('/applicants/{id}/certificate/publish', [
+            ApplicantController::class,
+            'publishCertificate'
+        ])->whereNumber('id')
+        ->name('applicants.certificate.publish');
 
         // UPDATE: EDIT PELAMAR
         Route::put('/applicants/{id}', [
@@ -488,6 +522,12 @@ Route::middleware(['auth', 'single.device', 'role:hrd'])
         ])->whereNumber('id')
           ->name('applicants.update');
 
+        // UPDATE STATUS PENDAFTAR
+        Route::patch('/applicants/{id}/status', [
+            ApplicantController::class,
+            'updateStatus'
+        ])->whereNumber('id')
+        ->name('applicants.status');
 
         // DELETE: HAPUS PELAMAR
         Route::delete('/applicants/{id}', [
@@ -569,6 +609,20 @@ Route::middleware(['auth', 'single.device', 'role:pelamar'])
             PortalDashboardController::class,
             'pelamar'
         ])->name('dashboard');
+
+        // UNDUH LoA MILIK PELAMAR
+        Route::get('/lamaran/{id}/loa/download', [
+            PortalDashboardController::class,
+            'downloadLoa'
+        ])->whereNumber('id')
+        ->name('loa.download');
+
+        // UNDUH SERTIFIKAT MAGANG MILIK PELAMAR
+        Route::get('/lamaran/{id}/certificate/download', [
+            PortalDashboardController::class,
+            'downloadCertificate'
+        ])->whereNumber('id')
+        ->name('certificate.download');
 
         // EDIT PROFIL
         Route::put('/profile', [

@@ -377,6 +377,28 @@
                             >
                         </div>
 
+                    <div class="md:col-span-2 grid grid-cols-1 gap-x-6 gap-y-6 md:grid-cols-3">
+                        {{-- NPM / NIM (OPSIONAL) --}}
+                        <div>
+                            <label class="mb-2 block text-sm font-semibold text-slate-700">
+                                NPM / NIS
+                                <span class="font-normal text-slate-400">(Opsional)</span>
+                            </label>
+
+                            <input
+                                type="text"
+                                name="npm"
+                                placeholder="Masukkan NPM, NIM, NIS, atau NISN"
+                                maxlength="50"
+                                autocomplete="off"
+                                class="{{ $fieldClass }}"
+                            >
+
+                            <p class="mt-2 text-xs text-slate-400">
+                                Isi sesuai nomor identitas pendidikan yang dimiliki. Boleh dikosongkan jika tidak ada.
+                            </p>
+                        </div>
+
                         {{-- JURUSAN / PROGRAM STUDI --}}
                         <div class="{{ $kategoriMagang === 'Magang SMA/SMK' ? 'md:col-span-2' : '' }}">
                             <label class="mb-2 block text-sm font-semibold text-slate-700">
@@ -417,6 +439,7 @@
                                 </select>
                             </div>
                         @endif
+                    </div>
 
                         {{-- TANGGAL MULAI MAGANG --}}
                         <div>
