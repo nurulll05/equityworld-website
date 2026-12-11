@@ -109,6 +109,10 @@
     <title>Pendaftar Magang | Equityworld Futures</title>
 
     <script src="https://cdn.tailwindcss.com"></script>
+<style>
+    .hrd-sidebar-scroll { scrollbar-width: none; -ms-overflow-style: none; }
+    .hrd-sidebar-scroll::-webkit-scrollbar { display: none; width: 0; height: 0; }
+</style>
 </head>
 
 <body class="min-h-screen bg-[#f5f7fb] text-[#53657b]">
@@ -117,27 +121,29 @@
 
     {{-- SIDEBAR --}}
     <aside
+        class="sidebar fixed inset-y-0 left-0 z-[100] flex h-screen w-[250px] min-w-[250px] flex-col bg-[#0b203c] text-[#dce6f4] shadow-[4px_0_18px_rgba(11,32,60,0.08)] transition-transform duration-300 ease-in-out"
         id="hrdSidebar"
-        class="fixed inset-y-0 left-0 z-[100] flex h-screen w-[245px] -translate-x-full flex-col bg-[#0b203c] text-[#dce6f4] shadow-lg transition-transform duration-300 min-[761px]:translate-x-0"
     >
-        <div class="flex min-h-[82px] items-center gap-3 border-b border-white/10 px-5">
+        {{-- BRAND PERUSAHAAN --}}
+        <div class="flex min-h-[88px] items-center gap-3 border-b border-[#e8edf4] bg-white px-5">
             <img
                 src="{{ asset('images/logo-ewf-transparent.png') }}"
                 alt="Logo Equityworld Futures"
-                class="h-[46px] w-[46px] shrink-0 object-contain"
+                class="block h-12 w-12 shrink-0 object-contain"
             >
 
             <div>
-                <div class="text-[13px] font-extrabold text-white">
+                <div class="text-[13px] font-extrabold leading-[1.5] text-[#102b50]">
                     PT. Equityworld Futures
                 </div>
-                <div class="mt-1 text-[9px] text-[#aabbd0]">
+
+                <div class="mt-1 text-[9px] text-[#8793a5]">
                     HRD & Recruitment Portal
                 </div>
             </div>
         </div>
 
-        <nav class="min-h-0 flex-1 overflow-y-auto px-3 py-5" aria-label="Navigasi HRD">
+        <nav class="hrd-sidebar-scroll min-h-0 flex-1 overflow-y-auto px-3 py-5" aria-label="Navigasi HRD">
 
             <div class="px-3 pb-2 pt-4 text-[9px] font-extrabold tracking-widest text-[#8296b2]">
                 MENU UTAMA
@@ -148,7 +154,7 @@
                 data-nav-link
                 class="mb-1 flex min-h-[42px] items-center gap-3 rounded-lg px-3 py-2.5 text-[11px] text-[#c2d0e2] transition hover:bg-white/10 hover:text-white"
             >
-                <span class="w-[19px] text-center text-[15px]">⌂</span>
+                <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>
                 <span>Dashboard</span>
             </a>
 
@@ -161,7 +167,7 @@
                 data-nav-link
                 class="mb-1 flex min-h-[42px] items-center gap-3 rounded-lg px-3 py-2.5 text-[11px] text-[#c2d0e2] transition hover:bg-white/10 hover:text-white"
             >
-                <span class="w-[19px] text-center text-[15px]">▤</span>
+                <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M8 7h8M8 11h8M8 15h5"/></svg>
                 <span>Program Magang</span>
             </a>
 
@@ -170,7 +176,7 @@
                 data-nav-link
                 class="mb-1 flex min-h-[42px] items-center gap-3 rounded-lg px-3 py-2.5 text-[11px] text-[#c2d0e2] transition hover:bg-white/10 hover:text-white"
             >
-                <span class="w-[19px] text-center text-[15px]">▣</span>
+                <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h3M8 17h7"/></svg>
                 <span>Lowongan Pekerjaan</span>
             </a>
 
@@ -184,7 +190,7 @@
                 aria-current="page"
                 class="mb-1 flex min-h-[42px] items-center gap-3 rounded-lg bg-[#f7941d] px-3 py-2.5 text-[11px] font-extrabold text-white shadow-md"
             >
-                <span class="w-[19px] text-center text-[15px]">♙</span>
+                <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a7 7 0 0 1 14 0v2M17 8h5M19.5 5.5v5"/></svg>
                 <span>Pendaftar Magang</span>
                 <span class="ml-auto rounded-md bg-white/20 px-2 py-1 text-[9px] font-bold">
                     {{ number_format($totalInternship, 0, ',', '.') }}
@@ -196,7 +202,7 @@
                 data-nav-link
                 class="mb-1 flex min-h-[42px] items-center gap-3 rounded-lg px-3 py-2.5 text-[11px] text-[#c2d0e2] transition hover:bg-white/10 hover:text-white"
             >
-                <span class="w-[19px] text-center text-[15px]">♧</span>
+                <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a7 7 0 0 1 14 0v2M17 11l2 2 4-4"/></svg>
                 <span>Pelamar Kerja</span>
             </a>
 
@@ -209,7 +215,7 @@
                 data-nav-link
                 class="mb-1 flex min-h-[42px] items-center gap-3 rounded-lg px-3 py-2.5 text-[11px] text-[#c2d0e2] transition hover:bg-white/10 hover:text-white"
             >
-                <span class="w-[19px] text-center text-[15px]">▦</span>
+                <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h2M14 14h2M8 17h2"/></svg>
                 <span>Jadwal Seleksi</span>
             </a>
 
@@ -218,7 +224,7 @@
                 data-nav-link
                 class="mb-1 flex min-h-[42px] items-center gap-3 rounded-lg px-3 py-2.5 text-[11px] text-[#c2d0e2] transition hover:bg-white/10 hover:text-white"
             >
-                <span class="w-[19px] text-center text-[15px]">✓</span>
+                <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/><circle cx="12" cy="12" r="10"/></svg>
                 <span>Hasil Seleksi</span>
             </a>
 
@@ -231,7 +237,7 @@
                 data-nav-link
                 class="mb-1 flex min-h-[42px] items-center gap-3 rounded-lg px-3 py-2.5 text-[11px] text-[#c2d0e2] transition hover:bg-white/10 hover:text-white"
             >
-                <span class="w-[19px] text-center text-[15px]">▥</span>
+                <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3h16v18H4zM8 7h8M8 11h8M8 15h8"/></svg>
                 <span>Laporan Data Pelamar</span>
             </a>
         </nav>
@@ -279,12 +285,12 @@
     {{-- OVERLAY MOBILE --}}
     <div
         id="sidebarOverlay"
-        class="invisible fixed inset-0 z-[90] hidden bg-[#0b203c]/60 opacity-0 transition-opacity duration-200 min-[761px]:hidden"
+        class="invisible fixed inset-0 z-[90] hidden bg-[#0b203c]/60 opacity-0 transition-opacity duration-200 lg:hidden"
         aria-hidden="true"
     ></div>
 
     {{-- MAIN CONTENT --}}
-    <main class="ml-0 min-h-screen min-w-0 w-full min-[761px]:ml-[245px] min-[761px]:w-[calc(100%-245px)]">
+    <main id="hrdMain" class="ml-0 min-h-screen min-w-0 w-full transition-[margin,width] duration-300 lg:ml-[245px] lg:w-[calc(100%-245px)]">
 
         {{-- TOPBAR --}}
         <header class="sticky top-0 z-50 flex min-h-[70px] items-center justify-between border-b border-[#e8edf4] bg-white px-4 min-[761px]:px-7">
@@ -295,9 +301,9 @@
                     aria-label="Buka navigasi"
                     aria-controls="hrdSidebar"
                     aria-expanded="false"
-                    class="block bg-transparent text-[23px] text-[#102b50] min-[761px]:hidden"
+                    class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-transparent text-[#102b50] transition hover:bg-slate-100"
                 >
-                    ☰
+                    <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
                 </button>
 
                 <div class="text-[11px] text-[#8793a5]">
@@ -308,12 +314,12 @@
             <div class="flex items-center gap-3">
                 <a
                     href="{{ $selectionScheduleUrl }}"
-                    class="inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-[#f7941d] bg-[#f7941d] px-3 py-2 text-xs font-bold text-white transition hover:bg-[#e7830b]"
+                    class="hidden min-h-9 items-center justify-center gap-2 rounded-lg border border-[#f7941d] bg-[#f7941d] px-3 py-2 text-xs font-bold text-white transition hover:bg-[#e7830b] sm:inline-flex"
                 >
                     ▦ Agenda Seleksi
                 </a>
 
-                <div class="flex items-center gap-3 border-l border-[#e8edf4] pl-4">
+                <div class="flex items-center gap-2 border-l border-[#e8edf4] pl-3 sm:gap-3 sm:pl-4">
                     <div class="grid h-[35px] w-[35px] place-items-center rounded-lg bg-[#102b50] font-extrabold text-white">
                         {{ $avatar }}
                     </div>
@@ -822,6 +828,7 @@
     const sidebar = element('hrdSidebar');
     const overlay = element('sidebarOverlay');
     const toggle = element('mobileToggle');
+    const main = element('hrdMain');
 
     const detailModal = element('internshipDetailModal');
     const detailContent = element('internshipDetailContent');
@@ -831,55 +838,84 @@
     const documentTitle = element('documentPreviewTitle');
 
     const applicantBaseUrl = @json($applicantBaseUrl);
-    const mobileQuery = window.matchMedia('(max-width: 760px)');
+    const desktopQuery = window.matchMedia('(min-width: 1024px)');
+
     function escapeHtml(value) {
         return String(value ?? '-').replace(/[&<>"']/g, character => ({
-            '&': '&amp;',
-            '<': '&lt;',
-            '>': '&gt;',
-            '"': '&quot;',
-            "'": '&#039;'
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
         }[character]));
     }
 
     function openSidebar() {
-        if (!shell || !mobileQuery.matches) return;
-
-        sidebar?.classList.add('translate-x-0');
+        if (!sidebar || desktopQuery.matches) return;
+        sidebar.classList.remove('-translate-x-full');
+        sidebar.classList.add('translate-x-0');
         overlay?.classList.remove('hidden', 'invisible', 'opacity-0');
         overlay?.classList.add('block', 'visible', 'opacity-100');
-
         toggle?.setAttribute('aria-expanded', 'true');
         toggle?.setAttribute('aria-label', 'Tutup navigasi');
     }
 
     function closeSidebar() {
-        if (!shell) return;
-
-        sidebar?.classList.remove('translate-x-0');
-
-        overlay?.classList.add('hidden', 'invisible', 'opacity-0');
-        overlay?.classList.remove('block', 'visible', 'opacity-100');
-
+        if (!sidebar) return;
+        if (!desktopQuery.matches) {
+            sidebar.classList.add('-translate-x-full');
+            sidebar.classList.remove('translate-x-0');
+            overlay?.classList.add('hidden', 'invisible', 'opacity-0');
+            overlay?.classList.remove('block', 'visible', 'opacity-100');
+        }
         toggle?.setAttribute('aria-expanded', 'false');
         toggle?.setAttribute('aria-label', 'Buka navigasi');
     }
 
+    function toggleDesktopSidebar() {
+        if (!sidebar || !main || !shell) return;
+        const collapsed = shell.classList.toggle('sidebar-collapsed');
+        sidebar.classList.toggle('lg:translate-x-0', !collapsed);
+        sidebar.classList.toggle('lg:-translate-x-full', collapsed);
+        main.classList.toggle('lg:ml-0', collapsed);
+        main.classList.toggle('lg:ml-[245px]', !collapsed);
+        main.classList.toggle('lg:w-full', collapsed);
+        main.classList.toggle('lg:w-[calc(100%-245px)]', !collapsed);
+        toggle?.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+        toggle?.setAttribute('aria-label', collapsed ? 'Buka navigasi' : 'Tutup navigasi');
+    }
+
     toggle?.addEventListener('click', () => {
-        sidebar?.classList.contains('translate-x-0')
-            ? closeSidebar()
-            : openSidebar();
+        if (desktopQuery.matches) {
+            toggleDesktopSidebar();
+        } else if (sidebar?.classList.contains('translate-x-0')) {
+            closeSidebar();
+        } else {
+            openSidebar();
+        }
     });
 
     overlay?.addEventListener('click', closeSidebar);
-
     sidebar?.querySelectorAll('[data-nav-link]').forEach(link => {
         link.addEventListener('click', () => {
-            if (mobileQuery.matches) closeSidebar();
+            if (!desktopQuery.matches) closeSidebar();
         });
     });
 
-    mobileQuery.addEventListener('change', closeSidebar);
+    desktopQuery.addEventListener('change', event => {
+        shell?.classList.remove('sidebar-collapsed');
+        if (event.matches) {
+            sidebar?.classList.remove('-translate-x-full', 'translate-x-0', 'lg:-translate-x-full');
+            sidebar?.classList.add('lg:translate-x-0');
+            overlay?.classList.add('hidden', 'invisible', 'opacity-0');
+            overlay?.classList.remove('block', 'visible', 'opacity-100');
+            main?.classList.remove('lg:ml-0', 'lg:w-full');
+            main?.classList.add('lg:ml-[245px]', 'lg:w-[calc(100%-245px)]');
+            toggle?.setAttribute('aria-expanded', 'true');
+        } else {
+            sidebar?.classList.add('-translate-x-full');
+            sidebar?.classList.remove('translate-x-0', 'lg:translate-x-0', 'lg:-translate-x-full');
+            main?.classList.remove('lg:ml-0', 'lg:ml-[245px]', 'lg:w-full', 'lg:w-[calc(100%-245px)]');
+            main?.classList.add('ml-0', 'w-full');
+            closeSidebar();
+        }
+    });
 
     // MENGAMBIL DETAIL PESERTA
     async function fetchInternshipApplicant(id) {
@@ -1858,7 +1894,7 @@
             if (documentModal && !documentModal.classList.contains('hidden')) {
                 window.closeInternshipDocument();
             } else {
-                closeSidebar();
+                if (!desktopQuery.matches) closeSidebar();
                 window.closeInternshipDetail();
             }
         }
@@ -1886,7 +1922,7 @@
         filterForm?.requestSubmit();
     });
 
-    closeSidebar();
+    if (!desktopQuery.matches) closeSidebar();
 
 })();
 </script>

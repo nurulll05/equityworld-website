@@ -85,6 +85,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <script src="https://cdn.tailwindcss.com"></script>
 
     <title>Program Magang | Equityworld Futures</title>
 
@@ -113,6 +114,7 @@
             --green: #16865b;
             --red: #c84c4c;
             --blue: #3975c6;
+            --sidebar-width: 250px;
         }
 
         * {
@@ -161,301 +163,26 @@
         }
 
 
-        /* =====================================================
-           3. SIDEBAR
-        ====================================================== */
-
-        .sidebar {
-            width: 245px;
-            min-width: 245px;
-
-            height: 100vh;
-
-            position: fixed;
-            inset: 0 auto 0 0;
-
-            z-index: 100;
-
-            display: flex;
-            flex-direction: column;
-
-            background: var(--navy-dark);
-            color: #dce6f4;
-
-            box-shadow: 4px 0 18px rgba(11,32,60,.08);
-        }
-
-
-        /* =====================================================
-           4. BRAND
-        ====================================================== */
-
-        .brand {
-            min-height: 82px;
-
-            display: flex;
-            align-items: center;
-
-            gap: 11px;
-
-            padding: 0 20px;
-
-            border-bottom: 1px solid rgba(255,255,255,.08);
-        }
-
-        .brand-logo {
-            width: 46px;
-            height: 46px;
-
-            object-fit: contain;
-
-            flex-shrink: 0;
-        }
-
-        .brand-name {
-            color: white;
-            font-size: 13px;
-            font-weight: 800;
-            line-height: 1.5;
-        }
-
-        .brand-sub {
-            margin-top: 4px;
-            color: #aabbd0;
-            font-size: 9px;
-        }
-
-
-        /* =====================================================
-           5. SIDEBAR MENU
-        ====================================================== */
-
+        /* Sidebar memakai utility Tailwind; CSS khusus hanya untuk perilaku responsif. */
         .sidebar-content {
-            flex: 1;
-
-            padding: 19px 12px;
-
-            overflow-y: auto;
-            min-height: 0;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
         }
-
-        .menu-heading {
-            padding: 16px 11px 9px;
-
-            color: #8296b2;
-
-            font-size: 9px;
-            font-weight: 800;
-
-            letter-spacing: 1px;
-        }
-
-        .nav-link {
-            display: flex;
-            align-items: center;
-
-            gap: 11px;
-
-            min-height: 42px;
-
-            padding: 10px 12px;
-
-            margin-bottom: 5px;
-
-            border-radius: 8px;
-
-            color: #c2d0e2;
-
-            font-size: 11px;
-
-            transition: .2s ease;
-        }
-
-        .nav-link:hover {
-            background: rgba(255,255,255,.08);
-            color: white;
-        }
-
-        .nav-link.active {
-            background: var(--orange);
-            color: white;
-            font-weight: 800;
-
-            box-shadow: 0 5px 15px rgba(247,148,29,.18);
-        }
-
-        .nav-icon {
-            width: 19px;
-
-            flex-shrink: 0;
-
-            text-align: center;
-
-            font-size: 15px;
-        }
-
-        .nav-badge {
-            margin-left: auto;
-
-            padding: 4px 7px;
-
-            border-radius: 5px;
-
-            background: rgba(247,148,29,.2);
-            color: #ffc77d;
-
-            font-size: 9px;
-            font-weight: 700;
-        }
-
-        .nav-link.active .nav-badge {
-            background: rgba(255,255,255,.2);
-            color: white;
-        }
-
-        .nav-disabled {
-            display: flex;
-            align-items: center;
-
-            gap: 11px;
-
-            min-height: 42px;
-
-            padding: 10px 12px;
-
-            color: #71839d;
-
-            font-size: 11px;
-
-            opacity: .55;
-            cursor: not-allowed;
-        }
-
-
-        /* =====================================================
-           6. SIDEBAR PROFILE
-        ====================================================== */
-
-        .sidebar-footer {
-            padding: 15px;
-
-            border-top: 1px solid rgba(255,255,255,.09);
-
-            flex-shrink: 0;
-        }
-
-        .sidebar-profile-dropdown {
-            position: relative;
-        }
-
-        .sidebar-profile-trigger {
-            display: flex;
-            align-items: center;
-
-            gap: 9px;
-
-            width: 100%;
-
-            color: white;
-
-            cursor: pointer;
-            list-style: none;
-        }
-
-        .sidebar-profile-trigger::-webkit-details-marker {
+        .sidebar-content::-webkit-scrollbar {
             display: none;
         }
-
-        .sidebar-profile-trigger::marker {
-            content: "";
-        }
-
-        .avatar {
-            width: 35px;
-            height: 35px;
-
-            display: grid;
-            place-items: center;
-
-            flex-shrink: 0;
-
-            border-radius: 50%;
-
-            background: var(--orange);
-            color: white;
-
-            font-weight: 800;
-        }
-
-        .sidebar-user-info {
-            flex: 1;
-            min-width: 0;
-        }
-
-        .sidebar-user-name {
-            font-size: 11px;
-            font-weight: 700;
-
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-
-        .sidebar-user-role {
-            margin-top: 3px;
-            color: #91a5bf;
-            font-size: 9px;
-        }
-
-        .sidebar-profile-chevron {
-            margin-left: auto;
-            transition: transform .2s;
-        }
-
         .sidebar-profile-dropdown[open] .sidebar-profile-chevron {
             transform: rotate(180deg);
         }
-
-        .sidebar-profile-panel {
-            position: absolute;
-
-            bottom: calc(100% + 10px);
-
-            left: 0;
-            right: 0;
-
-            width: 100%;
-
-            padding: 12px;
-
-            border: 1px solid var(--border);
-            border-radius: 10px;
-
-            background: white;
-            color: var(--navy);
-
-            box-shadow: 0 10px 30px rgba(0,0,0,.2);
+        @media (min-width: 761px) {
+            .app-shell.sidebar-collapsed .sidebar {
+                transform: translateX(-100%);
+            }
+            .app-shell.sidebar-collapsed .main {
+                width: 100%;
+                margin-left: 0;
+            }
         }
-
-        .logout-button {
-            width: 100%;
-
-            padding: 10px;
-
-            border: 0;
-            border-radius: 7px;
-
-            background: #fff1f0;
-            color: #c0392b;
-
-            font-size: 11px;
-            font-weight: 700;
-        }
-
-        .logout-button:hover {
-            background: #fee2e2;
-        }
-
 
         /* =====================================================
            7. MAIN CONTENT
@@ -463,10 +190,9 @@
 
         .main {
             min-height: 100vh;
-
-            width: calc(100% - 245px);
-
-            margin-left: 245px;
+            width: calc(100% - 250px);
+            margin-left: 250px;
+            transition: width .25s ease, margin-left .25s ease;
         }
 
         .page-content {
@@ -1176,6 +902,8 @@
            22. RESPONSIVE
         ====================================================== */
 
+        .sidebar-overlay { display: none; }
+
         @media(max-width:1100px) {
 
             .stats-grid {
@@ -1197,18 +925,6 @@
 
             .sidebar-overlay {
                 display: block;
-
-                position: fixed;
-                inset: 0;
-
-                z-index: 90;
-
-                background: rgba(11,32,60,.55);
-
-                opacity: 0;
-                visibility: hidden;
-
-                transition: .2s;
             }
 
             .app-shell.sidebar-open .sidebar-overlay {
@@ -1219,10 +935,6 @@
             .main {
                 width: 100%;
                 margin-left: 0;
-            }
-
-            .mobile-toggle {
-                display: block;
             }
 
             .topbar {
@@ -1308,33 +1020,32 @@
 
 <body>
 
-<div class="app-shell" id="appShell">
+<div class="app-shell sidebar-collapsed" id="appShell">
 
 
     {{-- =====================================================
          SIDEBAR
     ====================================================== --}}
 
-    <aside class="sidebar" id="hrdSidebar">
+    <aside class="sidebar fixed inset-y-0 left-0 z-[100] flex h-screen w-[250px] min-w-[250px] flex-col bg-[#0b203c] text-[#dce6f4] shadow-[4px_0_18px_rgba(11,32,60,0.08)] transition-transform duration-300 ease-in-out" id="hrdSidebar">
 
+        {{-- BRAND PERUSAHAAN --}}
 
-        {{-- BRAND --}}
-
-        <div class="brand">
+        <div class="flex min-h-[88px] items-center gap-3 border-b border-[#e8edf4] bg-white px-5">
 
             <img
                 src="{{ asset('images/logo-ewf-transparent.png') }}"
                 alt="Logo Equityworld Futures"
-                class="brand-logo"
+                class="block h-12 w-12 shrink-0 object-contain"
             >
 
             <div>
 
-                <div class="brand-name">
+                <div class="text-[13px] font-extrabold leading-[1.5] text-[#102b50]">
                     PT. Equityworld Futures
                 </div>
 
-                <div class="brand-sub">
+                <div class="mt-1 text-[9px] text-[#8793a5]">
                     HRD & Recruitment Portal
                 </div>
 
@@ -1343,187 +1054,171 @@
         </div>
 
 
-        {{-- NAVIGASI --}}
+        {{-- MENU NAVIGASI --}}
 
-        <nav class="sidebar-content" aria-label="Navigasi HRD">
-
+        <nav class="sidebar-content min-h-0 flex-1 overflow-y-auto px-3 py-[19px]" aria-label="Navigasi HRD">
 
             {{-- MENU UTAMA --}}
 
-            <div class="menu-heading">
+            <div class="px-[11px] pb-[9px] pt-[17px] text-[9px] font-extrabold tracking-[1px] text-[#8296b2]">
                 MENU UTAMA
             </div>
 
             <a
                 href="{{ route('hrd.dashboard') }}"
-                class="nav-link {{ request()->routeIs('hrd.dashboard') ? 'active' : '' }}"
+                class="nav-link mb-[5px] flex min-h-[43px] items-center gap-[11px] rounded-lg px-3 py-[10px] text-[11px] text-[#c2d0e2] transition-all duration-200 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400 {{ request()->routeIs('hrd.dashboard') ? 'bg-[#f7941d] text-white font-extrabold shadow-[0_5px_15px_rgba(247,148,29,0.2)]' : '' }}"
+                @if(request()->routeIs('hrd.dashboard'))
+                    aria-current="page"
+                @endif
             >
-
-                <span class="nav-icon">⌂</span>
-
+                <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/></svg></span>
                 <span>Dashboard</span>
-
             </a>
 
 
             {{-- MANAJEMEN PROGRAM --}}
 
-            <div class="menu-heading">
+            <div class="px-[11px] pb-[9px] pt-[17px] text-[9px] font-extrabold tracking-[1px] text-[#8296b2]">
                 MANAJEMEN PROGRAM
             </div>
 
             <a
                 href="{{ route('hrd.programs.internship.index') }}"
-                class="nav-link {{ request()->routeIs('hrd.programs.internship.*') ? 'active' : '' }}"
-                aria-current="page"
+                class="nav-link mb-[5px] flex min-h-[43px] items-center gap-[11px] rounded-lg px-3 py-[10px] text-[11px] text-[#c2d0e2] transition-all duration-200 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400 {{ request()->routeIs('hrd.programs.internship.*') ? 'bg-[#f7941d] text-white font-extrabold shadow-[0_5px_15px_rgba(247,148,29,0.2)]' : '' }}"
             >
-
-                <span class="nav-icon">▤</span>
-
+                <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 1 4 17.5z"/><path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H20M8 7h8M8 10h8"/></svg></span>
                 <span>Program Magang</span>
-
             </a>
 
             <a
                 href="{{ route('hrd.programs.vacancies.index') }}"
-                class="nav-link {{ request()->routeIs('hrd.programs.vacancies.*') ? 'active' : '' }}"
+                class="nav-link mb-[5px] flex min-h-[43px] items-center gap-[11px] rounded-lg px-3 py-[10px] text-[11px] text-[#c2d0e2] transition-all duration-200 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400 {{ request()->routeIs('hrd.programs.vacancies.*') ? 'bg-[#f7941d] text-white font-extrabold shadow-[0_5px_15px_rgba(247,148,29,0.2)]' : '' }}"
             >
-
-                <span class="nav-icon">▣</span>
-
+                <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 4V2m8 2V2M3 9h18M7 13h4m-4 3h7"/></svg></span>
                 <span>Lowongan Pekerjaan</span>
-
             </a>
 
 
             {{-- DATA PENDAFTARAN --}}
 
-            <div class="menu-heading">
+            <div class="px-[11px] pb-[9px] pt-[17px] text-[9px] font-extrabold tracking-[1px] text-[#8296b2]">
                 DATA PENDAFTARAN
             </div>
 
             <a
                 href="{{ route('hrd.applicants.internship.index') }}"
-                class="nav-link {{ request()->routeIs('hrd.applicants.internship.*') ? 'active' : '' }}"
+                class="nav-link mb-[5px] flex min-h-[43px] items-center gap-[11px] rounded-lg px-3 py-[10px] text-[11px] text-[#c2d0e2] transition-all duration-200 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400 {{ request()->routeIs('hrd.applicants.internship.*') ? 'bg-[#f7941d] text-white font-extrabold shadow-[0_5px_15px_rgba(247,148,29,0.2)]' : '' }}"
             >
-
-                <span class="nav-icon">♙</span>
-
+                <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5"><circle cx="9" cy="7" r="3"/><path d="M3.5 20v-1.5A5.5 5.5 0 0 1 9 13h1a5.5 5.5 0 0 1 5.5 5.5V20z"/><path d="M16 4.5a3 3 0 0 1 0 5.8M17 13a5 5 0 0 1 3.5 4.8V20"/></svg></span>
                 <span>Pendaftar Magang</span>
-
             </a>
 
             <a
                 href="{{ route('hrd.applicants.staff.index') }}"
-                class="nav-link {{ request()->routeIs('hrd.applicants.staff.*') ? 'active' : '' }}"
+                class="nav-link mb-[5px] flex min-h-[43px] items-center gap-[11px] rounded-lg px-3 py-[10px] text-[11px] text-[#c2d0e2] transition-all duration-200 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400 {{ request()->routeIs('hrd.applicants.staff.*') ? 'bg-[#f7941d] text-white font-extrabold shadow-[0_5px_15px_rgba(247,148,29,0.2)]' : '' }}"
             >
-
-                <span class="nav-icon">♧</span>
-
+                <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5"><circle cx="9" cy="7" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1z"/><path d="m16 11 2 2 4-4"/></svg></span>
                 <span>Pelamar Kerja</span>
-
             </a>
 
 
-            
-{{-- =====================================================
-     PROSES SELEKSI
-====================================================== --}}
+            {{-- PROSES SELEKSI --}}
+            <div class="px-[11px] pb-[9px] pt-[17px] text-[9px] font-extrabold tracking-[1px] text-[#8296b2]">
+                PROSES SELEKSI
+            </div>
 
-<div class="menu-heading">
-    PROSES SELEKSI
-</div>
+            <a href="{{ route('hrd.selection.schedule') }}"
+               class="mb-[5px] flex min-h-[43px] items-center gap-[11px] rounded-lg px-3 py-[10px] text-[11px] text-[#c2d0e2] transition-all duration-200 hover:bg-white/10 hover:text-white {{ request()->routeIs('hrd.selection.schedule') ? 'bg-[#f7941d] font-extrabold text-white shadow-[0_5px_15px_rgba(247,148,29,0.2)]' : '' }}">
+                <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 9h18M8 13h3m-3 4h7"/></svg>
+                </span>
+                <span>Jadwal Seleksi</span>
+            </a>
 
-<a
-    href="{{ route('hrd.selection.schedule') }}"
-    class="nav-link {{ request()->routeIs('hrd.selection.schedule') ? 'active' : '' }}"
->
-    <span class="nav-icon">▦</span>
-    <span>Jadwal Seleksi</span>
-</a>
+            <a href="{{ route('hrd.selection.results') }}"
+               class="mb-[5px] flex min-h-[43px] items-center gap-[11px] rounded-lg px-3 py-[10px] text-[11px] text-[#c2d0e2] transition-all duration-200 hover:bg-white/10 hover:text-white {{ request()->routeIs('hrd.selection.results') ? 'bg-[#f7941d] font-extrabold text-white shadow-[0_5px_15px_rgba(247,148,29,0.2)]' : '' }}">
+                <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5"><path d="m5 12 4 4L19 6"/></svg>
+                </span>
+                <span>Hasil Seleksi</span>
+            </a>
 
-<a
-    href="{{ route('hrd.selection.results') }}"
-    class="nav-link {{ request()->routeIs('hrd.selection.results') ? 'active' : '' }}"
->
-    <span class="nav-icon">✓</span>
-    <span>Hasil Seleksi</span>
-</a>
+            {{-- PELAPORAN --}}
+            <div class="px-[11px] pb-[9px] pt-[17px] text-[9px] font-extrabold tracking-[1px] text-[#8296b2]">
+                PELAPORAN
+            </div>
+
+            <a href="{{ route('hrd.reports.index') }}"
+               class="mb-[5px] flex min-h-[43px] items-center gap-[11px] rounded-lg px-3 py-[10px] text-[11px] text-[#c2d0e2] transition-all duration-200 hover:bg-white/10 hover:text-white {{ request()->routeIs('hrd.reports.*') ? 'bg-[#f7941d] font-extrabold text-white shadow-[0_5px_15px_rgba(247,148,29,0.2)]' : '' }}">
+                <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5"><path d="M4 19V5m0 14h17"/><rect x="7" y="11" width="3" height="5" rx=".5"/><rect x="13" y="7" width="3" height="9" rx=".5"/><rect x="19" y="3" width="2" height="13" rx=".5"/></svg>
+                </span>
+                <span>Laporan Data Pelamar</span>
+            </a>
+
+        </nav>
 
 
-{{-- =====================================================
-     PELAPORAN
-====================================================== --}}
+        {{-- PROFIL DAN LOGOUT --}}
 
-<div class="menu-heading">
-    PELAPORAN
-</div>
+        <div class="shrink-0 border-t border-[#e8edf4] bg-white p-[15px]">
 
-<a
-    href="{{ route('hrd.reports.index') }}"
-    class="nav-link {{ request()->routeIs('hrd.reports.*') ? 'active' : '' }}"
->
-    <span class="nav-icon">▥</span>
-    <span>Laporan Data Pelamar</span>
-</a>
+            <details class="sidebar-profile-dropdown relative w-full">
 
-        {{-- PROFIL --}}
+                <summary class="sidebar-profile-trigger flex w-full cursor-pointer list-none items-center gap-[9px]">
 
-        <div class="sidebar-footer">
-
-            <details class="sidebar-profile-dropdown">
-
-                <summary class="sidebar-profile-trigger">
-
-                    <div class="avatar">
+                    <div class="grid h-[35px] w-[35px] shrink-0 place-items-center rounded-full bg-[#f7941d] font-extrabold text-white">
                         {{ $avatar }}
                     </div>
 
-                    <div class="sidebar-user-info">
+                    <div class="min-w-0 flex-1">
 
-                        <div class="sidebar-user-name">
+                        <div class="profile-name overflow-hidden text-ellipsis whitespace-nowrap text-[11px] font-bold text-[#102b50]">
                             {{ $displayName }}
                         </div>
 
-                        <div class="sidebar-user-role">
+                        <div class="profile-role mt-1 text-[9px] text-[#8793a5]">
                             Human Resource Department
                         </div>
 
                     </div>
 
-                    <span class="sidebar-profile-chevron">
-                        ▾
+                    <span class="sidebar-profile-chevron ml-auto flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-orange-50 text-orange-600 transition-colors duration-200">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="m6 9 6 6 6-6"/>
+                        </svg>
                     </span>
 
                 </summary>
 
-
-                <div class="sidebar-profile-panel">
-
-                    <strong>Akun HRD</strong>
-
-                    <p style="margin:6px 0 12px;font-size:10px">
-                        {{ $displayName }}
-                    </p>
-
+                <div class="absolute bottom-[calc(100%+10px)] left-0 right-0 z-[110] rounded-xl border border-slate-200 bg-white p-3 shadow-[0_12px_30px_rgba(15,23,42,0.16)]">
                     <form
                         action="{{ route('logout') }}"
                         method="POST"
+                        class="m-0"
                     >
-
                         @csrf
 
-                        <button
-                            type="submit"
-                            class="logout-button"
-                        >
-                            ↪ Keluar dari Dashboard
+                        <button type="submit" class="flex w-full items-center justify-center gap-2 rounded-lg border-0 bg-[#fff1f0] p-[10px] text-[11px] font-bold text-[#c0392b] transition-colors hover:bg-red-100">
+                            <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="18"
+                                height="18"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                            >
+                                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                                <path d="M16 17l5-5-5-5"/>
+                                <path d="M21 12H9"/>
+                            </svg>
+                            <span>Keluar</span>
                         </button>
-
                     </form>
-
                 </div>
-
             </details>
 
         </div>
@@ -1532,12 +1227,8 @@
 
 
     {{-- OVERLAY MOBILE --}}
-
-    <div
-        class="sidebar-overlay"
-        id="sidebarOverlay"
-        aria-hidden="true"
-    ></div>
+    <div class="sidebar-overlay invisible fixed inset-0 z-[90] bg-[rgba(11,32,60,0.55)] opacity-0 transition-all duration-200"
+         id="sidebarOverlay" aria-hidden="true"></div>
 
 
     {{-- =====================================================
@@ -1555,13 +1246,15 @@
 
                 <button
                     type="button"
-                    class="mobile-toggle"
+                    class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-transparent text-[#102b50] transition-colors duration-200 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400"
                     id="mobileToggle"
                     aria-label="Buka navigasi"
                     aria-controls="hrdSidebar"
                     aria-expanded="false"
                 >
-                    ☰
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="h-6 w-6" aria-hidden="true">
+                        <path d="M4 6h16M4 12h16M4 18h16"/>
+                    </svg>
                 </button>
 
                 <div class="breadcrumb">
@@ -2589,12 +2282,9 @@
 
 
     const shell = element('appShell');
-
-    const sidebar = element('hrdSidebar');
-
+    const toggle = element('mobileToggle');
     const overlay = element('sidebarOverlay');
-
-    const mobileToggle = element('mobileToggle');
+    const mobileQuery = window.matchMedia('(max-width: 760px)');
 
 
     /*
@@ -2606,6 +2296,7 @@
     const baseUrl = @json(
         route('hrd.programs.internship.index')
     );
+
 
 
     /*
@@ -2659,94 +2350,65 @@
 
     /*
     |--------------------------------------------------------------------------
-    | SIDEBAR MOBILE
+    | SIDEBAR DESKTOP DAN MOBILE
     |--------------------------------------------------------------------------
     */
 
-    function closeSidebar() {
+    function updateSidebarAccessibility() {
+        if (!shell || !toggle) return;
 
-        if (!shell) {
-            return;
-        }
+        const expanded = mobileQuery.matches
+            ? shell.classList.contains('sidebar-open')
+            : !shell.classList.contains('sidebar-collapsed');
+
+        toggle.setAttribute('aria-expanded', String(expanded));
+        toggle.setAttribute('aria-label', expanded ? 'Tutup navigasi' : 'Buka navigasi');
+    }
+
+    function closeSidebar() {
+        if (!shell) return;
 
         shell.classList.remove('sidebar-open');
+        if (!mobileQuery.matches) shell.classList.add('sidebar-collapsed');
 
-        mobileToggle?.setAttribute(
-            'aria-expanded',
-            'false'
-        );
-
-        mobileToggle?.setAttribute(
-            'aria-label',
-            'Buka navigasi'
-        );
-
+        updateSidebarAccessibility();
     }
 
-
-    function openSidebar() {
-
-        if (!shell) {
-            return;
-        }
-
-        shell.classList.add('sidebar-open');
-
-        mobileToggle?.setAttribute(
-            'aria-expanded',
-            'true'
-        );
-
-        mobileToggle?.setAttribute(
-            'aria-label',
-            'Tutup navigasi'
-        );
-
-    }
-
-
-    mobileToggle?.addEventListener('click', function () {
-
-        if (shell.classList.contains('sidebar-open')) {
-
-            closeSidebar();
-
-        } else {
-
-            openSidebar();
-
-        }
-
-    });
-
-
-    overlay?.addEventListener('click', closeSidebar);
-
-
-    sidebar?.querySelectorAll('.nav-link').forEach(function (link) {
-
-        link.addEventListener('click', function () {
-
-            if (window.innerWidth <= 760) {
-
-                closeSidebar();
-
+    if (toggle && shell) {
+        toggle.addEventListener('click', function () {
+            if (mobileQuery.matches) {
+                shell.classList.toggle('sidebar-open');
+            } else {
+                shell.classList.toggle('sidebar-collapsed');
             }
-
+            updateSidebarAccessibility();
         });
+    }
 
+    if (overlay) overlay.addEventListener('click', closeSidebar);
+
+    document.querySelectorAll('.sidebar a').forEach(function (link) {
+        link.addEventListener('click', closeSidebar);
     });
 
-
-    window.addEventListener('resize', function () {
-
-        if (window.innerWidth > 760) {
-
-            closeSidebar();
-
+    mobileQuery.addEventListener('change', function () {
+        shell.classList.remove('sidebar-open');
+        if (mobileQuery.matches) {
+            shell.classList.remove('sidebar-collapsed');
+        } else {
+            shell.classList.add('sidebar-collapsed');
         }
-
+        updateSidebarAccessibility();
     });
+
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') closeSidebar();
+    });
+
+    window.addEventListener('pageshow', closeSidebar);
+    updateSidebarAccessibility();
+
+
 
 
     /*

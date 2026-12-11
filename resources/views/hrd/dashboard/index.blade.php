@@ -211,1405 +211,94 @@
 
     <title>Dashboard HRD | Equityworld Futures</title>
 
+    <script src="https://cdn.tailwindcss.com"></script>
+
     <style>
-
-        /* =====================================================
-           GLOBAL
-        ====================================================== */
-
-        :root {
-            --navy: #102b50;
-            --navy-dark: #0b203c;
-            --navy-light: #183b68;
-
-            --orange: #f7941d;
-            --orange-dark: #e7830b;
-            --orange-light: #fff1df;
-
-            --bg: #f5f7fb;
-            --white: #ffffff;
-
-            --text: #172b45;
-            --muted: #8793a5;
-
-            --border: #e8edf4;
-
-            --green: #16865b;
-            --red: #dc3545;
-            --blue: #3975c6;
-
-            --sidebar-width: 250px;
-        }
-
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
-
-        html {
-            scroll-behavior: smooth;
-        }
-
-        body {
-            font-family: Inter, "Segoe UI", Arial, sans-serif;
-            background: var(--bg);
-            color: var(--text);
-            font-size: 13px;
-            min-height: 100vh;
-            overflow-x: hidden;
-        }
-
-        a {
-            color: inherit;
-            text-decoration: none;
-        }
-
-        button,
-        input {
-            font: inherit;
-        }
-
-        button {
-            cursor: pointer;
-        }
-
-        /* =====================================================
-           APP LAYOUT
-        ====================================================== */
-
-        .app-shell {
-            min-height: 100vh;
-            width: 100%;
-        }
-
-        /* =====================================================
-           SIDEBAR
-        ====================================================== */
-
-        .sidebar {
-            width: var(--sidebar-width);
-            min-width: var(--sidebar-width);
-            height: 100vh;
-            background: var(--navy-dark);
-            color: #dce6f4;
-
-            display: flex;
-            flex-direction: column;
-
-            position: fixed;
-            top: 0;
-            left: 0;
-            bottom: 0;
-
-            z-index: 100;
-
-            box-shadow: 4px 0 18px rgba(11, 32, 60, .08);
-        }
-
-        /* =====================================================
-           BRAND
-        ====================================================== */
-
-        .brand {
-            min-height: 88px;
-
-            display: flex;
-            align-items: center;
-
-            padding: 0 20px;
-            gap: 12px;
-
-            border-bottom: 1px solid rgba(255,255,255,.08);
-        }
-
-        .brand-logo {
-            width: 48px;
-            height: 48px;
-
-            object-fit: contain;
-
-            display: block;
-            flex-shrink: 0;
-        }
-
-        .brand-name {
-            font-size: 13px;
-            font-weight: 800;
-            line-height: 1.5;
-            color: white;
-        }
-
-        .brand-sub {
-            font-size: 9px;
-            color: #aabbd0;
-            margin-top: 4px;
-        }
-
-        /* =====================================================
-           SIDEBAR MENU
-        ====================================================== */
-
-        .sidebar-content {
-            padding: 19px 12px;
-            flex: 1;
-            overflow-y: auto;
-            min-height: 0;
-        }
-
-        .menu-heading {
-            color: #8296b2;
-
-            font-size: 9px;
-            font-weight: 800;
-
-            letter-spacing: 1px;
-
-            padding: 17px 11px 9px;
-        }
-
-        .nav-link {
-            display: flex;
-            align-items: center;
-            gap: 11px;
-
-            min-height: 43px;
-
-            padding: 10px 12px;
-
-            border-radius: 8px;
-
-            color: #c2d0e2;
-            font-size: 11px;
-
-            margin-bottom: 5px;
-
-            transition: .2s ease;
-        }
-
-        .nav-link:hover {
-            background: rgba(255,255,255,.08);
-            color: white;
-        }
-
-        .nav-link.active {
-            background: var(--orange);
-            color: white;
-            font-weight: 800;
-
-            box-shadow: 0 5px 15px rgba(247,148,29,.2);
-        }
-
-        .nav-icon {
-            width: 19px;
-            text-align: center;
-            font-size: 16px;
-            flex-shrink: 0;
-        }
-
-        .nav-badge {
-            margin-left: auto;
-
-            background: rgba(247,148,29,.2);
-            color: #ffc77d;
-
-            border-radius: 5px;
-
-            padding: 4px 7px;
-
-            font-size: 9px;
-            font-weight: 700;
-        }
-
-        .nav-link.active .nav-badge {
-            background: rgba(255,255,255,.2);
-            color: white;
-        }
-
-        .nav-disabled {
-            display: flex;
-            align-items: center;
-            gap: 11px;
-
-            min-height: 43px;
-            padding: 10px 12px;
-
-            border-radius: 8px;
-
-            color: #71839d;
-            font-size: 11px;
-
-            opacity: .55;
-            cursor: not-allowed;
-        }
-
-        /* =====================================================
-           SIDEBAR PROFILE
-        ====================================================== */
-
-        .sidebar-footer {
-            padding: 15px;
-            border-top: 1px solid rgba(255,255,255,.09);
-            flex-shrink: 0;
-        }
-
-        .sidebar-profile-dropdown {
-            position: relative;
-            width: 100%;
-        }
-
-        .sidebar-profile-trigger {
-            display: flex;
-            align-items: center;
-            gap: 9px;
-
-            width: 100%;
-
-            cursor: pointer;
-            list-style: none;
-        }
-
-        .sidebar-profile-trigger::-webkit-details-marker {
-            display: none;
-        }
-
-        .sidebar-profile-trigger::marker {
-            content: "";
-        }
-
-        .avatar {
-            width: 35px;
-            height: 35px;
-
-            border-radius: 50%;
-
-            background: var(--orange);
-            color: white;
-
-            display: grid;
-            place-items: center;
-
-            font-weight: 800;
-            flex-shrink: 0;
-        }
-
-        .sidebar-user-info {
-            flex: 1;
-            min-width: 0;
-        }
-
-        .sidebar-user-name {
-            font-size: 11px;
-            color: white;
-            font-weight: 700;
-
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-
-        .sidebar-user-role {
-            color: #91a5bf;
-            font-size: 9px;
-            margin-top: 4px;
-        }
-
-        .sidebar-profile-chevron {
-            margin-left: auto;
-            font-size: 12px;
-            transition: transform .2s;
-        }
-
-        .sidebar-profile-dropdown[open] .sidebar-profile-chevron {
-            transform: rotate(180deg);
-        }
-
-        .sidebar-profile-panel {
-            position: absolute;
-
-            bottom: calc(100% + 10px);
-            left: 0;
-            right: 0;
-
-            z-index: 110;
-
-            padding: 12px;
-
-            background: white;
-
-            border: 1px solid #e2e8f0;
-            border-radius: 12px;
-
-            box-shadow: 0 12px 30px rgba(15,23,42,.16);
-        }
-
-        .sidebar-profile-heading {
-            display: flex;
-            flex-direction: column;
-            gap: 5px;
-
-            padding: 4px 5px 12px;
-
-            color: var(--navy);
-            font-size: 11px;
-        }
-
-        .sidebar-profile-heading span {
-            color: #64748b;
-            font-size: 10px;
-            overflow-wrap: anywhere;
-        }
-
-        .sidebar-logout-form {
-            margin: 0;
-        }
-
-        .logout-button {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-
-            width: 100%;
-
-            padding: 10px;
-
-            border: 0;
-            border-radius: 8px;
-
-            background: #fff1f0;
-            color: #c0392b;
-
-            font-size: 11px;
-            font-weight: 700;
-        }
-
-        .logout-button:hover {
-            background: #fee2e2;
-        }
-
-        /* =====================================================
-           MAIN CONTENT
-        ====================================================== */
-
-        .main {
-            width: calc(100% - var(--sidebar-width));
-            min-width: 0;
-            margin-left: var(--sidebar-width);
-        }
-
-        /* =====================================================
-           TOPBAR
-        ====================================================== */
-
-        .topbar {
-            min-height: 72px;
-
-            background: white;
-            border-bottom: 1px solid var(--border);
-
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-
-            padding: 0 30px;
-
-            position: sticky;
-            top: 0;
-            z-index: 50;
-        }
-
-        .topbar-left {
-            display: flex;
-            align-items: center;
-            gap: 14px;
-            min-width: 0;
-        }
-
-        .breadcrumb {
-            color: var(--muted);
-            font-size: 11px;
-        }
-
-        .breadcrumb strong {
-            color: var(--navy);
-        }
-
-        .topbar-actions {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .button {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 7px;
-
-            padding: 10px 14px;
-
-            border-radius: 8px;
-            border: 1px solid var(--border);
-
-            background: white;
-            color: var(--navy);
-
-            font-size: 10px;
-            font-weight: 700;
-        }
-
-        .button-orange {
-            background: var(--orange);
-            border-color: var(--orange);
-            color: white;
-        }
-
-        .button-orange:disabled {
-            opacity: .55;
-            cursor: not-allowed;
-        }
-
-        .profile {
-            display: flex;
-            align-items: center;
-            gap: 9px;
-
-            margin-left: 8px;
-            padding-left: 16px;
-
-            border-left: 1px solid var(--border);
-        }
-
-        .profile-avatar {
-            width: 36px;
-            height: 36px;
-
-            border-radius: 9px;
-
-            display: grid;
-            place-items: center;
-
-            color: white;
-            background: var(--navy);
-
-            font-weight: 800;
-        }
-
-        .profile-name {
-            font-size: 10px;
-            font-weight: 700;
-        }
-
-        .profile-role {
-            font-size: 9px;
-            color: var(--muted);
-            margin-top: 3px;
-        }
-
-        .mobile-toggle {
-            display: none;
-
-            border: 0;
-            background: none;
-
-            font-size: 23px;
-            color: var(--navy);
-        }
-
-        /* =====================================================
-           PAGE CONTENT
-        ====================================================== */
-
-        .page-content {
-            width: 100%;
-            max-width: 1650px;
-
-            margin: auto;
-
-            padding: 27px 30px 35px;
-        }
-
-        /* =====================================================
-           ALERT
-        ====================================================== */
-
-        .alert {
-            padding: 13px 16px;
-            border-radius: 8px;
-            margin-bottom: 18px;
-
-            font-size: 11px;
-            line-height: 1.6;
-        }
-
-        .alert-success {
-            background: #e9f8ef;
-            color: #166534;
-            border: 1px solid #bbf7d0;
-        }
-
-        .alert-error {
-            background: #fff1f0;
-            color: #b42318;
-            border: 1px solid #fecaca;
-        }
-
-        /* =====================================================
-           WELCOME
-        ====================================================== */
-
-        .welcome {
-            min-height: 145px;
-
-            border-radius: 13px;
-
-            padding: 27px 30px;
-
-            background: linear-gradient(
-                115deg,
-                #102b50,
-                #183c68
-            );
-
-            color: white;
-
-            position: relative;
-            overflow: hidden;
-
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-
-            gap: 20px;
-
-            margin-bottom: 27px;
-        }
-
-        .welcome::after {
-            content: "";
-
-            position: absolute;
-
-            width: 250px;
-            height: 250px;
-
-            border: 1px solid rgba(255,255,255,.09);
-            border-radius: 50%;
-
-            right: 50px;
-            top: -130px;
-        }
-
-        .welcome::before {
-            content: "";
-
-            position: absolute;
-
-            width: 170px;
-            height: 170px;
-
-            border: 1px solid rgba(255,255,255,.08);
-            border-radius: 50%;
-
-            right: 10px;
-            bottom: -110px;
-        }
-
-        .welcome-content {
-            position: relative;
-            z-index: 1;
-        }
-
-        .welcome-label {
-            color: #ffbd70;
-
-            font-size: 10px;
-            font-weight: 800;
-
-            text-transform: uppercase;
-            letter-spacing: 1px;
-
-            margin-bottom: 12px;
-        }
-
-        .welcome h1 {
-            font-size: clamp(21px, 2vw, 27px);
-            margin-bottom: 10px;
-            font-weight: 800;
-        }
-
-        .welcome p {
-            color: #d0dced;
-            font-size: 11px;
-            line-height: 1.8;
-            max-width: 650px;
-        }
-
-        .welcome-date {
-            background: rgba(255,255,255,.1);
-
-            border: 1px solid rgba(255,255,255,.15);
-            border-radius: 9px;
-
-            padding: 13px 17px;
-
-            font-size: 10px;
-            color: white;
-
-            position: relative;
-            z-index: 1;
-
-            white-space: nowrap;
-        }
-
-        /* =====================================================
-           SECTION HEADING
-        ====================================================== */
-
-        .section-heading {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-
-            gap: 12px;
-            margin-bottom: 15px;
-        }
-
-        .section-title {
-            color: var(--navy);
-            font-size: 14px;
-            font-weight: 800;
-        }
-
-        .section-subtitle {
-            color: var(--muted);
-            font-size: 10px;
-            margin-top: 5px;
-            line-height: 1.6;
-        }
-
-        .period-label {
-            font-size: 9px;
-            color: #e88918;
-            font-weight: 800;
-            white-space: nowrap;
-            letter-spacing: .3px;
-        }
-
-        /* =====================================================
-           KPI CARDS
-        ====================================================== */
-
-        .stats-grid {
-            display: grid;
-
-            grid-template-columns: repeat(5, minmax(0, 1fr));
-
-            gap: 15px;
-
-            margin-bottom: 25px;
-        }
-
-        .stat-card {
-            display: block;
-
-            background: white;
-
-            border: 1px solid var(--border);
-            border-radius: 11px;
-
-            padding: 19px;
-
-            min-width: 0;
-            min-height: 160px;
-
-            box-shadow: 0 3px 12px rgba(16,43,80,.025);
-
-            transition: .2s ease;
-        }
-
-        a.stat-card:hover {
-            transform: translateY(-3px);
-            border-color: #d4dfed;
-
-            box-shadow: 0 8px 22px rgba(16,43,80,.08);
-        }
-
-        .stat-top {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-
-            gap: 8px;
-            margin-bottom: 17px;
-        }
-
-        .stat-icon {
-            width: 37px;
-            height: 37px;
-
-            border-radius: 10px;
-
-            display: grid;
-            place-items: center;
-
-            font-size: 17px;
-            flex-shrink: 0;
-        }
-
-        .icon-orange {
-            color: #e88918;
-            background: #fff0dc;
-        }
-
-        .icon-blue {
-            color: #3975c6;
-            background: #eaf2ff;
-        }
-
-        .icon-green {
-            color: #16865b;
-            background: #e5f6ee;
-        }
-
-        .icon-purple {
-            color: #7957bd;
-            background: #f0eaff;
-        }
-
-        .stat-label {
-            color: #78879a;
-            font-size: 10px;
-            font-weight: 600;
-            line-height: 1.5;
-        }
-
-        .stat-number {
-            color: var(--navy);
-            font-size: 29px;
-            font-weight: 800;
-
-            margin: 7px 0;
-
-            overflow-wrap: anywhere;
-        }
-
-        .stat-description {
-            color: #9aa4b2;
-            font-size: 9px;
-            line-height: 1.6;
-        }
-
-        /* =====================================================
-           CONTENT GRID
-        ====================================================== */
-
-        .content-grid {
-            display: grid;
-
-            grid-template-columns:
-                minmax(0, 1.65fr)
-                minmax(310px, 1fr);
-
-            gap: 18px;
-
-            margin-bottom: 22px;
-        }
-
-        .card {
-            background: white;
-
-            border: 1px solid var(--border);
-            border-radius: 11px;
-
-            padding: 21px;
-
-            min-width: 0;
-
-            box-shadow: 0 3px 12px rgba(16,43,80,.025);
-        }
-
-        .card-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-
-            gap: 12px;
-            margin-bottom: 20px;
-        }
-
-        .card-title {
-            color: var(--navy);
-            font-size: 13px;
-            font-weight: 800;
-        }
-
-        .card-description {
-            color: var(--muted);
-            font-size: 10px;
-
-            margin-top: 6px;
-            line-height: 1.6;
-        }
-
-        .page-section {
-            margin-bottom: 22px;
-        }
-
-        /* =====================================================
-           CHART LEGEND
-        ====================================================== */
-
-        .chart-legend {
-            display: flex;
-            flex-wrap: wrap;
-
-            gap: 18px;
-
-            margin-bottom: 15px;
-
-            font-size: 10px;
-            color: #7f8da0;
-        }
-
-        .legend-item {
-            display: inline-flex;
-            align-items: center;
-            gap: 7px;
-        }
-
-        .legend-dot {
-            width: 9px;
-            height: 9px;
-
-            border-radius: 3px;
-            flex-shrink: 0;
-        }
-
-        .chart-note {
-            font-size: 9px;
-            color: #98a4b3;
-
-            margin-top: 17px;
-            line-height: 1.6;
-        }
-
-        .chart-container {
-            width: 100%;
-            overflow: hidden;
-        }
-
-        .chart-container svg {
-            width: 100%;
-            height: auto;
-            display: block;
-        }
-
-        /* =====================================================
-           DONUT CHART
-        ====================================================== */
-
-        .donut-wrapper {
-            display: flex;
-            justify-content: center;
-
-            padding: 18px 0 24px;
-        }
-
-        .donut-chart {
-            width: 190px;
-            height: 190px;
-
-            max-width: 100%;
-
-            border-radius: 50%;
-
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .donut-hole {
-            width: 116px;
-            height: 116px;
-
-            border-radius: 50%;
-
-            background: white;
-
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            flex-direction: column;
-        }
-
-        .donut-hole strong {
-            font-size: 29px;
-            color: var(--navy);
-        }
-
-        .donut-hole span {
-            font-size: 10px;
-            color: #64748b;
-            margin-top: 4px;
-        }
-
-        .status-list {
-            display: grid;
-            gap: 15px;
-        }
-
-        .status-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-
-            gap: 10px;
-
-            font-size: 10px;
-        }
-
-        .status-row strong {
-            color: var(--navy);
-            white-space: nowrap;
-        }
-
-        /* =====================================================
-           COMPARISON CHART
-        ====================================================== */
-
-        .comparison-item {
-            margin: 25px 0;
-        }
-
-        .comparison-heading {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-
-            gap: 10px;
-
-            margin-bottom: 13px;
-
-            font-size: 11px;
-        }
-
-        .comparison-heading strong:first-child {
-            color: var(--navy);
-        }
-
-        .comparison-heading strong:last-child {
-            color: #64748b;
-        }
-
-        .comparison-label {
-            color: #8b98a9;
-            font-size: 9px;
-            margin-bottom: 7px;
-        }
-
-        .comparison-track {
-            height: 12px;
-
-            background: #e8edf4;
-            border-radius: 20px;
-
-            overflow: hidden;
-        }
-
-        .comparison-fill {
-            height: 100%;
-            border-radius: 20px;
-            transition: width .3s;
-        }
-
-        .comparison-fill.applicants {
-            background: var(--orange);
-        }
-
-        .comparison-fill.accepted {
-            background: var(--navy);
-        }
-
-        /* =====================================================
-           EXECUTIVE INSIGHTS
-        ====================================================== */
-
-        .insight-list {
-            display: grid;
-            gap: 11px;
-        }
-
-        .insight-item {
-            display: flex;
-            align-items: flex-start;
-            gap: 11px;
-
-            padding: 13px;
-
-            border: 1px solid var(--border);
-            border-radius: 9px;
-
-            background: #fff;
-        }
-
-        .insight-icon {
-            width: 30px;
-            height: 30px;
-
-            border-radius: 8px;
-
-            display: grid;
-            place-items: center;
-
-            flex-shrink: 0;
-        }
-
-        .insight-icon.warning {
-            background: #fff1df;
-            color: #d97706;
-        }
-
-        .insight-icon.success {
-            background: #e5f6ee;
-            color: #16865b;
-        }
-
-        .insight-icon.info {
-            background: #eaf2ff;
-            color: #3975c6;
-        }
-
-        .insight-title {
-            color: var(--navy);
-            font-size: 11px;
-            font-weight: 800;
-            margin-bottom: 5px;
-        }
-
-        .insight-description {
-            color: #78879a;
-            font-size: 10px;
-            line-height: 1.6;
-        }
-
-        /* =====================================================
-           RECENT APPLICANTS TABLE
-        ====================================================== */
-
-        .table-wrapper {
-            width: 100%;
-            overflow-x: auto;
-        }
-
-        .applicant-table {
-            width: 100%;
-            border-collapse: collapse;
-            min-width: 620px;
-        }
-
-        .applicant-table th {
-            text-align: left;
-
-            background: #f7f9fc;
-
-            color: #64748b;
-
-            padding: 12px;
-
-            font-size: 9px;
-            font-weight: 800;
-
-            white-space: nowrap;
-        }
-
-        .applicant-table td {
-            padding: 13px 12px;
-
-            border-bottom: 1px solid var(--border);
-
-            color: #53647a;
-
-            font-size: 10px;
-        }
-
-        .applicant-table tr:last-child td {
-            border-bottom: 0;
-        }
-
-        .applicant-name {
-            color: var(--navy);
-            font-weight: 700;
-        }
-
-        .status-badge {
-            display: inline-flex;
-            align-items: center;
-
-            padding: 5px 8px;
-
-            border-radius: 5px;
-
-            font-size: 9px;
-            font-weight: 700;
-        }
-
-        .status-badge.success {
-            color: #16865b;
-            background: #e5f6ee;
-        }
-
-        .status-badge.danger {
-            color: #c0392b;
-            background: #fff1f0;
-        }
-
-        .status-badge.warning {
-            color: #b7791f;
-            background: #fff5df;
-        }
-
-        .status-badge.info {
-            color: #3975c6;
-            background: #eaf2ff;
-        }
-
-        .status-badge.neutral {
-            color: #64748b;
-            background: #edf1f6;
-        }
-
-        /* =====================================================
-           EMPTY STATE
-        ====================================================== */
-
-        .empty-state {
-            text-align: center;
-
-            padding: 36px 15px;
-
-            background: #f8f9fc;
-
-            border: 1px dashed #dce3ed;
-            border-radius: 9px;
-        }
-
-        .empty-state strong {
-            display: block;
-
-            color: var(--navy);
-            font-size: 12px;
-
-            margin-bottom: 7px;
-        }
-
-        .empty-state p {
-            color: var(--muted);
-            font-size: 10px;
-            line-height: 1.7;
-        }
-
-        /* =====================================================
-           FOOTER
-        ====================================================== */
-
-        .footer {
-            background: #eaf1ff;
-
-            border-radius: 9px;
-
-            padding: 15px 18px;
-
-            display: flex;
-            justify-content: space-between;
-
-            gap: 12px;
-
-            color: #627895;
-            font-size: 9px;
-            line-height: 1.7;
-        }
-
-        .footer strong {
-            color: var(--navy);
-        }
-
-        /* =====================================================
-           MOBILE OVERLAY
-        ====================================================== */
-
-        .sidebar-overlay {
-            display: none;
-        }
-
-        /* =====================================================
-           RESPONSIVE
-        ====================================================== */
-
-        @media (max-width: 1350px) {
-
-            .stats-grid {
-                grid-template-columns: repeat(3, minmax(0, 1fr));
-            }
-
-        }
-
-        @media (max-width: 1100px) {
-
-            .content-grid {
-                grid-template-columns: 1fr;
-            }
-
-        }
-
+        /* CSS minimal untuk perilaku state, pseudo-element, dan scrollbar yang tidak praktis diganti utility class. */
+        a { color: inherit; text-decoration: none; }
+        button, input { font: inherit; }
+        button { cursor: pointer; }
+        .welcome h1 { margin-bottom: 10px; font-size: clamp(21px,2vw,27px); font-weight: 800; }
+        .welcome p { max-width: 650px; color: #d0dced; font-size: 11px; line-height: 1.8; }
+        .donut-hole strong { color: #102b50; font-size: 29px; }
+        .donut-hole span { margin-top: 4px; color: #64748b; font-size: 10px; }
+        .status-row strong { color: #102b50; white-space: nowrap; }
+        .applicant-table th { padding: 12px; background: #f7f9fc; color: #64748b; text-align: left; font-size: 9px; font-weight: 800; white-space: nowrap; }
+        .applicant-table td { padding: 13px 12px; border-bottom: 1px solid #e8edf4; color: #53647a; font-size: 10px; }
+        .applicant-table tr:last-child td { border-bottom: 0; }
+        .footer strong { color: #102b50; }
+        html { scroll-behavior: smooth; }
+        body { font-family: Inter, "Segoe UI", Arial, sans-serif; }
+        .sidebar-content { scrollbar-width: none; -ms-overflow-style: none; }
+        .sidebar-content::-webkit-scrollbar { display: none; }
+        .sidebar-profile-trigger::-webkit-details-marker { display: none; }
+        .sidebar-profile-trigger::marker { content: ""; }
+        .sidebar-profile-dropdown[open] .sidebar-profile-chevron { transform: rotate(180deg); }
+        .welcome::before, .welcome::after {
+            content: ""; position: absolute; border: 1px solid rgba(255,255,255,.09); border-radius: 9999px;
+        }
+        .welcome::after { width: 250px; height: 250px; right: 50px; top: -130px; }
+        .welcome::before { width: 170px; height: 170px; right: 10px; bottom: -110px; }
+        .app-shell.sidebar-collapsed .sidebar { transform: translateX(-100%); }
+        .app-shell.sidebar-collapsed .main { width: 100%; margin-left: 0; }
+        .app-shell.sidebar-open .sidebar { transform: translateX(0); }
+        .app-shell.sidebar-open .sidebar-overlay { opacity: 1; visibility: visible; }
+        @media (max-width: 1350px) { .stats-grid { grid-template-columns: repeat(3,minmax(0,1fr)); } }
+        @media (max-width: 1100px) { .content-grid { grid-template-columns: 1fr; } }
         @media (max-width: 760px) {
-
-            .sidebar {
-                transform: translateX(-100%);
-                transition: transform .25s ease;
-            }
-
-            .app-shell.sidebar-open .sidebar {
-                transform: translateX(0);
-            }
-
-            .sidebar-overlay {
-                display: block;
-
-                position: fixed;
-                inset: 0;
-
-                background: rgba(11,32,60,.55);
-
-                z-index: 90;
-
-                opacity: 0;
-                visibility: hidden;
-
-                transition: .2s;
-            }
-
-            .app-shell.sidebar-open .sidebar-overlay {
-                opacity: 1;
-                visibility: visible;
-            }
-
-            .main {
-                width: 100%;
-                margin-left: 0;
-            }
-
-            .mobile-toggle {
-                display: block;
-            }
-
-            .topbar {
-                padding: 0 15px;
-                min-height: 64px;
-            }
-
-            .topbar-actions .agenda-button {
-                display: none;
-            }
-
-            .profile-name,
-            .profile-role {
-                display: none;
-            }
-
-            .page-content {
-                padding: 18px 14px 26px;
-            }
-
-            .welcome {
-                padding: 22px;
-                min-height: 150px;
-            }
-
-            .welcome h1 {
-                font-size: 20px;
-            }
-
-            .welcome-date {
-                display: none;
-            }
-
-            .stats-grid {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-                gap: 10px;
-            }
-
-            .stat-card {
-                padding: 14px;
-                min-height: 145px;
-            }
-
-            .stat-number {
-                font-size: 24px;
-            }
-
-            .footer {
-                flex-direction: column;
-            }
-
+            .app-shell.sidebar-collapsed .sidebar { transform: translateX(-100%); }
+            .app-shell.sidebar-collapsed .main { width: 100%; margin-left: 0; }
+            .app-shell.sidebar-open .sidebar { transform: translateX(0); }
+            .app-shell.sidebar-open .sidebar-overlay { opacity: 1; visibility: visible; }
+            .main { width: 100%; margin-left: 0; }
+            .topbar { min-height: 64px; padding-left: 15px; padding-right: 15px; }
+            .agenda-button, .profile-name, .profile-role, .welcome-date { display: none; }
+            .page-content { padding: 18px 14px 26px; }
+            .welcome { min-height: 150px; padding: 22px; }
+            .welcome h1 { font-size: 20px; }
+            .stats-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+            .stat-card { min-height: 145px; padding: 14px; }
+            .stat-number { font-size: 24px; }
+            .footer { flex-direction: column; }
         }
-
         @media (max-width: 420px) {
-
-            .stats-grid {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-            }
-
-            .stat-label {
-                font-size: 9px;
-            }
-
-            .card {
-                padding: 15px;
-            }
-
-            .section-heading {
-                align-items: flex-start;
-            }
-
-            .breadcrumb {
-                font-size: 10px;
-            }
-
+            .stats-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+            .stat-label { font-size: 9px; }
+            .card { padding: 15px; }
+            .section-heading { align-items: flex-start; }
+            .breadcrumb { font-size: 10px; }
         }
-
     </style>
 
 </head>
 
-<body>
+<body class="min-h-screen overflow-x-hidden bg-[#f5f7fb] text-[#172b45] text-[13px]">
 
-<div class="app-shell" id="appShell">
+<div class="app-shell relative min-h-screen w-full sidebar-collapsed" id="appShell">
 
     {{-- =====================================================
          SIDEBAR HRD
     ====================================================== --}}
 
-    <aside class="sidebar" id="hrdSidebar">
+    <aside class="sidebar fixed inset-y-0 left-0 z-[100] flex h-screen w-[250px] min-w-[250px] flex-col bg-[#0b203c] text-[#dce6f4] shadow-[4px_0_18px_rgba(11,32,60,0.08)] transition-transform duration-300 ease-in-out" id="hrdSidebar">
 
         {{-- BRAND PERUSAHAAN --}}
 
-        <div class="brand">
+        <div class="flex min-h-[88px] items-center gap-3 border-b border-[#e8edf4] bg-white px-5">
 
             <img
                 src="{{ asset('images/logo-ewf-transparent.png') }}"
                 alt="Logo Equityworld Futures"
-                class="brand-logo"
+                class="block h-12 w-12 shrink-0 object-contain"
             >
 
             <div>
 
-                <div class="brand-name">
+                <div class="text-[13px] font-extrabold leading-[1.5] text-[#102b50]">
                     PT. Equityworld Futures
                 </div>
 
-                <div class="brand-sub">
+                <div class="mt-1 text-[9px] text-[#8793a5]">
                     HRD & Recruitment Portal
                 </div>
 
@@ -1620,64 +309,64 @@
 
         {{-- MENU NAVIGASI --}}
 
-        <nav class="sidebar-content" aria-label="Navigasi HRD">
+        <nav class="sidebar-content min-h-0 flex-1 overflow-y-auto px-3 py-[19px]" aria-label="Navigasi HRD">
 
             {{-- MENU UTAMA --}}
 
-            <div class="menu-heading">
+            <div class="px-[11px] pb-[9px] pt-[17px] text-[9px] font-extrabold tracking-[1px] text-[#8296b2]">
                 MENU UTAMA
             </div>
 
             <a
                 href="{{ route('hrd.dashboard') }}"
-                class="nav-link {{ request()->routeIs('hrd.dashboard') ? 'active' : '' }}"
+                class="nav-link mb-[5px] flex min-h-[43px] items-center gap-[11px] rounded-lg px-3 py-[10px] text-[11px] text-[#c2d0e2] transition-all duration-200 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400 {{ request()->routeIs('hrd.dashboard') ? 'bg-[#f7941d] text-white font-extrabold shadow-[0_5px_15px_rgba(247,148,29,0.2)]' : '' }}"
                 @if(request()->routeIs('hrd.dashboard'))
                     aria-current="page"
                 @endif
             >
-                <span class="nav-icon">⌂</span>
+                <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/></svg></span>
                 <span>Dashboard</span>
             </a>
 
 
             {{-- MANAJEMEN PROGRAM --}}
 
-            <div class="menu-heading">
+            <div class="px-[11px] pb-[9px] pt-[17px] text-[9px] font-extrabold tracking-[1px] text-[#8296b2]">
                 MANAJEMEN PROGRAM
             </div>
 
             <a
                 href="{{ route('hrd.programs.internship.index') }}"
-                class="nav-link {{ request()->routeIs('hrd.programs.internship.*') ? 'active' : '' }}"
+                class="nav-link mb-[5px] flex min-h-[43px] items-center gap-[11px] rounded-lg px-3 py-[10px] text-[11px] text-[#c2d0e2] transition-all duration-200 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400 {{ request()->routeIs('hrd.programs.internship.*') ? 'bg-[#f7941d] text-white font-extrabold shadow-[0_5px_15px_rgba(247,148,29,0.2)]' : '' }}"
             >
-                <span class="nav-icon">▤</span>
+                <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 1 4 17.5z"/><path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H20M8 7h8M8 10h8"/></svg></span>
                 <span>Program Magang</span>
             </a>
 
             <a
                 href="{{ route('hrd.programs.vacancies.index') }}"
-                class="nav-link {{ request()->routeIs('hrd.programs.vacancies.*') ? 'active' : '' }}"
+                class="nav-link mb-[5px] flex min-h-[43px] items-center gap-[11px] rounded-lg px-3 py-[10px] text-[11px] text-[#c2d0e2] transition-all duration-200 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400 {{ request()->routeIs('hrd.programs.vacancies.*') ? 'bg-[#f7941d] text-white font-extrabold shadow-[0_5px_15px_rgba(247,148,29,0.2)]' : '' }}"
             >
-                <span class="nav-icon">▣</span>
+                <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 4V2m8 2V2M3 9h18M7 13h4m-4 3h7"/></svg></span>
                 <span>Lowongan Pekerjaan</span>
             </a>
 
 
             {{-- DATA PENDAFTARAN --}}
 
-            <div class="menu-heading">
+            <div class="px-[11px] pb-[9px] pt-[17px] text-[9px] font-extrabold tracking-[1px] text-[#8296b2]">
                 DATA PENDAFTARAN
             </div>
 
             <a
                 href="{{ route('hrd.applicants.internship.index') }}"
-                class="nav-link {{ request()->routeIs('hrd.applicants.internship.*') ? 'active' : '' }}"
+                class="nav-link mb-[5px] flex min-h-[43px] items-center gap-[11px] rounded-lg px-3 py-[10px] text-[11px] text-[#c2d0e2] transition-all duration-200 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400 {{ request()->routeIs('hrd.applicants.internship.*') ? 'bg-[#f7941d] text-white font-extrabold shadow-[0_5px_15px_rgba(247,148,29,0.2)]' : '' }}"
             >
-                <span class="nav-icon">♙</span>
+                <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5"><circle cx="9" cy="7" r="3"/><path d="M3.5 20v-1.5A5.5 5.5 0 0 1 9 13h1a5.5 5.5 0 0 1 5.5 5.5V20z"/><path d="M16 4.5a3 3 0 0 1 0 5.8M17 13a5 5 0 0 1 3.5 4.8V20"/></svg></span>
                 <span>Pendaftar Magang</span>
 
                 @if($internshipCount !== null)
-                    <span class="nav-badge">
+                    <span class="ml-auto rounded-[5px] bg-[#f7941d]/20 px-[7px] py-1 text-[9px] font-bold text-[#ffc77d]">
                         {{ number_format($internshipCount, 0, ',', '.') }}
                     </span>
                 @endif
@@ -1685,13 +374,13 @@
 
             <a
                 href="{{ route('hrd.applicants.staff.index') }}"
-                class="nav-link {{ request()->routeIs('hrd.applicants.staff.*') ? 'active' : '' }}"
+                class="nav-link mb-[5px] flex min-h-[43px] items-center gap-[11px] rounded-lg px-3 py-[10px] text-[11px] text-[#c2d0e2] transition-all duration-200 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400 {{ request()->routeIs('hrd.applicants.staff.*') ? 'bg-[#f7941d] text-white font-extrabold shadow-[0_5px_15px_rgba(247,148,29,0.2)]' : '' }}"
             >
-                <span class="nav-icon">♧</span>
+                <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5"><circle cx="9" cy="7" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1z"/><path d="m16 11 2 2 4-4"/></svg></span>
                 <span>Pelamar Kerja</span>
 
                 @if($staffCount !== null)
-                    <span class="nav-badge">
+                    <span class="ml-auto rounded-[5px] bg-[#f7941d]/20 px-[7px] py-1 text-[9px] font-bold text-[#ffc77d]">
                         {{ number_format($staffCount, 0, ',', '.') }}
                     </span>
                 @endif
@@ -1700,36 +389,36 @@
 
             {{-- PROSES SELEKSI --}}
 
-            <div class="menu-heading">
+            <div class="px-[11px] pb-[9px] pt-[17px] text-[9px] font-extrabold tracking-[1px] text-[#8296b2]">
                 PROSES SELEKSI
             </div>
 
             {{-- Diaktifkan setelah SelectionController dan route tersedia. --}}
 
             <div
-                class="nav-disabled"
+                class="nav-disabled flex min-h-[43px] cursor-not-allowed items-center gap-[11px] rounded-lg px-3 py-[10px] text-[11px] text-[#71839d] opacity-55"
                 title="Modul seleksi sedang dalam tahap integrasi"
                 aria-disabled="true"
             >
-                <span class="nav-icon">▦</span>
+                <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 9h18M8 13h3m-3 4h7"/></svg></span>
                 <span>Jadwal dan Hasil Seleksi</span>
             </div>
 
 
             {{-- PELAPORAN --}}
 
-            <div class="menu-heading">
+            <div class="px-[11px] pb-[9px] pt-[17px] text-[9px] font-extrabold tracking-[1px] text-[#8296b2]">
                 PELAPORAN
             </div>
 
             {{-- Diaktifkan setelah ReportController dan route tersedia. --}}
 
             <div
-                class="nav-disabled"
+                class="nav-disabled flex min-h-[43px] cursor-not-allowed items-center gap-[11px] rounded-lg px-3 py-[10px] text-[11px] text-[#71839d] opacity-55"
                 title="Modul laporan sedang dalam tahap integrasi"
                 aria-disabled="true"
             >
-                <span class="nav-icon">▥</span>
+                <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5"><path d="M4 19V5m0 14h17"/><rect x="7" y="11" width="3" height="5" rx=".5"/><rect x="13" y="7" width="3" height="9" rx=".5"/><rect x="19" y="3" width="2" height="13" rx=".5"/></svg></span>
                 <span>Laporan Data Pelamar</span>
             </div>
 
@@ -1738,64 +427,74 @@
 
         {{-- PROFIL DAN LOGOUT --}}
 
-        <div class="sidebar-footer">
+        <div class="shrink-0 border-t border-[#e8edf4] bg-white p-[15px]">
 
-            <details class="sidebar-profile-dropdown">
+            <details class="sidebar-profile-dropdown relative w-full">
 
-                <summary class="sidebar-profile-trigger">
+                <summary class="sidebar-profile-trigger flex w-full cursor-pointer list-none items-center gap-[9px]">
 
-                    <div class="avatar">
+                    <div class="grid h-[35px] w-[35px] shrink-0 place-items-center rounded-full bg-[#f7941d] font-extrabold text-white">
                         {{ $avatar }}
                     </div>
 
-                    <div class="sidebar-user-info">
+                    <div class="min-w-0 flex-1">
 
-                        <div class="sidebar-user-name">
+                        <div class="profile-name overflow-hidden text-ellipsis whitespace-nowrap text-[11px] font-bold text-[#102b50]">
                             {{ $displayName }}
                         </div>
 
-                        <div class="sidebar-user-role">
+                        <div class="profile-role mt-1 text-[9px] text-[#8793a5]">
                             Human Resource Department
                         </div>
 
                     </div>
 
-                    <span class="sidebar-profile-chevron">
-                        ▾
-                    </span>
+                    <span class="sidebar-profile-chevron ml-auto flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-orange-50 text-orange-600 transition-colors duration-200 hover:bg-orange-100">
+                    <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        class="h-5 w-5"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2.2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                    >
+                        <path d="m6 9 6 6 6-6"/>
+                    </svg>
+                </span>
 
                 </summary>
 
-
-                <div class="sidebar-profile-panel">
-
-                    <div class="sidebar-profile-heading">
-
-                        <strong>Akun HRD</strong>
-
-                        <span>{{ $displayName }}</span>
-
-                    </div>
-
+                <div class="absolute bottom-[calc(100%+10px)] left-0 right-0 z-[110] rounded-xl border border-slate-200 bg-white p-3 shadow-[0_12px_30px_rgba(15,23,42,0.16)]">
                     <form
                         action="{{ route('logout') }}"
                         method="POST"
-                        class="sidebar-logout-form"
+                        class="m-0"
                     >
-
                         @csrf
 
-                        <button
-                            type="submit"
-                            class="logout-button"
-                        >
-                            ↪ &nbsp; Keluar dari Dashboard
+                        <button type="submit" class="flex w-full items-center justify-center gap-2 rounded-lg border-0 bg-[#fff1f0] p-[10px] text-[11px] font-bold text-[#c0392b] transition-colors hover:bg-red-100">
+                            <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="18"
+                                height="18"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                            >
+                                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                                <path d="M16 17l5-5-5-5"/>
+                                <path d="M21 12H9"/>
+                            </svg>
+                            <span>Keluar</span>
                         </button>
-
                     </form>
-
                 </div>
-
             </details>
 
         </div>
@@ -1806,7 +505,7 @@
     {{-- OVERLAY MOBILE --}}
 
     <div
-        class="sidebar-overlay"
+        class="sidebar-overlay invisible fixed inset-0 z-[90] block bg-[rgba(11,32,60,0.55)] opacity-0 transition-all duration-200"
         id="sidebarOverlay"
         aria-hidden="true"
     ></div>
@@ -1816,27 +515,29 @@
          MAIN CONTENT
     ====================================================== --}}
 
-    <main class="main" id="mainContent">
+    <main class="main ml-[250px] min-w-0 w-[calc(100%-250px)]" id="mainContent">
 
 
         {{-- TOPBAR --}}
 
-        <header class="topbar">
+        <header class="topbar sticky top-0 z-50 flex min-h-[72px] items-center justify-between border-b border-[#e8edf4] bg-white px-[30px]">
 
-            <div class="topbar-left">
+            <div class="flex min-w-0 items-center gap-[14px]">
 
                 <button
-                    class="mobile-toggle"
+                    class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-transparent text-[23px] text-[#102b50] transition-colors hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f7941d]"
                     type="button"
                     id="mobileToggle"
                     aria-label="Buka navigasi"
                     aria-controls="hrdSidebar"
                     aria-expanded="false"
                 >
-                    ☰
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="h-6 w-6" aria-hidden="true">
+                        <path d="M4 6h16M4 12h16M4 18h16"/>
+                    </svg>
                 </button>
 
-                <div class="breadcrumb">
+                <div class="breadcrumb text-[11px] text-[#8793a5]">
 
                     Portal HRD &nbsp;/&nbsp;
 
@@ -1847,32 +548,32 @@
             </div>
 
 
-            <div class="topbar-actions">
+            <div class="flex items-center gap-[10px]">
 
                 {{-- Agenda akan diaktifkan setelah modul seleksi tersedia. --}}
 
                 <button
                     type="button"
-                    class="button button-orange agenda-button"
+                    class="agenda-button inline-flex items-center justify-center gap-[7px] rounded-lg border border-[#f7941d] bg-[#f7941d] px-[14px] py-[10px] text-[10px] font-bold text-white disabled:cursor-not-allowed disabled:opacity-55"
                     disabled
                     title="Modul seleksi sedang dalam tahap integrasi"
                 >
                     ▦ &nbsp; Agenda Seleksi
                 </button>
 
-                <div class="profile">
+                <div class="ml-2 flex items-center gap-[9px] border-l border-[#e8edf4] pl-4">
 
-                    <div class="profile-avatar">
+                    <div class="grid h-9 w-9 place-items-center rounded-[9px] bg-[#102b50] font-extrabold text-white">
                         {{ $avatar }}
                     </div>
 
                     <div class="profile-info">
 
-                        <div class="profile-name">
+                        <div class="text-[10px] font-bold">
                             {{ $displayName }}
                         </div>
 
-                        <div class="profile-role">
+                        <div class="mt-[3px] text-[9px] text-[#8793a5]">
                             Human Resources
                         </div>
 
@@ -1889,14 +590,14 @@
              KONTEN DASHBOARD
         ================================================== --}}
 
-        <div class="page-content">
+        <div class="page-content mx-auto w-full max-w-[1650px] px-[30px] pb-[35px] pt-[27px]">
 
 
             {{-- NOTIFIKASI --}}
 
             @if(session('success'))
 
-                <div class="alert alert-success">
+                <div class="mb-[18px] rounded-lg px-4 py-[13px] text-[11px] leading-[1.6] border border-green-200 bg-[#e9f8ef] text-green-800">
                     {{ session('success') }}
                 </div>
 
@@ -1904,7 +605,7 @@
 
             @if(session('error'))
 
-                <div class="alert alert-error">
+                <div class="mb-[18px] rounded-lg px-4 py-[13px] text-[11px] leading-[1.6] border border-red-200 bg-[#fff1f0] text-[#b42318]">
                     {{ session('error') }}
                 </div>
 
@@ -1913,19 +614,19 @@
 
             {{-- WELCOME --}}
 
-            <section class="welcome">
+            <section class="welcome relative mb-[27px] flex min-h-[145px] items-center justify-between gap-5 overflow-hidden rounded-[13px] bg-gradient-to-r from-[#102b50] to-[#183c68] px-[30px] py-[27px] text-white">
 
-                <div class="welcome-content">
+                <div class="relative z-[1]">
 
-                    <div class="welcome-label">
+                    <div class="mb-3 text-[10px] font-extrabold uppercase tracking-[1px] text-[#ffbd70]">
                         HUMAN RESOURCE & RECRUITMENT MANAGEMENT
                     </div>
 
-                    <h1>
+                    <h1 class="welcome-title">
                         Selamat Datang, {{ $displayName }}.
                     </h1>
 
-                    <p>
+                    <p class="welcome-description">
                         Pantau program magang, lowongan pekerjaan,
                         pendaftaran, dan proses seleksi melalui
                         Dashboard HRD Equityworld Futures.
@@ -1933,7 +634,7 @@
 
                 </div>
 
-                <div class="welcome-date">
+                <div class="welcome-date relative z-[1] whitespace-nowrap rounded-[9px] border border-white/15 bg-white/10 px-[17px] py-[13px] text-[10px] text-white">
                     📅 &nbsp; {{ $today }}
                 </div>
 
@@ -1946,56 +647,56 @@
 
             <section id="ringkasan">
 
-                <div class="section-heading">
+                <div class="mb-[15px] flex items-center justify-between gap-3">
 
                     <div>
 
-                        <div class="section-title">
+                        <div class="text-[14px] font-extrabold text-[#102b50]">
                             Ringkasan Aktivitas HRD
                         </div>
 
-                        <div class="section-subtitle">
+                        <div class="mt-[5px] text-[10px] leading-[1.6] text-[#8793a5]">
                             Informasi program dan proses rekrutmen perusahaan.
                         </div>
 
                     </div>
 
-                    <span class="period-label">
+                    <span class="whitespace-nowrap text-[9px] font-extrabold tracking-[0.3px] text-[#e88918]">
                         HRD OVERVIEW
                     </span>
 
                 </div>
 
 
-                <div class="stats-grid">
+                <div class="stats-grid mb-[25px] grid grid-cols-5 gap-[15px]">
 
 
                     {{-- PROGRAM MAGANG --}}
 
                     <a
                         href="{{ route('hrd.programs.internship.index') }}"
-                        class="stat-card"
+                        class="stat-card block min-h-[160px] min-w-0 rounded-[11px] border border-[#e8edf4] bg-white p-[19px] shadow-[0_3px_12px_rgba(16,43,80,0.025)] transition-all duration-200 hover:-translate-y-[3px] hover:border-[#d4dfed] hover:shadow-[0_8px_22px_rgba(16,43,80,0.08)]"
                     >
 
-                        <div class="stat-top">
+                        <div class="mb-[17px] flex items-center justify-between gap-2">
 
-                            <span class="stat-label">
+                            <span class="stat-label text-[10px] font-semibold leading-[1.5] text-[#78879a]">
                                 Program Magang
                             </span>
 
-                            <div class="stat-icon icon-purple">
+                            <div class="grid h-[37px] w-[37px] shrink-0 place-items-center rounded-[10px] text-[17px] bg-[#f0eaff] text-[#7957bd]">
                                 ▤
                             </div>
 
                         </div>
 
-                        <div class="stat-number">
+                        <div class="stat-number my-[7px] overflow-wrap-anywhere text-[29px] font-extrabold text-[#102b50]">
                             {{ $programCount !== null
                                 ? number_format($programCount, 0, ',', '.')
                                 : '-' }}
                         </div>
 
-                        <div class="stat-description">
+                        <div class="text-[9px] leading-[1.6] text-[#9aa4b2]">
                             Total program magang yang dikelola HRD.
                         </div>
 
@@ -2006,28 +707,28 @@
 
                     <a
                         href="{{ route('hrd.programs.vacancies.index') }}"
-                        class="stat-card"
+                        class="stat-card block min-h-[160px] min-w-0 rounded-[11px] border border-[#e8edf4] bg-white p-[19px] shadow-[0_3px_12px_rgba(16,43,80,0.025)] transition-all duration-200 hover:-translate-y-[3px] hover:border-[#d4dfed] hover:shadow-[0_8px_22px_rgba(16,43,80,0.08)]"
                     >
 
-                        <div class="stat-top">
+                        <div class="mb-[17px] flex items-center justify-between gap-2">
 
-                            <span class="stat-label">
+                            <span class="stat-label text-[10px] font-semibold leading-[1.5] text-[#78879a]">
                                 Lowongan Pekerjaan
                             </span>
 
-                            <div class="stat-icon icon-blue">
+                            <div class="grid h-[37px] w-[37px] shrink-0 place-items-center rounded-[10px] text-[17px] bg-[#eaf2ff] text-[#3975c6]">
                                 ▣
                             </div>
 
                         </div>
 
-                        <div class="stat-number">
+                        <div class="stat-number my-[7px] overflow-wrap-anywhere text-[29px] font-extrabold text-[#102b50]">
                             {{ $vacancyCount !== null
                                 ? number_format($vacancyCount, 0, ',', '.')
                                 : '-' }}
                         </div>
 
-                        <div class="stat-description">
+                        <div class="text-[9px] leading-[1.6] text-[#9aa4b2]">
                             Total lowongan pekerjaan yang tersimpan.
                         </div>
 
@@ -2038,28 +739,28 @@
 
                     <a
                         href="{{ route('hrd.applicants.internship.index') }}"
-                        class="stat-card"
+                        class="stat-card block min-h-[160px] min-w-0 rounded-[11px] border border-[#e8edf4] bg-white p-[19px] shadow-[0_3px_12px_rgba(16,43,80,0.025)] transition-all duration-200 hover:-translate-y-[3px] hover:border-[#d4dfed] hover:shadow-[0_8px_22px_rgba(16,43,80,0.08)]"
                     >
 
-                        <div class="stat-top">
+                        <div class="mb-[17px] flex items-center justify-between gap-2">
 
-                            <span class="stat-label">
+                            <span class="stat-label text-[10px] font-semibold leading-[1.5] text-[#78879a]">
                                 Pendaftar Magang
                             </span>
 
-                            <div class="stat-icon icon-orange">
+                            <div class="grid h-[37px] w-[37px] shrink-0 place-items-center rounded-[10px] text-[17px] bg-[#fff0dc] text-[#e88918]">
                                 ♙
                             </div>
 
                         </div>
 
-                        <div class="stat-number">
+                        <div class="stat-number my-[7px] overflow-wrap-anywhere text-[29px] font-extrabold text-[#102b50]">
                             {{ $internshipCount !== null
                                 ? number_format($internshipCount, 0, ',', '.')
                                 : '-' }}
                         </div>
 
-                        <div class="stat-description">
+                        <div class="text-[9px] leading-[1.6] text-[#9aa4b2]">
                             Total calon peserta magang.
                         </div>
 
@@ -2070,28 +771,28 @@
 
                     <a
                         href="{{ route('hrd.applicants.staff.index') }}"
-                        class="stat-card"
+                        class="stat-card block min-h-[160px] min-w-0 rounded-[11px] border border-[#e8edf4] bg-white p-[19px] shadow-[0_3px_12px_rgba(16,43,80,0.025)] transition-all duration-200 hover:-translate-y-[3px] hover:border-[#d4dfed] hover:shadow-[0_8px_22px_rgba(16,43,80,0.08)]"
                     >
 
-                        <div class="stat-top">
+                        <div class="mb-[17px] flex items-center justify-between gap-2">
 
-                            <span class="stat-label">
+                            <span class="stat-label text-[10px] font-semibold leading-[1.5] text-[#78879a]">
                                 Pelamar Staff
                             </span>
 
-                            <div class="stat-icon icon-green">
+                            <div class="grid h-[37px] w-[37px] shrink-0 place-items-center rounded-[10px] text-[17px] bg-[#e5f6ee] text-[#16865b]">
                                 ♧
                             </div>
 
                         </div>
 
-                        <div class="stat-number">
+                        <div class="stat-number my-[7px] overflow-wrap-anywhere text-[29px] font-extrabold text-[#102b50]">
                             {{ $staffCount !== null
                                 ? number_format($staffCount, 0, ',', '.')
                                 : '-' }}
                         </div>
 
-                        <div class="stat-description">
+                        <div class="text-[9px] leading-[1.6] text-[#9aa4b2]">
                             Total pelamar posisi pekerjaan.
                         </div>
 
@@ -2100,25 +801,25 @@
 
                     {{-- DALAM PROSES SELEKSI --}}
 
-                    <div class="stat-card">
+                    <div class="stat-card block min-h-[160px] min-w-0 rounded-[11px] border border-[#e8edf4] bg-white p-[19px] shadow-[0_3px_12px_rgba(16,43,80,0.025)] transition-all duration-200 hover:-translate-y-[3px] hover:border-[#d4dfed] hover:shadow-[0_8px_22px_rgba(16,43,80,0.08)]">
 
-                        <div class="stat-top">
+                        <div class="mb-[17px] flex items-center justify-between gap-2">
 
-                            <span class="stat-label">
+                            <span class="stat-label text-[10px] font-semibold leading-[1.5] text-[#78879a]">
                                 Dalam Proses Seleksi
                             </span>
 
-                            <div class="stat-icon icon-orange">
+                            <div class="grid h-[37px] w-[37px] shrink-0 place-items-center rounded-[10px] text-[17px] bg-[#fff0dc] text-[#e88918]">
                                 ◷
                             </div>
 
                         </div>
 
-                        <div class="stat-number">
+                        <div class="stat-number my-[7px] overflow-wrap-anywhere text-[29px] font-extrabold text-[#102b50]">
                             {{ number_format($homeProcess, 0, ',', '.') }}
                         </div>
 
-                        <div class="stat-description">
+                        <div class="text-[9px] leading-[1.6] text-[#9aa4b2]">
                             Pendaftar yang belum memperoleh keputusan akhir.
                         </div>
 
@@ -2133,41 +834,41 @@
                  B. GRAFIK DAN DISTRIBUSI STATUS
             ================================================== --}}
 
-            <section class="content-grid">
+            <section class="content-grid mb-[22px] grid grid-cols-[minmax(0,1.65fr)_minmax(310px,1fr)] gap-[18px]">
 
 
                 {{-- GRAFIK PENDAFTARAN --}}
 
-                <article class="card" id="grafik">
+                <article class="card min-w-0 rounded-[11px] border border-[#e8edf4] bg-white p-[21px] shadow-[0_3px_12px_rgba(16,43,80,0.025)]" id="grafik">
 
-                    <div class="card-header">
+                    <div class="mb-5 flex items-start justify-between gap-3">
 
                         <div>
 
-                            <div class="card-title">
+                            <div class="text-[13px] font-extrabold text-[#102b50]">
                                 Tren Pendaftaran dan Penerimaan
                             </div>
 
-                            <div class="card-description">
+                            <div class="mt-[6px] text-[10px] leading-[1.6] text-[#8793a5]">
                                 Perkembangan jumlah pendaftar dan pelamar
                                 diterima selama enam bulan terakhir.
                             </div>
 
                         </div>
 
-                        <span class="period-label">
+                        <span class="whitespace-nowrap text-[9px] font-extrabold tracking-[0.3px] text-[#e88918]">
                             6 BULAN TERAKHIR
                         </span>
 
                     </div>
 
 
-                    <div class="chart-legend">
+                    <div class="mb-[15px] flex flex-wrap gap-[18px] text-[10px] text-[#7f8da0]">
 
-                        <div class="legend-item">
+                        <div class="inline-flex items-center gap-[7px]">
 
                             <span
-                                class="legend-dot"
+                                class="h-[9px] w-[9px] shrink-0 rounded-[3px]"
                                 style="background:#f7941d"
                             ></span>
 
@@ -2175,10 +876,10 @@
 
                         </div>
 
-                        <div class="legend-item">
+                        <div class="inline-flex items-center gap-[7px]">
 
                             <span
-                                class="legend-dot"
+                                class="h-[9px] w-[9px] shrink-0 rounded-[3px]"
                                 style="background:#102b50"
                             ></span>
 
@@ -2191,7 +892,7 @@
 
                     @if($homeMonths->isNotEmpty())
 
-                        <div class="chart-container">
+                        <div class="w-full overflow-hidden">
 
                             <svg
                                 viewBox="0 0 600 240"
@@ -2299,7 +1000,7 @@
 
                     @else
 
-                        <div class="empty-state">
+                        <div class="rounded-[9px] border border-dashed border-[#dce3ed] bg-[#f8f9fc] px-[15px] py-9 text-center">
 
                             <strong>
                                 Belum Ada Data Grafik
@@ -2314,7 +1015,7 @@
                     @endif
 
 
-                    <div class="chart-note">
+                    <div class="mt-[17px] text-[9px] leading-[1.6] text-[#98a4b3]">
                         Sumber data: job_applications.
                     </div>
 
@@ -2323,39 +1024,39 @@
 
                 {{-- DISTRIBUSI STATUS --}}
 
-                <article class="card">
+                <article class="card min-w-0 rounded-[11px] border border-[#e8edf4] bg-white p-[21px] shadow-[0_3px_12px_rgba(16,43,80,0.025)]">
 
-                    <div class="card-header">
+                    <div class="mb-5 flex items-start justify-between gap-3">
 
                         <div>
 
-                            <div class="card-title">
+                            <div class="text-[13px] font-extrabold text-[#102b50]">
                                 Distribusi Status Seleksi
                             </div>
 
-                            <div class="card-description">
+                            <div class="mt-[6px] text-[10px] leading-[1.6] text-[#8793a5]">
                                 Komposisi hasil proses rekrutmen.
                             </div>
 
                         </div>
 
-                        <span class="period-label">
+                        <span class="whitespace-nowrap text-[9px] font-extrabold tracking-[0.3px] text-[#e88918]">
                             STATUS DISTRIBUTION
                         </span>
 
                     </div>
 
 
-                    <div class="donut-wrapper">
+                    <div class="flex justify-center py-[18px] pb-6">
 
                         <div
-                            class="donut-chart"
+                            class="flex h-[190px] w-[190px] max-w-full items-center justify-center rounded-full"
                             role="img"
                             aria-label="Diagram distribusi status pelamar"
                             style="background:{{ $homeDonut }}"
                         >
 
-                            <div class="donut-hole">
+                            <div class="flex h-[116px] w-[116px] flex-col items-center justify-center rounded-full bg-white">
 
                                 <strong>
                                     {{ number_format($homeTotal, 0, ',', '.') }}
@@ -2372,14 +1073,14 @@
                     </div>
 
 
-                    <div class="status-list">
+                    <div class="grid gap-[15px]">
 
-                        <div class="status-row">
+                        <div class="flex items-center justify-between gap-[10px] text-[10px]">
 
-                            <span class="legend-item">
+                            <span class="inline-flex items-center gap-[7px]">
 
                                 <span
-                                    class="legend-dot"
+                                    class="h-[9px] w-[9px] shrink-0 rounded-[3px]"
                                     style="background:#16865b"
                                 ></span>
 
@@ -2395,12 +1096,12 @@
                         </div>
 
 
-                        <div class="status-row">
+                        <div class="flex items-center justify-between gap-[10px] text-[10px]">
 
-                            <span class="legend-item">
+                            <span class="inline-flex items-center gap-[7px]">
 
                                 <span
-                                    class="legend-dot"
+                                    class="h-[9px] w-[9px] shrink-0 rounded-[3px]"
                                     style="background:#f7941d"
                                 ></span>
 
@@ -2416,12 +1117,12 @@
                         </div>
 
 
-                        <div class="status-row">
+                        <div class="flex items-center justify-between gap-[10px] text-[10px]">
 
-                            <span class="legend-item">
+                            <span class="inline-flex items-center gap-[7px]">
 
                                 <span
-                                    class="legend-dot"
+                                    class="h-[9px] w-[9px] shrink-0 rounded-[3px]"
                                     style="background:#dc3545"
                                 ></span>
 
@@ -2437,12 +1138,12 @@
                         </div>
 
 
-                        <div class="status-row">
+                        <div class="flex items-center justify-between gap-[10px] text-[10px]">
 
-                            <span class="legend-item">
+                            <span class="inline-flex items-center gap-[7px]">
 
                                 <span
-                                    class="legend-dot"
+                                    class="h-[9px] w-[9px] shrink-0 rounded-[3px]"
                                     style="background:#dbe3ed"
                                 ></span>
 
@@ -2460,7 +1161,7 @@
                     </div>
 
 
-                    <div class="chart-note">
+                    <div class="mt-[17px] text-[9px] leading-[1.6] text-[#98a4b3]">
                         Distribusi menggunakan keseluruhan data lamaran.
                     </div>
 
@@ -2473,36 +1174,36 @@
                  C. PERBANDINGAN STAFF DAN MAGANG
             ================================================== --}}
 
-            <section class="card page-section">
+            <section class="card min-w-0 rounded-[11px] border border-[#e8edf4] bg-white p-[21px] shadow-[0_3px_12px_rgba(16,43,80,0.025)] mb-[22px]">
 
-                <div class="card-header">
+                <div class="mb-5 flex items-start justify-between gap-3">
 
                     <div>
 
-                        <div class="card-title">
+                        <div class="text-[13px] font-extrabold text-[#102b50]">
                             Perbandingan Rekrutmen Staff dan Magang
                         </div>
 
-                        <div class="card-description">
+                        <div class="mt-[6px] text-[10px] leading-[1.6] text-[#8793a5]">
                             Perbandingan jumlah pendaftar dan penerimaan
                             berdasarkan jenis pendaftaran.
                         </div>
 
                     </div>
 
-                    <span class="period-label">
+                    <span class="whitespace-nowrap text-[9px] font-extrabold tracking-[0.3px] text-[#e88918]">
                         RECRUITMENT COMPARISON
                     </span>
 
                 </div>
 
 
-                <div class="chart-legend">
+                <div class="mb-[15px] flex flex-wrap gap-[18px] text-[10px] text-[#7f8da0]">
 
-                    <div class="legend-item">
+                    <div class="inline-flex items-center gap-[7px]">
 
                         <span
-                            class="legend-dot"
+                            class="h-[9px] w-[9px] shrink-0 rounded-[3px]"
                             style="background:#f7941d"
                         ></span>
 
@@ -2510,10 +1211,10 @@
 
                     </div>
 
-                    <div class="legend-item">
+                    <div class="inline-flex items-center gap-[7px]">
 
                         <span
-                            class="legend-dot"
+                            class="h-[9px] w-[9px] shrink-0 rounded-[3px]"
                             style="background:#102b50"
                         ></span>
 
@@ -2551,9 +1252,9 @@
                     @endphp
 
 
-                    <div class="comparison-item">
+                    <div class="my-[25px]">
 
-                        <div class="comparison-heading">
+                        <div class="mb-[13px] flex items-center justify-between gap-[10px] text-[11px]">
 
                             <strong>
                                 {{ $comparison['label'] ?? 'Tidak diketahui' }}
@@ -2567,30 +1268,30 @@
                         </div>
 
 
-                        <div class="comparison-label">
+                        <div class="mb-[7px] text-[9px] text-[#8b98a9]">
                             Pendaftar:
                             {{ number_format($comparisonApplicants, 0, ',', '.') }}
                         </div>
 
-                        <div class="comparison-track">
+                        <div class="h-3 overflow-hidden rounded-full bg-[#e8edf4]">
 
                             <div
-                                class="comparison-fill applicants"
+                                class="h-full rounded-full transition-[width] duration-300 bg-[#f7941d]"
                                 style="width:{{ $applicantWidth }}%"
                             ></div>
 
                         </div>
 
 
-                        <div class="comparison-label" style="margin-top:12px">
+                        <div class="mb-[7px] text-[9px] text-[#8b98a9]" style="margin-top:12px">
                             Diterima:
                             {{ number_format($comparisonAccepted, 0, ',', '.') }}
                         </div>
 
-                        <div class="comparison-track">
+                        <div class="h-3 overflow-hidden rounded-full bg-[#e8edf4]">
 
                             <div
-                                class="comparison-fill accepted"
+                                class="h-full rounded-full transition-[width] duration-300 bg-[#102b50]"
                                 style="width:{{ $acceptedWidth }}%"
                             ></div>
 
@@ -2600,7 +1301,7 @@
 
                 @empty
 
-                    <div class="empty-state">
+                    <div class="rounded-[9px] border border-dashed border-[#dce3ed] bg-[#f8f9fc] px-[15px] py-9 text-center">
 
                         <strong>
                             Belum Ada Data Perbandingan
@@ -2616,7 +1317,7 @@
                 @endforelse
 
 
-                <div class="chart-note">
+                <div class="mt-[17px] text-[9px] leading-[1.6] text-[#98a4b3]">
                     Sumber data: job_applications berdasarkan job_type.
                 </div>
 
@@ -2627,23 +1328,23 @@
                  D. PELAMAR TERBARU
             ================================================== --}}
 
-            <section class="card page-section">
+            <section class="card min-w-0 rounded-[11px] border border-[#e8edf4] bg-white p-[21px] shadow-[0_3px_12px_rgba(16,43,80,0.025)] mb-[22px]">
 
-                <div class="card-header">
+                <div class="mb-5 flex items-start justify-between gap-3">
 
                     <div>
 
-                        <div class="card-title">
+                        <div class="text-[13px] font-extrabold text-[#102b50]">
                             Pendaftaran Terbaru
                         </div>
 
-                        <div class="card-description">
+                        <div class="mt-[6px] text-[10px] leading-[1.6] text-[#8793a5]">
                             Ringkasan delapan data pendaftaran terakhir.
                         </div>
 
                     </div>
 
-                    <span class="period-label">
+                    <span class="whitespace-nowrap text-[9px] font-extrabold tracking-[0.3px] text-[#e88918]">
                         RECENT APPLICATIONS
                     </span>
 
@@ -2652,9 +1353,9 @@
 
                 @if($homeApplicants->isNotEmpty())
 
-                    <div class="table-wrapper">
+                    <div class="w-full overflow-x-auto">
 
-                        <table class="applicant-table">
+                        <table class="w-full min-w-[620px] border-collapse">
 
                             <thead>
 
@@ -2707,7 +1408,7 @@
                                     <tr>
 
                                         <td>
-                                            <span class="applicant-name">
+                                            <span class="font-bold text-[#102b50]">
                                                 {{ data_get($applicant, 'name', '-') }}
                                             </span>
                                         </td>
@@ -2721,10 +1422,16 @@
                                         </td>
 
                                         <td>
-
-                                            <span class="status-badge {{ $statusClass }}">
-                                                {{ $statusLabel }}
-                                            </span>
+                                            
+                                        <span class="inline-flex items-center rounded-[5px] px-2 py-[5px] text-[9px] font-bold {{ [
+                                            'success' => 'bg-[#e5f6ee] text-[#16865b]',
+                                            'danger' => 'bg-[#fff1f0] text-[#c0392b]',
+                                            'warning' => 'bg-[#fff5df] text-[#b7791f]',
+                                            'info' => 'bg-[#eaf2ff] text-[#3975c6]',
+                                            'neutral' => 'bg-[#edf1f6] text-slate-500',
+                                        ][$statusClass] ?? 'bg-[#edf1f6] text-slate-500' }}">
+                                            {{ $statusLabel }}
+                                        </span>
 
                                         </td>
 
@@ -2744,7 +1451,7 @@
 
                 @else
 
-                    <div class="empty-state">
+                    <div class="rounded-[9px] border border-dashed border-[#dce3ed] bg-[#f8f9fc] px-[15px] py-9 text-center">
 
                         <strong>
                             Belum Ada Pendaftaran
@@ -2768,30 +1475,30 @@
 
             @if($homeInsights->isNotEmpty())
 
-                <section class="card page-section">
+                <section class="card min-w-0 rounded-[11px] border border-[#e8edf4] bg-white p-[21px] shadow-[0_3px_12px_rgba(16,43,80,0.025)] mb-[22px]">
 
-                    <div class="card-header">
+                    <div class="mb-5 flex items-start justify-between gap-3">
 
                         <div>
 
-                            <div class="card-title">
+                            <div class="text-[13px] font-extrabold text-[#102b50]">
                                 Informasi dan Rekomendasi HRD
                             </div>
 
-                            <div class="card-description">
+                            <div class="mt-[6px] text-[10px] leading-[1.6] text-[#8793a5]">
                                 Ringkasan kondisi dan hal yang perlu diperhatikan.
                             </div>
 
                         </div>
 
-                        <span class="period-label">
+                        <span class="whitespace-nowrap text-[9px] font-extrabold tracking-[0.3px] text-[#e88918]">
                             EXECUTIVE INSIGHTS
                         </span>
 
                     </div>
 
 
-                    <div class="insight-list">
+                    <div class="grid gap-[11px]">
 
                         @foreach($homeInsights as $insight)
 
@@ -2807,19 +1514,19 @@
 
                             @endphp
 
-                            <div class="insight-item">
+                            <div class="flex items-start gap-[11px] rounded-[9px] border border-[#e8edf4] bg-white p-[13px]">
 
-                                <div class="insight-icon {{ $insightType }}">
+                                <div class="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-lg {{ ['warning' => 'bg-[#fff1df] text-amber-600', 'success' => 'bg-[#e5f6ee] text-[#16865b]', 'info' => 'bg-[#eaf2ff] text-[#3975c6]'][$insightType] ?? 'bg-[#eaf2ff] text-[#3975c6]' }}">
                                     {{ $insightIcon }}
                                 </div>
 
                                 <div>
 
-                                    <div class="insight-title">
+                                    <div class="mb-[5px] text-[11px] font-extrabold text-[#102b50]">
                                         {{ $insight['title'] ?? 'Informasi HRD' }}
                                     </div>
 
-                                    <div class="insight-description">
+                                    <div class="text-[10px] leading-[1.6] text-[#78879a]">
                                         {{ $insight['description'] ?? '-' }}
                                     </div>
 
@@ -2840,7 +1547,7 @@
                  FOOTER
             ================================================== --}}
 
-            <footer class="footer">
+            <footer class="footer flex justify-between gap-3 rounded-[9px] bg-[#eaf1ff] px-[18px] py-[15px] text-[9px] leading-[1.7] text-[#627895]">
 
                 <div>
 
@@ -2876,139 +1583,65 @@
 ====================================================== --}}
 
 <script>
-
 (function () {
-
     'use strict';
 
     const shell = document.getElementById('appShell');
-
     const toggle = document.getElementById('mobileToggle');
-
     const overlay = document.getElementById('sidebarOverlay');
-
     const mobileQuery = window.matchMedia('(max-width: 760px)');
 
-
     function updateAccessibility() {
-
-        if (!shell || !toggle) {
-            return;
-        }
-
+        if (!shell || !toggle) return;
         const expanded = mobileQuery.matches
             ? shell.classList.contains('sidebar-open')
-            : true;
+            : !shell.classList.contains('sidebar-collapsed');
 
-        toggle.setAttribute(
-            'aria-expanded',
-            String(expanded)
-        );
-
-        toggle.setAttribute(
-            'aria-label',
-            expanded ? 'Tutup navigasi' : 'Buka navigasi'
-        );
-
+        toggle.setAttribute('aria-expanded', String(expanded));
+        toggle.setAttribute('aria-label', expanded ? 'Tutup navigasi' : 'Buka navigasi');
     }
-
-
-    function openSidebar() {
-
-        if (!shell || !mobileQuery.matches) {
-            return;
-        }
-
-        shell.classList.add('sidebar-open');
-
-        updateAccessibility();
-
-    }
-
 
     function closeSidebar() {
-
-        if (!shell) {
-            return;
-        }
-
+        if (!shell) return;
         shell.classList.remove('sidebar-open');
-
+        if (!mobileQuery.matches) shell.classList.add('sidebar-collapsed');
         updateAccessibility();
-
     }
 
-
-    if (toggle) {
-
+    if (toggle && shell) {
         toggle.addEventListener('click', function () {
-
-            if (shell.classList.contains('sidebar-open')) {
-
-                closeSidebar();
-
+            if (mobileQuery.matches) {
+                shell.classList.toggle('sidebar-open');
             } else {
-
-                openSidebar();
-
+                shell.classList.toggle('sidebar-collapsed');
             }
-
+            updateAccessibility();
         });
-
     }
 
-
-    if (overlay) {
-
-        overlay.addEventListener('click', closeSidebar);
-
-    }
-
+    if (overlay) overlay.addEventListener('click', closeSidebar);
 
     document.addEventListener('keydown', function (event) {
-
-        if (event.key === 'Escape') {
-
-            closeSidebar();
-
-        }
-
+        if (event.key === 'Escape') closeSidebar();
     });
-
 
     document.querySelectorAll('.sidebar .nav-link').forEach(function (link) {
-
-        link.addEventListener('click', function () {
-
-            if (mobileQuery.matches) {
-
-                closeSidebar();
-
-            }
-
-        });
-
+        link.addEventListener('click', closeSidebar);
     });
-
 
     mobileQuery.addEventListener('change', function () {
-
-        closeSidebar();
-
+        shell.classList.remove('sidebar-open');
+        if (mobileQuery.matches) {
+            shell.classList.remove('sidebar-collapsed');
+        } else {
+            shell.classList.add('sidebar-collapsed');
+        }
+        updateAccessibility();
     });
 
-
-    window.addEventListener('pageshow', function () {
-
-        closeSidebar();
-
-    });
-
-
+    window.addEventListener('pageshow', closeSidebar);
     updateAccessibility();
-
 })();
-
 </script>
 
 </body>
