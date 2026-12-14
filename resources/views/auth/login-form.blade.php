@@ -15,11 +15,24 @@
         value="{{ session('auth_context', 'general') }}"
     >
     
+    {{-- NOTIFIKASI ERROR LOGIN --}}
     @if ($errors->any())
-        <div class="rounded-lg border border-red-200 bg-red-50 px-3 py-3 text-xs text-red-700">
-            @foreach ($errors->all() as $error)
-                <p>{{ $error }}</p>
-            @endforeach
+        <div
+            class="auth-toast fixed left-1/2 top-6 z-[9999] w-fit max-w-[calc(100vw-32px)] translate-x-[15%] rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700 shadow-lg"
+            role="alert"
+        >
+            <div class="flex items-center gap-2">
+                <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="10" stroke-width="2"/>
+                    <path d="M12 8v4m0 4h.01" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+
+                <div>
+                    @foreach ($errors->all() as $error)
+                        <p>{{ $error }}</p>
+                    @endforeach
+                </div>
+            </div>
         </div>
     @endif
 
@@ -39,33 +52,23 @@
 
     {{-- NOTIFIKASI REGISTRASI BERHASIL --}}
     @if(session('open_auth_modal') === 'login' && session('success'))
-
-        <div class="mb-3 rounded-lg border border-green-200 bg-green-50 px-3 py-3 text-xs leading-5 text-green-700">
-
-            <div class="flex items-start gap-2">
-
-                <svg class="mt-0.5 h-4 w-4 shrink-0"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24">
-
+        <div
+            class="auth-toast fixed left-1/2 top-6 z-[9999] w-fit max-w-[calc(100vw-32px)] translate-x-[15%] rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-xs text-green-700 shadow-lg"
+            role="status"
+        >
+            <div class="flex items-center gap-2">
+                <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path
                         d="M5 12l4 4L19 6"
                         stroke-width="2"
                         stroke-linecap="round"
                         stroke-linejoin="round"
                     />
-
                 </svg>
 
-                <span>
-                    {{ session('success') }}
-                </span>
-
+                <span>{{ session('success') }}</span>
             </div>
-
         </div>
-
     @endif
 
     {{-- EMAIL --}}
@@ -215,3 +218,50 @@
     </p>
 
 </form>
+
+<style>
+    .auth-toast {
+        animation: toastEnter 0.35s ease-out forwards;
+    }
+
+    .auth-toast.is-hiding {
+        animation: toastLeave 0.3s ease-in forwards;
+    }
+
+    @keyframes toastEnter {
+        from {
+            opacity: 0;
+            transform: translate(15%, -12px);
+        }
+        to {
+            opacity: 1;
+            transform: translate(15%, 0);
+        }
+    }
+
+    @keyframes toastLeave {
+        from {
+            opacity: 1;
+            transform: translate(15%, 0);
+        }
+        to {
+            opacity: 0;
+            transform: translate(15%, -12px);
+        }
+    }
+</style>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('.auth-toast').forEach(function (toast) {
+            setTimeout(function () {
+                toast.classList.add('is-hiding');
+
+                setTimeout(function () {
+                    toast.remove();
+                }, 300);
+
+            }, 4000);
+        });
+    });
+</script>
