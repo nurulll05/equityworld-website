@@ -1,24 +1,7 @@
-
 @php
-    /*
-    |--------------------------------------------------------------------------
-    | HRD - DATA PELAMAR KERJA
-    | EQUITYWORLD FUTURES
-    |--------------------------------------------------------------------------
-    */
-
     $user = auth()->user();
-
     $displayName = $displayName ?? ($user->name ?? 'HRD');
     $avatar = $avatar ?? strtoupper(substr($displayName, 0, 1));
-
-    /*
-    |--------------------------------------------------------------------------
-    | KOMPATIBILITAS DATA CONTROLLER
-    |--------------------------------------------------------------------------
-    | Mendukung data dari ApplicantController maupun format paginator.
-    */
-
     $applicantPaginator = $applicantPaginator ?? ($applicants ?? null);
 
     if (
@@ -30,7 +13,6 @@
     }
 
     $applicantRows = collect($applicantRows ?? []);
-
     $availableUsers = collect($availableUsers ?? []);
 
     $isPaginator = is_object($applicantPaginator)
@@ -48,19 +30,10 @@
     $totalInProcess = (int) ($totalInProcess ?? 0);
 
     $applicantBaseUrl = url('/hrd/applicants');
-
     $staffIndexUrl = route('hrd.applicants.staff.index');
-
     $storeUrl = route('hrd.applicants.store');
 
-    /*
-    |--------------------------------------------------------------------------
-    | HELPER STATUS
-    |--------------------------------------------------------------------------
-    */
-
     $getStatusStyle = function ($status) {
-
         if (is_array($status) && isset($status['label'], $status['class'])) {
             return $status;
         }
@@ -112,14 +85,7 @@
         ];
     };
 
-    /*
-    |--------------------------------------------------------------------------
-    | HELPER TANGGAL
-    |--------------------------------------------------------------------------
-    */
-
     $formatDate = function ($value) {
-
         if (empty($value)) {
             return '-';
         }
@@ -139,41 +105,28 @@
     $lastItem = $isPaginator
         ? ($applicantPaginator->lastItem() ?? 0)
         : $applicantRows->count();
-
 @endphp
 
 <!DOCTYPE html>
 <html lang="id">
-
 <head>
-
     <meta charset="UTF-8">
-
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <meta name="csrf-token" content="{{ csrf_token() }}">
-
     <title>Pelamar Kerja | Equityworld Futures</title>
 
-
     <style>
-
         :root {
             --navy: #102b50;
             --navy-dark: #0b203c;
             --navy-light: #183b68;
-
             --orange: #f7941d;
             --orange-light: #fff1df;
-
             --bg: #f5f7fb;
             --white: #ffffff;
-
             --text: #172b45;
             --muted: #8793a5;
-
             --border: #e8edf4;
-
             --green: #16865b;
             --red: #c84c4c;
             --blue: #3975c6;
@@ -214,11 +167,6 @@
             cursor: pointer;
         }
 
-
-        /* =====================================================
-           1. APP LAYOUT
-        ====================================================== */
-
         .app-shell {
             min-height: 100vh;
             width: 100%;
@@ -228,18 +176,13 @@
             width: 245px;
             min-width: 245px;
             height: 100vh;
-
             position: fixed;
             inset: 0 auto 0 0;
-
             z-index: 100;
-
             display: flex;
             flex-direction: column;
-
             background: var(--navy-dark);
             color: #dce6f4;
-
             box-shadow: 4px 0 18px rgba(11,32,60,.08);
         }
 
@@ -257,20 +200,12 @@
             padding: 25px 29px 35px;
         }
 
-
-        /* =====================================================
-           2. BRAND
-        ====================================================== */
-
         .brand {
             min-height: 82px;
-
             display: flex;
             align-items: center;
-
             gap: 11px;
             padding: 0 20px;
-
             border-bottom: 1px solid rgba(255,255,255,.08);
         }
 
@@ -293,11 +228,6 @@
             font-size: 9px;
         }
 
-
-        /* =====================================================
-           3. SIDEBAR MENU
-        ====================================================== */
-
         .sidebar-content {
             flex: 1;
             min-height: 0;
@@ -305,7 +235,7 @@
             overflow-y: auto;
         }
 
-        .menu-heading {
+                .menu-heading {
             padding: 16px 11px 9px;
             color: #8296b2;
             font-size: 9px;
@@ -317,17 +247,12 @@
             display: flex;
             align-items: center;
             gap: 11px;
-
             min-height: 42px;
-
             padding: 10px 12px;
             margin-bottom: 5px;
-
             border-radius: 8px;
-
             color: #c2d0e2;
             font-size: 11px;
-
             transition: .2s ease;
         }
 
@@ -376,11 +301,6 @@
             opacity: .55;
             cursor: not-allowed;
         }
-
-
-        /* =====================================================
-           4. PROFILE SIDEBAR
-        ====================================================== */
 
         .sidebar-footer {
             padding: 15px;
@@ -457,15 +377,11 @@
             bottom: calc(100% + 10px);
             left: 0;
             z-index: 110;
-
             padding: 12px;
-
             border: 1px solid var(--border);
             border-radius: 10px;
-
             background: white;
             color: var(--navy);
-
             box-shadow: 0 12px 30px rgba(15,23,42,.16);
         }
 
@@ -497,24 +413,15 @@
             background: #fee2e2;
         }
 
-
-        /* =====================================================
-           5. TOPBAR
-        ====================================================== */
-
         .topbar {
             min-height: 70px;
-
             position: sticky;
             top: 0;
             z-index: 50;
-
             display: flex;
             justify-content: space-between;
             align-items: center;
-
             padding: 0 29px;
-
             border-bottom: 1px solid var(--border);
             background: white;
         }
@@ -575,29 +482,19 @@
             display: none;
         }
 
-
-        /* =====================================================
-           6. BUTTON
-        ====================================================== */
-
         .button {
             display: inline-flex;
             justify-content: center;
             align-items: center;
             gap: 7px;
-
             min-height: 36px;
             padding: 9px 13px;
-
             border: 1px solid var(--border);
             border-radius: 7px;
-
             background: white;
             color: var(--navy);
-
             font-size: 10px;
             font-weight: 700;
-
             transition: .2s;
         }
 
@@ -633,31 +530,20 @@
             cursor: not-allowed;
         }
 
-
-        /* =====================================================
-           7. WELCOME
-        ====================================================== */
-
-        .welcome {
+                .welcome {
             min-height: 135px;
-
             display: flex;
             justify-content: space-between;
             align-items: center;
-
             gap: 15px;
-
             padding: 26px 28px;
             margin-bottom: 23px;
-
             border-radius: 11px;
-
             background: linear-gradient(
                 115deg,
                 #102b50,
                 #183c68
             );
-
             color: white;
         }
 
@@ -692,11 +578,6 @@
             white-space: nowrap;
         }
 
-
-        /* =====================================================
-           8. SECTION
-        ====================================================== */
-
         .section-heading {
             margin-bottom: 15px;
         }
@@ -713,11 +594,6 @@
             font-size: 10px;
             line-height: 1.6;
         }
-
-
-        /* =====================================================
-           9. KPI
-        ====================================================== */
 
         .stats-grid {
             display: grid;
@@ -754,11 +630,6 @@
             font-size: 9px;
             line-height: 1.6;
         }
-
-
-        /* =====================================================
-           10. CARD
-        ====================================================== */
 
         .card {
             min-width: 0;
@@ -800,11 +671,6 @@
             font-weight: 800;
         }
 
-
-        /* =====================================================
-           11. FILTER
-        ====================================================== */
-
         .applicant-filter {
             display: flex;
             flex-wrap: wrap;
@@ -816,15 +682,11 @@
             width: 100%;
             min-height: 40px;
             padding: 10px 12px;
-
             border: 1px solid #dce3ed;
             border-radius: 7px;
-
             outline: none;
-
             background: white;
             color: #172b45;
-
             font-size: 11px;
             transition: .2s;
         }
@@ -861,11 +723,6 @@
             background: #f8f9fc;
         }
 
-
-        /* =====================================================
-           12. TABLE
-        ====================================================== */
-
         .table-wrap {
             width: 100%;
             overflow-x: auto;
@@ -873,7 +730,7 @@
 
         .applicant-table {
             width: 100%;
-            min-width: 900px;
+            min-width: 850px;
             border-collapse: collapse;
         }
 
@@ -923,11 +780,6 @@
             margin: 0;
         }
 
-
-        /* =====================================================
-           13. STATUS
-        ====================================================== */
-
         .status {
             display: inline-block;
             padding: 5px 9px;
@@ -962,11 +814,6 @@
             color: #748195;
         }
 
-
-        /* =====================================================
-           14. EMPTY STATE
-        ====================================================== */
-
         .empty-state {
             padding: 35px 15px;
             border: 1px dashed #dce3ed;
@@ -988,11 +835,6 @@
             line-height: 1.7;
         }
 
-
-        /* =====================================================
-           15. PAGINATION
-        ====================================================== */
-
         .table-footer {
             padding-top: 13px;
             margin-top: 5px;
@@ -1008,12 +850,7 @@
             overflow-x: auto;
         }
 
-
-        /* =====================================================
-           16. MODAL
-        ====================================================== */
-
-        .modal-overlay {
+                .modal-overlay {
             display: none;
             position: fixed;
             inset: 0;
@@ -1036,6 +873,39 @@
 
         .detail-modal-card {
             max-width: 750px;
+        }
+
+        .status-modal-card {
+            max-width: 480px;
+        }
+
+        .status-applicant-summary {
+            padding: 14px 15px;
+            margin: 16px 0 20px;
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            background: #f8f9fc;
+        }
+
+        .status-applicant-summary strong {
+            display: block;
+            color: var(--navy);
+            font-size: 12px;
+        }
+
+        .status-applicant-summary span {
+            display: block;
+            margin-top: 5px;
+            color: #64748b;
+            font-size: 10px;
+            line-height: 1.6;
+        }
+
+        .status-modal-help {
+            margin-top: 8px;
+            color: var(--muted);
+            font-size: 10px;
+            line-height: 1.6;
         }
 
         .modal-close {
@@ -1128,11 +998,6 @@
             font-size: 11px;
         }
 
-
-        /* =====================================================
-           17. ALERT
-        ====================================================== */
-
         .alert {
             padding: 12px 15px;
             margin-bottom: 15px;
@@ -1151,11 +1016,6 @@
             color: #c84c4c;
         }
 
-
-        /* =====================================================
-           18. FOOTER
-        ====================================================== */
-
         .footer {
             display: flex;
             justify-content: space-between;
@@ -1172,29 +1032,19 @@
             color: var(--navy);
         }
 
-
-        /* =====================================================
-           19. RESPONSIVE
-        ====================================================== */
-
         @media (max-width: 1300px) {
-
             .stats-grid {
                 grid-template-columns: repeat(3,minmax(0,1fr));
             }
-
         }
 
         @media (max-width: 1050px) {
-
             .stats-grid {
                 grid-template-columns: repeat(2,minmax(0,1fr));
             }
-
         }
 
         @media (max-width: 760px) {
-
             .sidebar {
                 transform: translateX(-100%);
                 transition: transform .25s ease;
@@ -1283,30 +1133,15 @@
             .footer {
                 flex-direction: column;
             }
-
         }
-
     </style>
-
 </head>
 
-
 <body>
-
 <div class="app-shell" id="appShell">
-
-
-    {{-- =====================================================
-         SIDEBAR HRD
-    ====================================================== --}}
-
     <aside class="sidebar" id="hrdSidebar">
 
-
-        {{-- BRAND --}}
-
         <div class="brand">
-
             <img
                 src="{{ asset('images/logo-ewf-transparent.png') }}"
                 alt="Logo Equityworld Futures"
@@ -1322,14 +1157,9 @@
                     HRD & Recruitment Portal
                 </div>
             </div>
-
         </div>
 
-
-        {{-- MENU --}}
-
-        <nav class="sidebar-content" aria-label="Navigasi HRD">
-
+                <nav class="sidebar-content" aria-label="Navigasi HRD">
 
             <div class="menu-heading">
                 MENU UTAMA
@@ -1342,7 +1172,6 @@
                 <span class="nav-icon">⌂</span>
                 <span>Dashboard</span>
             </a>
-
 
             <div class="menu-heading">
                 MANAJEMEN PROGRAM
@@ -1363,7 +1192,6 @@
                 <span class="nav-icon">▣</span>
                 <span>Lowongan Pekerjaan</span>
             </a>
-
 
             <div class="menu-heading">
                 DATA PENDAFTARAN
@@ -1390,26 +1218,19 @@
                 </span>
             </a>
 
-
             <div class="menu-heading">
                 PROSES SELEKSI
             </div>
 
             <a
                 href="{{ route('hrd.selection.schedule') }}"
-                class="nav-link {{ request()->routeIs('hrd.selection.schedule') ? 'active' : '' }}"
+                class="nav-link {{ request()->routeIs('hrd.selection.schedule*') ? 'active' : '' }}"
             >
                 <span class="nav-icon">▦</span>
                 <span>Jadwal Seleksi</span>
             </a>
 
-            <a
-                href="{{ route('hrd.selection.results') }}"
-                class="nav-link {{ request()->routeIs('hrd.selection.results') ? 'active' : '' }}"
-            >
-                <span class="nav-icon">✓</span>
-                <span>Hasil Seleksi</span>
-            </a>
+            {{-- Hasil Seleksi tidak digunakan lagi --}}
 
             <div class="menu-heading">
                 PELAPORAN
@@ -1423,16 +1244,10 @@
                 <span>Laporan Data Pelamar</span>
             </a>
 
-
         </nav>
 
-
-        {{-- PROFIL HRD --}}
-
         <div class="sidebar-footer">
-
             <details class="sidebar-profile-dropdown">
-
                 <summary class="sidebar-profile-trigger">
 
                     <div class="avatar">
@@ -1440,7 +1255,6 @@
                     </div>
 
                     <div class="sidebar-user-info">
-
                         <div class="sidebar-user-name">
                             {{ $displayName }}
                         </div>
@@ -1448,7 +1262,6 @@
                         <div class="sidebar-user-role">
                             Human Resource Department
                         </div>
-
                     </div>
 
                     <span class="sidebar-profile-chevron">
@@ -1457,23 +1270,16 @@
 
                 </summary>
 
-
                 <div class="sidebar-profile-panel">
-
                     <div class="sidebar-profile-heading">
-
                         <strong>Akun HRD</strong>
-
                         <span>{{ $displayName }}</span>
-
                     </div>
-
 
                     <form
                         action="{{ route('logout') }}"
                         method="POST"
                     >
-
                         @csrf
 
                         <button
@@ -1482,19 +1288,12 @@
                         >
                             ↪ Keluar dari Dashboard
                         </button>
-
                     </form>
-
                 </div>
-
             </details>
-
         </div>
 
     </aside>
-
-
-    {{-- OVERLAY MOBILE --}}
 
     <div
         class="sidebar-overlay"
@@ -1502,15 +1301,7 @@
         aria-hidden="true"
     ></div>
 
-
-    {{-- =====================================================
-         MAIN CONTENT
-    ====================================================== --}}
-
     <main class="main">
-
-
-        {{-- TOPBAR --}}
 
         <header class="topbar">
 
@@ -1534,17 +1325,7 @@
 
             </div>
 
-
             <div class="topbar-actions">
-
-                <a
-                    href="{{ route('hrd.selection.schedule') }}"
-                    class="button button-orange"
-                >
-                    ▦ &nbsp; Agenda Seleksi
-                </a>
-
-
                 <div class="profile">
 
                     <div class="profile-avatar">
@@ -1552,7 +1333,6 @@
                     </div>
 
                     <div>
-
                         <div class="profile-name">
                             {{ $displayName }}
                         </div>
@@ -1560,68 +1340,46 @@
                         <div class="profile-role">
                             Human Resources
                         </div>
-
                     </div>
 
                 </div>
-
             </div>
 
         </header>
 
-
-        {{-- PAGE CONTENT --}}
-
         <div class="page-content">
 
-
-            {{-- NOTIFIKASI --}}
-
             @if(session('success'))
-
                 <div class="alert alert-success">
                     {{ session('success') }}
                 </div>
-
             @endif
 
-
             @if(session('error'))
-
                 <div class="alert alert-error">
                     {{ session('error') }}
                 </div>
-
             @endif
 
-
             @if($errors->any())
-
                 <div class="alert alert-error">
 
-                    <strong>Periksa kembali data yang dimasukkan:</strong>
+                    <strong>
+                        Periksa kembali data yang dimasukkan:
+                    </strong>
 
                     <ul style="margin:8px 0 0 18px">
-
                         @foreach($errors->all() as $error)
-
                             <li>{{ $error }}</li>
-
                         @endforeach
-
                     </ul>
 
                 </div>
-
             @endif
-
-
-            {{-- WELCOME --}}
 
             <section class="welcome">
 
                 <div>
-
                     <div class="welcome-label">
                         MANAJEMEN REKRUTMEN STAFF
                     </div>
@@ -1634,7 +1392,6 @@
                         Kelola identitas, informasi pendidikan, dokumen,
                         dan perkembangan status lamaran calon karyawan.
                     </p>
-
                 </div>
 
                 <div class="welcome-date">
@@ -1642,11 +1399,6 @@
                 </div>
 
             </section>
-
-
-            {{-- =================================================
-                 A. STATISTIK PELAMAR
-            ================================================== --}}
 
             <section>
 
@@ -1662,12 +1414,9 @@
 
                 </div>
 
-
                 <div class="stats-grid">
 
-
                     <article class="stat-card">
-
                         <div class="stat-label">
                             Total Pelamar Staff
                         </div>
@@ -1679,12 +1428,9 @@
                         <div class="stat-description">
                             Seluruh pendaftaran Staff.
                         </div>
-
                     </article>
 
-
                     <article class="stat-card">
-
                         <div class="stat-label">
                             Menunggu Peninjauan
                         </div>
@@ -1696,12 +1442,9 @@
                         <div class="stat-description">
                             Menunggu pemeriksaan HRD.
                         </div>
-
                     </article>
 
-
                     <article class="stat-card">
-
                         <div class="stat-label">
                             Dalam Proses Seleksi
                         </div>
@@ -1713,12 +1456,9 @@
                         <div class="stat-description">
                             Sedang menjalani tahapan seleksi.
                         </div>
-
                     </article>
 
-
                     <article class="stat-card">
-
                         <div class="stat-label">
                             Pelamar Diterima
                         </div>
@@ -1730,12 +1470,9 @@
                         <div class="stat-description">
                             Berhasil melewati seleksi.
                         </div>
-
                     </article>
 
-
                     <article class="stat-card">
-
                         <div class="stat-label">
                             Pelamar Ditolak
                         </div>
@@ -1747,26 +1484,15 @@
                         <div class="stat-description">
                             Tidak lolos proses seleksi.
                         </div>
-
                     </article>
 
-
                 </div>
-
             </section>
 
-
-            {{-- =================================================
-                 B. DAFTAR PELAMAR STAFF
-            ================================================== --}}
-
-            <section class="card table-card">
-
+                        <section class="card table-card">
 
                 <div class="card-header">
-
                     <div>
-
                         <div class="card-title">
                             Daftar Pelamar Staff
                         </div>
@@ -1774,24 +1500,18 @@
                         <div class="card-description">
                             Data pelamar yang tersimpan dalam database.
                         </div>
-
                     </div>
 
                     <span class="period-label">
                         STAFF APPLICANTS
                     </span>
-
                 </div>
-
-
-                {{-- FILTER --}}
 
                 <form
                     method="GET"
                     action="{{ $staffIndexUrl }}"
                     class="applicant-filter"
                 >
-
 
                     <input
                         type="text"
@@ -1801,34 +1521,24 @@
                         class="form-control"
                     >
 
-
                     <select
                         name="status"
                         class="form-control"
                     >
-
                         <option value="">
                             Semua Status
                         </option>
 
                         @foreach ([
-
                             'submitted' => 'Menunggu',
-
                             'pending' => 'Pending',
-
                             'diproses' => 'Diproses',
-
                             'review' => 'Review',
-
                             'screening' => 'Screening',
-
                             'interview' => 'Wawancara',
-
-                            'lolos' => 'Diterima',
-
+                            'diterima' => 'Diterima',
+                            'lolos' => 'Diterima (Status Lama)',
                             'ditolak' => 'Ditolak',
-
                         ] as $value => $label)
 
                             <option
@@ -1839,18 +1549,7 @@
                             </option>
 
                         @endforeach
-
                     </select>
-
-
-                    <input
-                        type="text"
-                        name="branch"
-                        value="{{ request('branch') }}"
-                        placeholder="Cari cabang..."
-                        class="form-control"
-                    >
-
 
                     <button
                         type="submit"
@@ -1859,7 +1558,6 @@
                         Cari
                     </button>
 
-
                     <a
                         href="{{ $staffIndexUrl }}"
                         class="button"
@@ -1867,48 +1565,29 @@
                         Reset
                     </a>
 
-
                 </form>
-
-
-                {{-- TABEL PELAMAR --}}
 
                 <div class="table-wrap">
 
                     <table class="applicant-table">
 
                         <thead>
-
                             <tr>
-
                                 <th>NO.</th>
-
                                 <th>NAMA PELAMAR</th>
-
                                 <th>EMAIL</th>
-
                                 <th>POSISI</th>
-
-                                <th>CABANG</th>
-
                                 <th>TANGGAL DAFTAR</th>
-
                                 <th>STATUS</th>
-
                                 <th>AKSI</th>
-
                             </tr>
-
                         </thead>
 
-
                         <tbody>
-
 
                             @forelse($applicantRows as $index => $applicant)
 
                                 @php
-
                                     $applicantId = data_get($applicant, 'id');
 
                                     $applicantName = data_get($applicant, 'name')
@@ -1916,12 +1595,8 @@
                                         ?: 'Pelamar #' . $applicantId;
 
                                     $applicantEmail = data_get($applicant, 'email', '-');
-
                                     $applicantPhone = data_get($applicant, 'phone', '-');
-
                                     $applicantPosition = data_get($applicant, 'position', '-');
-
-                                    $applicantBranch = data_get($applicant, 'branch', '-');
 
                                     $applicantDate = data_get($applicant, 'date')
                                         ?: $formatDate(data_get($applicant, 'created_at'));
@@ -1933,24 +1608,15 @@
                                     );
 
                                     $statusData = $getStatusStyle($rawStatus);
-
                                 @endphp
 
-
                                 <tr>
-
-
-                                    {{-- NOMOR --}}
 
                                     <td>
                                         {{ $firstItem + $index }}
                                     </td>
 
-
-                                    {{-- NAMA --}}
-
                                     <td>
-
                                         <div class="applicant-name">
                                             {{ $applicantName }}
                                         </div>
@@ -1958,55 +1624,28 @@
                                         <span class="applicant-email">
                                             {{ $applicantPhone }}
                                         </span>
-
                                     </td>
-
-
-                                    {{-- EMAIL --}}
 
                                     <td>
                                         {{ $applicantEmail }}
                                     </td>
 
-
-                                    {{-- POSISI --}}
-
                                     <td>
                                         {{ $applicantPosition ?: '-' }}
                                     </td>
-
-
-                                    {{-- CABANG --}}
-
-                                    <td>
-                                        {{ $applicantBranch ?: '-' }}
-                                    </td>
-
-
-                                    {{-- TANGGAL --}}
 
                                     <td>
                                         {{ $applicantDate }}
                                     </td>
 
-
-                                    {{-- STATUS --}}
-
                                     <td>
-
                                         <span class="status {{ $statusData['class'] }}">
                                             {{ $statusData['label'] }}
                                         </span>
-
                                     </td>
 
-
-                                    {{-- AKSI --}}
-
                                     <td>
-
                                         <div class="action-group">
-
 
                                             <button
                                                 type="button"
@@ -2016,15 +1655,13 @@
                                                 Detail
                                             </button>
 
-
                                             <button
                                                 type="button"
                                                 class="button button-orange"
-                                                onclick="editApplicant({{ (int) $applicantId }})"
+                                                onclick="changeApplicantStatus({{ (int) $applicantId }})"
                                             >
-                                                Edit
+                                                Ubah Status
                                             </button>
-
 
                                             <button
                                                 type="button"
@@ -2034,20 +1671,15 @@
                                                 Hapus
                                             </button>
 
-
                                         </div>
-
                                     </td>
 
-
                                 </tr>
-
 
                             @empty
 
                                 <tr>
-
-                                    <td colspan="8">
+                                    <td colspan="7">
 
                                         <div class="empty-state">
 
@@ -2063,11 +1695,9 @@
                                         </div>
 
                                     </td>
-
                                 </tr>
 
                             @endforelse
-
 
                         </tbody>
 
@@ -2075,50 +1705,27 @@
 
                 </div>
 
-
-                {{-- INFORMASI PAGINATION --}}
-
                 <div class="table-footer">
-
                     Menampilkan
-
                     {{ $firstItem }}
-
                     sampai
-
                     {{ $lastItem }}
-
                     dari
-
                     {{ $isPaginator ? $applicantPaginator->total() : $applicantRows->count() }}
-
                     pelamar.
-
                 </div>
 
-
-                {{-- PAGINATION --}}
-
                 @if($isPaginator && $applicantPaginator->hasPages())
-
                     <div class="pagination-wrap">
-
                         {{ $applicantPaginator->withQueryString()->links() }}
-
                     </div>
-
                 @endif
 
-
             </section>
-
-
-            {{-- FOOTER --}}
 
             <footer class="footer">
 
                 <div>
-
                     <strong>
                         PT. Equityworld Futures
                     </strong>
@@ -2126,45 +1733,32 @@
                     <br>
 
                     Human Resource & Recruitment Management
-
                 </div>
 
                 <div>
-
                     Modul Pelamar Kerja
 
                     <br>
 
                     Sistem Informasi Rekrutmen
-
                 </div>
 
             </footer>
 
-
         </div>
-
     </main>
-
 </div>
 
-
-{{-- =====================================================
-     MODAL TAMBAH DAN EDIT PELAMAR
-====================================================== --}}
-
+{{-- MODAL TAMBAH PELAMAR --}}
 <div
     class="modal-overlay"
     id="applicantFormModal"
 >
-
     <div class="modal-card">
-
 
         <div class="card-header">
 
             <div>
-
                 <div
                     class="card-title"
                     id="applicantFormTitle"
@@ -2175,9 +1769,7 @@
                 <div class="card-description">
                     Lengkapi informasi pelamar.
                 </div>
-
             </div>
-
 
             <button
                 type="button"
@@ -2189,7 +1781,6 @@
 
         </div>
 
-
         <form
             id="applicantForm"
             method="POST"
@@ -2199,9 +1790,6 @@
 
             @csrf
 
-
-            {{-- METHOD UPDATE --}}
-
             <input
                 type="hidden"
                 name="_method"
@@ -2210,23 +1798,15 @@
                 disabled
             >
 
-
-            {{-- JENIS LAMARAN --}}
-
             <input
                 type="hidden"
                 name="job_type"
                 value="staff"
             >
 
-
             <div class="applicant-form-grid">
 
-
-                {{-- AKUN --}}
-
                 <div>
-
                     <label for="app_user_id">
                         Akun Pelamar *
                     </label>
@@ -2237,37 +1817,25 @@
                         class="form-control"
                         required
                     >
-
                         <option value="">
                             Pilih Akun Pelamar
                         </option>
 
-
                         @foreach($availableUsers as $availableUser)
-
                             <option
                                 value="{{ $availableUser->id }}"
                                 data-name="{{ $availableUser->name }}"
                                 data-email="{{ $availableUser->email }}"
                             >
-
                                 {{ $availableUser->name }}
                                 ({{ $availableUser->email }})
-
                             </option>
-
                         @endforeach
 
-
                     </select>
-
                 </div>
 
-
-                {{-- NAMA --}}
-
                 <div>
-
                     <label for="app_full_name">
                         Nama Lengkap *
                     </label>
@@ -2279,14 +1847,9 @@
                         class="form-control"
                         required
                     >
-
                 </div>
 
-
-                {{-- EMAIL --}}
-
                 <div>
-
                     <label for="app_email">
                         Email *
                     </label>
@@ -2298,14 +1861,9 @@
                         class="form-control"
                         required
                     >
-
                 </div>
 
-
-                {{-- TELEPON --}}
-
                 <div>
-
                     <label for="app_phone">
                         Nomor Telepon *
                     </label>
@@ -2317,14 +1875,9 @@
                         class="form-control"
                         required
                     >
-
                 </div>
 
-
-                {{-- TEMPAT LAHIR --}}
-
                 <div>
-
                     <label for="app_birth_place">
                         Tempat Lahir
                     </label>
@@ -2335,14 +1888,9 @@
                         id="app_birth_place"
                         class="form-control"
                     >
-
                 </div>
 
-
-                {{-- TANGGAL LAHIR --}}
-
                 <div>
-
                     <label for="app_birth_date">
                         Tanggal Lahir
                     </label>
@@ -2353,14 +1901,9 @@
                         id="app_birth_date"
                         class="form-control"
                     >
-
                 </div>
 
-
-                {{-- JENIS KELAMIN --}}
-
                 <div>
-
                     <label for="app_gender">
                         Jenis Kelamin
                     </label>
@@ -2370,28 +1913,13 @@
                         id="app_gender"
                         class="form-control"
                     >
-
-                        <option value="">
-                            Pilih
-                        </option>
-
-                        <option value="Laki-laki">
-                            Laki-laki
-                        </option>
-
-                        <option value="Perempuan">
-                            Perempuan
-                        </option>
-
+                        <option value="">Pilih</option>
+                        <option value="Laki-laki">Laki-laki</option>
+                        <option value="Perempuan">Perempuan</option>
                     </select>
-
                 </div>
 
-
-                {{-- DOMISILI --}}
-
                 <div>
-
                     <label for="app_domicile">
                         Domisili
                     </label>
@@ -2402,33 +1930,9 @@
                         id="app_domicile"
                         class="form-control"
                     >
-
                 </div>
 
-
-                {{-- CABANG --}}
-
                 <div>
-
-                    <label for="app_branch">
-                        Cabang *
-                    </label>
-
-                    <input
-                        type="text"
-                        name="branch"
-                        id="app_branch"
-                        class="form-control"
-                        required
-                    >
-
-                </div>
-
-
-                {{-- POSISI --}}
-
-                <div>
-
                     <label for="app_position">
                         Posisi *
                     </label>
@@ -2440,14 +1944,9 @@
                         class="form-control"
                         required
                     >
-
                 </div>
 
-
-                {{-- KETERSEDIAAN --}}
-
                 <div>
-
                     <label for="app_availability">
                         Ketersediaan
                     </label>
@@ -2458,14 +1957,9 @@
                         id="app_availability"
                         class="form-control"
                     >
-
                 </div>
 
-
-                {{-- PENDIDIKAN --}}
-
                 <div>
-
                     <label for="app_education">
                         Pendidikan Terakhir
                     </label>
@@ -2476,14 +1970,9 @@
                         id="app_education"
                         class="form-control"
                     >
-
                 </div>
 
-
-                {{-- UNIVERSITAS --}}
-
                 <div>
-
                     <label for="app_university">
                         Universitas
                     </label>
@@ -2494,61 +1983,11 @@
                         id="app_university"
                         class="form-control"
                     >
-
                 </div>
-
-
-                {{-- STATUS --}}
-
-                <div>
-
-                    <label for="app_status">
-                        Status Lamaran
-                    </label>
-
-                    <select
-                        name="status"
-                        id="app_status"
-                        class="form-control"
-                        required
-                    >
-
-                        <option value="submitted">
-                            Menunggu
-                        </option>
-
-                        <option value="pending">
-                            Pending
-                        </option>
-
-                        <option value="diproses">
-                            Diproses
-                        </option>
-
-                        <option value="interview">
-                            Wawancara
-                        </option>
-
-                        <option value="lolos">
-                            Diterima
-                        </option>
-
-                        <option value="ditolak">
-                            Ditolak
-                        </option>
-
-                    </select>
-
-                </div>
-
 
             </div>
 
-
-            {{-- ALAMAT --}}
-
             <div style="margin-top:15px">
-
                 <label for="app_address">
                     Alamat Lengkap
                 </label>
@@ -2559,14 +1998,9 @@
                     class="form-control"
                     rows="3"
                 ></textarea>
-
             </div>
 
-
-            <hr style="margin:22px 0;border:0;border-top:1px solid var(--border)">
-
-
-            {{-- DOKUMEN --}}
+                        <hr style="margin:22px 0;border:0;border-top:1px solid var(--border)">
 
             <h3 class="form-section-title">
                 Dokumen Pelamar
@@ -2577,12 +2011,9 @@
                 Dokumen tidak wajib diunggah ulang saat edit.
             </p>
 
-
             <div class="applicant-form-grid">
 
-
                 <div>
-
                     <label for="app_cv">
                         CV *
                     </label>
@@ -2595,12 +2026,9 @@
                         accept=".pdf"
                         required
                     >
-
                 </div>
 
-
                 <div>
-
                     <label for="app_transcript">
                         Transkrip *
                     </label>
@@ -2613,12 +2041,9 @@
                         accept=".pdf,.jpg,.jpeg,.png"
                         required
                     >
-
                 </div>
 
-
                 <div>
-
                     <label for="app_photo">
                         Foto *
                     </label>
@@ -2631,12 +2056,9 @@
                         accept=".jpg,.jpeg,.png"
                         required
                     >
-
                 </div>
 
-
                 <div>
-
                     <label for="app_ktp">
                         KTP
                     </label>
@@ -2648,12 +2070,9 @@
                         class="form-control"
                         accept=".pdf,.jpg,.jpeg,.png"
                     >
-
                 </div>
 
-
                 <div class="applicant-form-full">
-
                     <label for="app_supporting">
                         Dokumen Pendukung
                     </label>
@@ -2666,19 +2085,12 @@
                         accept=".pdf,.jpg,.jpeg,.png"
                         multiple
                     >
-
                 </div>
-
 
             </div>
 
-
-            {{-- PERSETUJUAN --}}
-
             <div style="margin-top:15px">
-
                 <label style="display:flex;align-items:center;gap:8px">
-
                     <input
                         type="checkbox"
                         name="agreement"
@@ -2687,13 +2099,8 @@
                     >
 
                     Persetujuan penggunaan data pelamar.
-
                 </label>
-
             </div>
-
-
-            {{-- AKSI FORM --}}
 
             <div class="form-actions">
 
@@ -2705,7 +2112,6 @@
                     Batal
                 </button>
 
-
                 <button
                     type="submit"
                     class="button button-orange"
@@ -2716,30 +2122,121 @@
 
             </div>
 
-
         </form>
-
     </div>
-
 </div>
 
+{{-- MODAL UBAH STATUS PELAMAR --}}
+<div
+    class="modal-overlay"
+    id="applicantStatusModal"
+    aria-hidden="true"
+>
+    <div
+        class="modal-card status-modal-card"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="applicantStatusTitle"
+    >
 
-{{-- =====================================================
-     MODAL DETAIL PELAMAR
-====================================================== --}}
+        <div class="card-header">
+            <div>
+                <div class="card-title" id="applicantStatusTitle">
+                    Ubah Status Pelamar
+                </div>
 
+                <div class="card-description">
+                    Perbarui keputusan lamaran kerja.
+                </div>
+            </div>
+
+            <button
+                type="button"
+                class="modal-close"
+                onclick="closeApplicantStatusModal()"
+                aria-label="Tutup modal"
+            >
+                ✕
+            </button>
+        </div>
+
+        <div class="status-applicant-summary">
+            <strong id="statusApplicantName">
+                Memuat nama pelamar...
+            </strong>
+
+            <span id="statusApplicantPosition">
+                Posisi: -
+            </span>
+        </div>
+
+        <form
+            id="applicantStatusForm"
+            method="POST"
+            action=""
+        >
+            @csrf
+            @method('PATCH')
+
+            <label for="applicant_status">
+                Status Lamaran
+            </label>
+
+            <select
+                name="status"
+                id="applicant_status"
+                class="form-control"
+                required
+            >
+                <option value="submitted">
+                    Menunggu / Pending
+                </option>
+
+                <option value="diterima">
+                    Diterima
+                </option>
+
+                <option value="ditolak">
+                    Ditolak
+                </option>
+            </select>
+
+            <p class="status-modal-help">
+                Pilih Menunggu jika HRD belum memberikan keputusan.
+                Pilih Diterima atau Ditolak untuk menetapkan keputusan lamaran.
+            </p>
+
+            <div class="form-actions">
+                <button
+                    type="button"
+                    class="button"
+                    onclick="closeApplicantStatusModal()"
+                >
+                    Batal
+                </button>
+
+                <button
+                    type="submit"
+                    class="button button-orange"
+                    id="applicantStatusSubmitButton"
+                >
+                    Simpan Status
+                </button>
+            </div>
+
+        </form>
+    </div>
+</div>
+
+{{-- MODAL DETAIL PELAMAR --}}
 <div
     class="modal-overlay"
     id="applicantDetailModal"
 >
-
     <div class="modal-card detail-modal-card">
 
-
         <div class="card-header">
-
             <div>
-
                 <div class="card-title">
                     Detail Pelamar
                 </div>
@@ -2747,9 +2244,7 @@
                 <div class="card-description">
                     Informasi lengkap calon karyawan.
                 </div>
-
             </div>
-
 
             <button
                 type="button"
@@ -2758,9 +2253,7 @@
             >
                 ✕
             </button>
-
         </div>
-
 
         <div
             id="applicantDetailContent"
@@ -2769,74 +2262,34 @@
             Memuat data pelamar...
         </div>
 
-
     </div>
-
 </div>
 
-
-{{-- =====================================================
-     FORM HAPUS PELAMAR
-====================================================== --}}
-
+{{-- FORM HAPUS PELAMAR --}}
 <form
     id="applicantDeleteForm"
     method="POST"
     style="display:none"
 >
-
     @csrf
-
     @method('DELETE')
-
 </form>
 
-
-{{-- =====================================================
-     JAVASCRIPT
-====================================================== --}}
-
 <script>
-
 (function () {
-
     'use strict';
 
-
-    /*
-    |--------------------------------------------------------------------------
-    | KONFIGURASI URL
-    |--------------------------------------------------------------------------
-    */
-
     const applicantBaseUrl = @json($applicantBaseUrl);
-
     const storeUrl = @json($storeUrl);
-
-
-    /*
-    |--------------------------------------------------------------------------
-    | HELPER ELEMENT
-    |--------------------------------------------------------------------------
-    */
 
     function element(id) {
         return document.getElementById(id);
     }
 
-
-    /*
-    |--------------------------------------------------------------------------
-    | HELPER ESCAPE HTML
-    |--------------------------------------------------------------------------
-    */
-
     function escapeHtml(value) {
-
         return String(value ?? '-').replace(
             /[&<>"']/g,
             function (character) {
-
                 return {
                     '&': '&amp;',
                     '<': '&lt;',
@@ -2844,32 +2297,17 @@
                     '"': '&quot;',
                     "'": '&#039;'
                 }[character];
-
             }
         );
-
     }
 
-
-    /*
-    |--------------------------------------------------------------------------
-    | SIDEBAR RESPONSIVE
-    |--------------------------------------------------------------------------
-    */
-
     const shell = element('appShell');
-
     const sidebar = element('hrdSidebar');
-
     const overlay = element('sidebarOverlay');
-
     const toggle = element('mobileToggle');
-
     const mobileQuery = window.matchMedia('(max-width: 760px)');
 
-
     function openSidebar() {
-
         if (!shell || !mobileQuery.matches) {
             return;
         }
@@ -2877,14 +2315,10 @@
         shell.classList.add('sidebar-open');
 
         toggle?.setAttribute('aria-expanded', 'true');
-
         toggle?.setAttribute('aria-label', 'Tutup navigasi');
-
     }
 
-
     function closeSidebar() {
-
         if (!shell) {
             return;
         }
@@ -2892,125 +2326,69 @@
         shell.classList.remove('sidebar-open');
 
         toggle?.setAttribute('aria-expanded', 'false');
-
         toggle?.setAttribute('aria-label', 'Buka navigasi');
-
     }
 
-
     toggle?.addEventListener('click', function () {
-
         if (shell.classList.contains('sidebar-open')) {
-
             closeSidebar();
-
         } else {
-
             openSidebar();
-
         }
-
     });
-
 
     overlay?.addEventListener('click', closeSidebar);
 
-
     sidebar?.querySelectorAll('.nav-link').forEach(function (link) {
-
         link.addEventListener('click', function () {
-
             if (mobileQuery.matches) {
                 closeSidebar();
             }
-
         });
-
     });
-
 
     mobileQuery.addEventListener('change', closeSidebar);
 
-
-    /*
-    |--------------------------------------------------------------------------
-    | AMBIL DATA PELAMAR
-    |--------------------------------------------------------------------------
-    */
-
     async function fetchApplicant(id) {
-
         const response = await fetch(
-
             `${applicantBaseUrl}/${encodeURIComponent(id)}`,
-
             {
-
                 method: 'GET',
-
                 credentials: 'same-origin',
-
                 headers: {
-
                     'Accept': 'application/json',
-
                     'X-Requested-With': 'XMLHttpRequest'
-
                 }
-
             }
-
         );
 
-
         if (!response.ok) {
-
             throw new Error(
                 'Gagal mengambil data pelamar. HTTP ' + response.status
             );
-
         }
-
 
         const result = await response.json();
 
-
         if (!result || result.success === false) {
-
             throw new Error(
                 result?.message || 'Data pelamar tidak ditemukan.'
             );
-
         }
-
 
         const applicant = result.data || result.applicant;
 
-
         if (!applicant || !applicant.id) {
-
             throw new Error(
                 'Format data pelamar tidak valid.'
             );
-
         }
 
-
         return applicant;
-
     }
 
-
-    /*
-    |--------------------------------------------------------------------------
-    | TAMBAH PELAMAR
-    |--------------------------------------------------------------------------
-    */
-
     window.openApplicantCreate = function () {
-
         const modal = element('applicantFormModal');
-
         const form = element('applicantForm');
 
         if (!modal || !form) {
@@ -3018,62 +2396,40 @@
             return;
         }
 
-
         form.reset();
-
         form.action = storeUrl;
-
 
         const method = element('applicantMethod');
 
         method.disabled = true;
-
         method.value = 'PUT';
-
 
         const userSelect = element('app_user_id');
 
         userSelect.disabled = false;
-
         userSelect.required = true;
 
-
         ['cv', 'transcript', 'photo'].forEach(function (id) {
-
             const input = element('app_' + id);
 
             if (input) {
                 input.required = true;
             }
-
         });
-
 
         element('applicantFormTitle').textContent =
             'Tambah Pelamar';
-
 
         element('applicantSubmitButton').disabled = false;
 
         element('applicantSubmitButton').textContent =
             'Simpan Pelamar';
 
-
         modal.style.display = 'block';
-
         document.body.style.overflow = 'hidden';
-
     };
 
-
-    /*
-    |--------------------------------------------------------------------------
-    | TUTUP MODAL FORM
-    |--------------------------------------------------------------------------
-    */
-
     window.closeApplicantModal = function () {
-
         const modal = element('applicantFormModal');
 
         if (modal) {
@@ -3081,131 +2437,71 @@
         }
 
         document.body.style.overflow = '';
-
     };
 
-
-    /*
-    |--------------------------------------------------------------------------
-    | DETAIL PELAMAR
-    |--------------------------------------------------------------------------
-    */
-
     window.showApplicant = async function (id) {
-
         const modal = element('applicantDetailModal');
-
         const content = element('applicantDetailContent');
 
-
         if (!modal || !content) {
-
             alert('Modal detail pelamar tidak ditemukan.');
-
             return;
-
         }
 
-
         modal.style.display = 'block';
-
         document.body.style.overflow = 'hidden';
 
         content.className = 'modal-loading';
-
         content.textContent = 'Memuat data pelamar...';
 
-
         try {
-
             const applicant = await fetchApplicant(id);
 
-
             const fields = [
-
                 ['Nama Lengkap', applicant.full_name],
-
                 ['Email', applicant.email],
-
                 ['Nomor Telepon', applicant.phone],
-
                 ['Tempat Lahir', applicant.birth_place],
-
                 ['Tanggal Lahir', applicant.birth_date],
-
                 ['Jenis Kelamin', applicant.gender],
-
                 ['Domisili', applicant.domicile],
-
-                ['Cabang', applicant.branch],
-
                 ['Posisi', applicant.position],
-
                 ['Ketersediaan', applicant.availability],
-
                 ['Pendidikan', applicant.education],
-
                 ['Universitas', applicant.university],
-
                 ['Status Lamaran', applicant.status],
-
                 ['Tanggal Pendaftaran', applicant.created_at]
-
             ];
-
 
             let html = '<div class="applicant-detail-grid">';
 
-
             fields.forEach(function (field) {
-
                 html += `
-
                     <div>
-
-                        <strong>
-                            ${escapeHtml(field[0])}
-                        </strong>
-
-                        <p>
-                            ${escapeHtml(field[1])}
-                        </p>
-
+                        <strong>${escapeHtml(field[0])}</strong>
+                        <p>${escapeHtml(field[1])}</p>
                     </div>
-
                 `;
-
             });
-
 
             html += '</div>';
 
-
             html += `
-
                 <div class="applicant-detail-address">
-
                     <strong>Alamat Lengkap</strong>
-
                     <p>${escapeHtml(applicant.address)}</p>
-
                 </div>
 
                 <hr style="margin:20px 0;border:0;border-top:1px solid #e8edf4">
 
                 <h3 style="color:#102b50;font-size:12px">
-
                     Dokumen Pelamar
-
                 </h3>
 
                 <div class="applicant-document-list">
-
             `;
 
-
             const documents = {
-
                 cv: {
                     label: 'CV',
                     available: applicant.cv_path
@@ -3225,139 +2521,74 @@
                     label: 'KTP',
                     available: applicant.ktp_path
                 }
-
             };
 
-
             Object.entries(documents).forEach(function ([key, item]) {
-
                 if (item.available) {
-
                     const url =
-
                         `${applicantBaseUrl}/${encodeURIComponent(id)}` +
-
                         `/documents/${encodeURIComponent(key)}`;
 
-
                     html += `
-
                         <a
-
                             href="${url}"
-
                             target="_blank"
-
                             rel="noopener noreferrer"
-
                             class="button"
-
                         >
-
                             Lihat ${escapeHtml(item.label)}
-
                         </a>
-
                     `;
-
                 }
-
             });
-
-
-            /*
-            |--------------------------------------------------------------------------
-            | DOKUMEN PENDUKUNG
-            |--------------------------------------------------------------------------
-            */
 
             let supportingDocuments = applicant.supporting_documents;
 
-
             if (typeof supportingDocuments === 'string') {
-
                 try {
-
                     supportingDocuments = JSON.parse(
                         supportingDocuments
                     );
-
                 } catch (error) {
-
                     supportingDocuments = [];
-
                 }
-
             }
 
-
             if (Array.isArray(supportingDocuments)) {
-
                 supportingDocuments.forEach(function (document, index) {
-
                     if (!document) {
                         return;
                     }
 
                     const url =
-
                         `${applicantBaseUrl}/${encodeURIComponent(id)}` +
-
                         `/documents/supporting-${index}`;
 
-
                     html += `
-
                         <a
-
                             href="${url}"
-
                             target="_blank"
-
                             rel="noopener noreferrer"
-
                             class="button"
-
                         >
-
                             Dokumen Pendukung ${index + 1}
-
                         </a>
-
                     `;
-
                 });
-
             }
-
 
             html += '</div>';
 
-
             content.className = '';
-
             content.innerHTML = html;
 
-
         } catch (error) {
-
             content.className = 'modal-loading';
-
             content.textContent = error.message;
-
         }
-
     };
 
-
-    /*
-    |--------------------------------------------------------------------------
-    | TUTUP MODAL DETAIL
-    |--------------------------------------------------------------------------
-    */
-
     window.closeApplicantDetail = function () {
-
         const modal = element('applicantDetailModal');
 
         if (modal) {
@@ -3365,341 +2596,196 @@
         }
 
         document.body.style.overflow = '';
-
     };
 
-
-    /*
-    |--------------------------------------------------------------------------
-    | EDIT PELAMAR
-    |--------------------------------------------------------------------------
-    */
-
-    window.editApplicant = async function (id) {
-
-        try {
-
-            const applicant = await fetchApplicant(id);
-
-            const form = element('applicantForm');
-
-            const modal = element('applicantFormModal');
-
-
-            if (!form || !modal) {
-                throw new Error('Form edit pelamar tidak ditemukan.');
-            }
-
-
-            form.reset();
-
-
-            form.action =
-
-                `${applicantBaseUrl}/${encodeURIComponent(id)}`;
-
-
-            const method = element('applicantMethod');
-
-            method.disabled = false;
-
-            method.value = 'PUT';
-
-
-            /*
-            |--------------------------------------------------------------------------
-            | ISI DATA FORM
-            |--------------------------------------------------------------------------
-            */
-
-            const fields = [
-
-                'full_name',
-
-                'email',
-
-                'phone',
-
-                'birth_place',
-
-                'birth_date',
-
-                'gender',
-
-                'domicile',
-
-                'address',
-
-                'branch',
-
-                'position',
-
-                'availability',
-
-                'education',
-
-                'university',
-
-                'status'
-
-            ];
-
-
-            fields.forEach(function (field) {
-
-                const input = element('app_' + field);
-
-                if (!input) {
-                    return;
-                }
-
-                let value = applicant[field] ?? '';
-
-                if (input.type === 'date' && value) {
-                    value = String(value).substring(0, 10);
-                }
-
-                input.value = value;
-
-            });
-
-
-            /*
-            |--------------------------------------------------------------------------
-            | AKUN TIDAK DAPAT DIGANTI SAAT EDIT
-            |--------------------------------------------------------------------------
-            */
-
-            const userSelect = element('app_user_id');
-
-            if (userSelect) {
-
-                userSelect.disabled = true;
-
-                userSelect.required = false;
-
-                userSelect.value = applicant.user_id ?? '';
-
-            }
-
-
-            /*
-            |--------------------------------------------------------------------------
-            | PERSETUJUAN
-            |--------------------------------------------------------------------------
-            */
-
-            const agreement = element('app_agreement');
-
-            if (agreement) {
-
-                agreement.checked = Boolean(applicant.agreement);
-
-            }
-
-
-            /*
-            |--------------------------------------------------------------------------
-            | DOKUMEN TIDAK WAJIB DIUNGGAH ULANG
-            |--------------------------------------------------------------------------
-            */
-
-            ['cv', 'transcript', 'photo'].forEach(function (id) {
-
-                const input = element('app_' + id);
-
-                if (input) {
-                    input.required = false;
-                }
-
-            });
-
-
-            element('applicantFormTitle').textContent =
-                'Edit Data Pelamar';
-
-
-            element('applicantSubmitButton').disabled = false;
-
-            element('applicantSubmitButton').textContent =
-                'Simpan Perubahan';
-
-
-            modal.style.display = 'block';
-
-            document.body.style.overflow = 'hidden';
-
-
-        } catch (error) {
-
-            alert(error.message);
-
+    window.changeApplicantStatus = async function (id) {
+        const modal = element('applicantStatusModal');
+        const form = element('applicantStatusForm');
+        const name = element('statusApplicantName');
+        const position = element('statusApplicantPosition');
+        const statusSelect = element('applicant_status');
+        const submitButton = element('applicantStatusSubmitButton');
+
+        if (!modal || !form || !statusSelect) {
+            alert('Form perubahan status tidak ditemukan.');
+            return;
         }
 
+        name.textContent = 'Memuat data pelamar...';
+        position.textContent = 'Posisi: -';
+
+        if (submitButton) {
+            submitButton.disabled = true;
+            submitButton.textContent = 'Memuat...';
+        }
+
+        modal.style.display = 'block';
+        modal.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+
+        try {
+            const applicant = await fetchApplicant(id);
+
+            if (applicant.job_type && applicant.job_type !== 'staff') {
+                throw new Error(
+                    'Perubahan status ini hanya tersedia untuk pelamar staff.'
+                );
+            }
+
+            name.textContent =
+                applicant.full_name || 'Pelamar #' + id;
+
+            position.textContent =
+                'Posisi: ' + (applicant.position || '-');
+
+            const currentStatus = String(applicant.status || '')
+                .trim()
+                .toLowerCase();
+
+            const acceptedStatuses = [
+                'diterima',
+                'lolos',
+                'lulus',
+                'accepted',
+                'passed',
+                'qualified'
+            ];
+
+            const rejectedStatuses = [
+                'ditolak',
+                'rejected',
+                'gagal',
+                'failed'
+            ];
+
+            if (acceptedStatuses.includes(currentStatus)) {
+                statusSelect.value = 'diterima';
+            } else if (rejectedStatuses.includes(currentStatus)) {
+                statusSelect.value = 'ditolak';
+            } else {
+                statusSelect.value = 'submitted';
+            }
+
+            form.action =
+                `${applicantBaseUrl}/${encodeURIComponent(id)}/status`;
+
+            if (submitButton) {
+                submitButton.disabled = false;
+                submitButton.textContent = 'Simpan Status';
+            }
+
+        } catch (error) {
+            window.closeApplicantStatusModal();
+            alert(error.message);
+        }
     };
 
+    window.closeApplicantStatusModal = function () {
+        const modal = element('applicantStatusModal');
 
-    /*
-    |--------------------------------------------------------------------------
-    | HAPUS PELAMAR
-    |--------------------------------------------------------------------------
-    */
+        if (modal) {
+            modal.style.display = 'none';
+            modal.setAttribute('aria-hidden', 'true');
+        }
+
+        document.body.style.overflow = '';
+    };
 
     window.deleteApplicant = function (id) {
-
         const confirmed = confirm(
-
             'Apakah kamu yakin ingin menghapus data lamaran ini? ' +
-
             'Akun pengguna tidak akan ikut dihapus.'
-
         );
-
 
         if (!confirmed) {
             return;
         }
 
-
         const form = element('applicantDeleteForm');
 
-
         if (!form) {
-
             alert('Form hapus tidak ditemukan.');
-
             return;
-
         }
 
-
         form.action =
-
             `${applicantBaseUrl}/${encodeURIComponent(id)}`;
 
-
         form.submit();
-
     };
-
-
-    /*
-    |--------------------------------------------------------------------------
-    | AUTO ISI NAMA DAN EMAIL DARI AKUN
-    |--------------------------------------------------------------------------
-    */
 
     element('app_user_id')?.addEventListener(
         'change',
         function () {
-
             const selected = this.options[this.selectedIndex];
 
             if (!selected || !selected.value) {
                 return;
             }
 
-
             const name = element('app_full_name');
-
             const email = element('app_email');
 
-
             if (name) {
-
                 name.value = selected.dataset.name || '';
-
             }
-
 
             if (email) {
-
                 email.value = selected.dataset.email || '';
-
             }
-
         }
     );
 
-
-    /*
-    |--------------------------------------------------------------------------
-    | MODAL OVERLAY
-    |--------------------------------------------------------------------------
-    */
-
     document.addEventListener('click', function (event) {
-
         if (event.target === element('applicantFormModal')) {
-
             window.closeApplicantModal();
-
         }
 
         if (event.target === element('applicantDetailModal')) {
-
             window.closeApplicantDetail();
-
         }
 
+        if (event.target === element('applicantStatusModal')) {
+            window.closeApplicantStatusModal();
+        }
     });
-
-
-    /*
-    |--------------------------------------------------------------------------
-    | ESCAPE KEY
-    |--------------------------------------------------------------------------
-    */
 
     document.addEventListener('keydown', function (event) {
-
         if (event.key === 'Escape') {
-
             closeSidebar();
-
             window.closeApplicantModal();
-
             window.closeApplicantDetail();
-
+            window.closeApplicantStatusModal();
         }
-
     });
-
-
-    /*
-    |--------------------------------------------------------------------------
-    | CEGAH SUBMIT BERULANG
-    |--------------------------------------------------------------------------
-    */
 
     element('applicantForm')?.addEventListener(
         'submit',
         function () {
-
             const button = element('applicantSubmitButton');
 
             if (button) {
-
                 button.disabled = true;
-
                 button.textContent = 'Menyimpan...';
-
             }
-
         }
     );
 
+    element('applicantStatusForm')?.addEventListener(
+        'submit',
+        function () {
+            const button = element('applicantStatusSubmitButton');
 
-    /*
-    |--------------------------------------------------------------------------
-    | INITIALIZE
-    |--------------------------------------------------------------------------
-    */
+            if (button) {
+                button.disabled = true;
+                button.textContent = 'Menyimpan...';
+            }
+        }
+    );
 
     closeSidebar();
 
 })();
-
 </script>
 
 </body>

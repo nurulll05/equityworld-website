@@ -606,6 +606,45 @@ class ApplicantController extends Controller
 
     /*
     |--------------------------------------------------------------------------
+    | UPDATE STATUS PELAMAR STAFF OLEH HRD
+    |--------------------------------------------------------------------------
+    */
+
+    public function updateStatus(Request $request, $id)
+    {
+        // Validasi status yang boleh dipilih HRD.
+        $validated = $request->validate([
+            'status' => [
+                'required',
+                Rule::in([
+                    'submitted',
+                    'diterima',
+                    'ditolak',
+                ]),
+            ],
+        ]);
+
+        // Pastikan hanya data pelamar STAFF yang diubah.
+        $applicant = JobApplication::where('job_type', 'staff')
+            ->findOrFail($id);
+
+        // Simpan perubahan status.
+        DB::transaction(function () use ($applicant, $validated) {
+            $applicant->update([
+                'status' => $validated['status'],
+            ]);
+        });
+
+        return redirect()
+            ->route('hrd.applicants.staff.index')
+            ->with(
+                'success',
+                'Status pelamar berhasil diperbarui.'
+            );
+    }
+
+    /*
+    |--------------------------------------------------------------------------
     | 9. FORM EDIT PELAMAR
     |--------------------------------------------------------------------------
     */

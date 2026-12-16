@@ -1,15 +1,6 @@
-
 @php
-    /*
-    |--------------------------------------------------------------------------
-    | HRD - LAPORAN DATA PELAMAR
-    | EXECUTIVE REPORTING & ANALYTICS
-    |--------------------------------------------------------------------------
-    */
-
     $user = auth()->user();
-
-    $displayName = $user->name ?? 'HRD';
+    $displayName = $user?->name ?? 'HRD';
     $avatar = strtoupper(substr($displayName, 0, 1));
 
     $reportSummary = $reportSummary ?? [
@@ -18,11 +9,13 @@
         'internship' => 0,
         'passed' => 0,
         'rejected' => 0,
+        'pending' => 0,
         'in_process' => 0,
+        'other' => 0,
     ];
 
     $reportRows = $reportRows ?? collect();
-    $chartMonths = $chartMonths ?? [];
+    $chartMonths = collect($chartMonths ?? []);
 
     $reportFrom = $reportFrom ?? '';
     $reportTo = $reportTo ?? '';
@@ -30,39 +23,108 @@
 
     $chartMax = max(1, (int) ($chartMax ?? 1));
 
-    $whatIfForm = $whatIfForm ?? [
-        'job_type' => 'all',
-        'branch' => '',
-        'target_hires' => 10,
-        'pass_rate' => 25,
+    $waitingTotal =
+        ($reportSummary['pending'] ?? 0) +
+        ($reportSummary['in_process'] ?? 0);
+
+    $firstItem = method_exists($reportRows, 'firstItem')
+        ? ($reportRows->firstItem() ?? 1)
+        : 1;
+
+    $menus = [
+        'MENU UTAMA' => [
+            ['hrd.dashboard', 'hrd.dashboard', '⌂', 'Dashboard'],
+        ],
+        'MANAJEMEN PROGRAM' => [
+            ['hrd.programs.internship.index', 'hrd.programs.internship.*', '▤', 'Program Magang'],
+            ['hrd.programs.vacancies.index', 'hrd.programs.vacancies.*', '▣', 'Lowongan Pekerjaan'],
+        ],
+        'DATA PENDAFTARAN' => [
+            ['hrd.applicants.internship.index', 'hrd.applicants.internship.*', '♙', 'Pendaftar Magang'],
+            ['hrd.applicants.staff.index', 'hrd.applicants.staff.*', '♧', 'Pelamar Kerja'],
+        ],
+        'PROSES SELEKSI' => [
+            ['hrd.selection.schedule', 'hrd.selection.schedule*', '▦', 'Jadwal Seleksi'],
+        ],
+        'PELAPORAN' => [
+            ['hrd.reports.index', 'hrd.reports.*', '▥', 'Laporan Data Pelamar'],
+        ],
     ];
 
-    $whatIfResult = $whatIfResult ?? [
-        'actual_candidates' => 0,
-        'estimated_accepted' => 0,
-        'required_candidates' => 0,
-        'additional_candidates' => 0,
+    $statistics = [
+        [
+            'label' => 'Total Pendaftar',
+            'value' => $reportSummary['total'] ?? 0,
+            'description' => 'Seluruh pendaftaran sesuai filter.',
+            'color' => '#102b50',
+        ],
+        [
+            'label' => 'Pendaftar Staff',
+            'value' => $reportSummary['staff'] ?? 0,
+            'description' => 'Pendaftaran posisi pekerjaan.',
+            'color' => '#3975c6',
+        ],
+        [
+            'label' => 'Pendaftar Magang',
+            'value' => $reportSummary['internship'] ?? 0,
+            'description' => 'Pendaftaran program magang.',
+            'color' => '#7955be',
+        ],
+        [
+            'label' => 'Pelamar Diterima',
+            'value' => $reportSummary['passed'] ?? 0,
+            'description' => 'Pelamar dengan status diterima.',
+            'color' => '#16865b',
+        ],
+        [
+            'label' => 'Pelamar Ditolak',
+            'value' => $reportSummary['rejected'] ?? 0,
+            'description' => 'Pelamar dengan status ditolak.',
+            'color' => '#c84c4c',
+        ],
+        [
+            'label' => 'Menunggu / Dalam Proses',
+            'value' => $waitingTotal,
+            'description' => 'Pelamar yang belum memperoleh keputusan.',
+            'color' => '#e88918',
+        ],
     ];
 
-    $sieCourse = $sieCourse ?? [];
-    $sieCpmks = $sieCpmks ?? [];
-    $etlMetrics = $etlMetrics ?? [];
-
+    $statusGroups = [
+        'lolos' => [
+            'lolos', 'lulus', 'diterima',
+            'accepted', 'passed', 'qualified',
+        ],
+        'ditolak' => [
+            'ditolak', 'rejected', 'gagal', 'failed',
+        ],
+        'pending' => [
+            '', 'submitted', 'pending', 'menunggu',
+            'baru', 'belum_ditinjau',
+        ],
+        'proses' => [
+            'diproses', 'proses', 'review', 'screening',
+            'administrasi', 'tes', 'interview', 'wawancara',
+        ],
+    ];
 @endphp
 
 <!DOCTYPE html>
 <html lang="id">
 
 <head>
-
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
     <title>Laporan Rekrutmen | Equityworld Futures</title>
 
     <style>
-
         :root {
             --navy: #102b50;
             --navy-dark: #0b203c;
@@ -94,9 +156,7 @@
             text-decoration: none;
         }
 
-        button,
-        input,
-        select {
+        button, input, select {
             font: inherit;
         }
 
@@ -104,7 +164,11 @@
             cursor: pointer;
         }
 
-        /* LAYOUT */
+        [hidden] {
+            display: none !important;
+        }
+
+        /* LAYOUT UTAMA */
 
         .app-shell {
             min-height: 100vh;
@@ -119,23 +183,34 @@
             flex-direction: column;
             background: var(--navy-dark);
             color: #dce6f4;
+            transition: transform .25s ease;
         }
 
         .main {
             min-height: 100vh;
             margin-left: 245px;
+            transition: margin-left .25s ease;
+        }
+
+        .app-shell.sidebar-collapsed .sidebar {
+            transform: translateX(-100%);
+        }
+
+        .app-shell.sidebar-collapsed .main {
+            margin-left: 0;
         }
 
         .page-content {
+            width: 100%;
             max-width: 1600px;
             padding: 25px 29px 35px;
             margin: auto;
         }
 
-        /* BRAND */
+        /* BRAND SIDEBAR */
 
         .brand {
-            min-height: 75px;
+            min-height: 82px;
             display: flex;
             align-items: center;
             gap: 11px;
@@ -161,16 +236,21 @@
             font-size: 9px;
         }
 
-        /* SIDEBAR */
+        /* MENU SIDEBAR */
 
         .sidebar-content {
             flex: 1;
             padding: 19px 12px;
             overflow-y: auto;
+            scrollbar-width: none;
+        }
+
+        .sidebar-content::-webkit-scrollbar {
+            display: none;
         }
 
         .menu-heading {
-            padding: 15px 11px 8px;
+            padding: 16px 11px 9px;
             color: #8296b2;
             font-size: 9px;
             font-weight: 700;
@@ -181,6 +261,7 @@
             display: flex;
             align-items: center;
             gap: 11px;
+            min-height: 42px;
             padding: 11px 12px;
             margin-bottom: 4px;
             border-radius: 7px;
@@ -203,11 +284,14 @@
         .nav-icon {
             width: 18px;
             text-align: center;
+            font-size: 15px;
+            flex-shrink: 0;
         }
 
-        /* PROFILE */
+        /* PROFIL SIDEBAR */
 
         .sidebar-footer {
+            position: relative;
             padding: 15px;
             border-top: 1px solid rgba(255,255,255,.09);
         }
@@ -225,11 +309,16 @@
             display: none;
         }
 
+        .sidebar-profile-trigger::marker {
+            content: "";
+        }
+
         .avatar {
             width: 34px;
             height: 34px;
             display: grid;
             place-items: center;
+            flex-shrink: 0;
             border-radius: 50%;
             background: var(--orange);
             color: white;
@@ -238,16 +327,21 @@
 
         .sidebar-user-info {
             flex: 1;
+            min-width: 0;
         }
 
         .sidebar-user-name {
+            overflow: hidden;
+            color: white;
             font-size: 11px;
             font-weight: 700;
+            text-overflow: ellipsis;
+            white-space: nowrap;
         }
 
         .sidebar-user-role {
             margin-top: 3px;
-            color: #91a5bf;
+            color: #aabbd0;
             font-size: 9px;
         }
 
@@ -255,12 +349,21 @@
             position: absolute;
             bottom: 75px;
             left: 15px;
+            z-index: 110;
             width: 215px;
             padding: 12px;
             border-radius: 10px;
             background: white;
             color: var(--navy);
             box-shadow: 0 10px 30px rgba(0,0,0,.2);
+        }
+
+        .sidebar-profile-chevron {
+            transition: transform .2s;
+        }
+
+        .sidebar-profile-dropdown[open] .sidebar-profile-chevron {
+            transform: rotate(180deg);
         }
 
         .logout-button {
@@ -272,6 +375,14 @@
             color: #c0392b;
             font-size: 11px;
             font-weight: 700;
+        }
+
+        .logout-button:hover {
+            background: #ffe2e0;
+        }
+
+        .sidebar-overlay {
+            display: none;
         }
 
         /* TOPBAR */
@@ -333,17 +444,28 @@
         }
 
         .mobile-toggle {
-            display: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 38px;
+            height: 38px;
             border: 0;
-            background: none;
+            border-radius: 8px;
+            background: transparent;
             color: var(--navy);
             font-size: 23px;
+        }
+
+        .mobile-toggle:hover {
+            background: #f1f4f8;
         }
 
         /* WELCOME */
 
         .welcome {
             min-height: 130px;
+            position: relative;
+            overflow: hidden;
             padding: 26px 28px;
             margin-bottom: 23px;
             border-radius: 11px;
@@ -380,6 +502,7 @@
             border: 1px solid var(--border);
             border-radius: 10px;
             background: white;
+            box-shadow: 0 3px 12px rgba(16,43,80,.025);
         }
 
         .card-header {
@@ -392,21 +515,15 @@
 
         .card-title {
             color: var(--navy);
-            font-size: 12px;
+            font-size: 13px;
             font-weight: 800;
         }
 
         .card-description {
             margin-top: 5px;
             color: var(--muted);
-            font-size: 9px;
+            font-size: 10px;
             line-height: 1.6;
-        }
-
-        .period-label {
-            color: #e88918;
-            font-size: 9px;
-            font-weight: 700;
         }
 
         /* BUTTON */
@@ -422,8 +539,13 @@
             border-radius: 7px;
             background: white;
             color: var(--navy);
-            font-size: 10px;
+            font-size: 11px;
             font-weight: 700;
+            transition: .2s;
+        }
+
+        .button:hover {
+            background: #f5f7fb;
         }
 
         .button-orange {
@@ -434,9 +556,10 @@
 
         .button-orange:hover {
             background: #e7830b;
+            color: white;
         }
 
-        /* FORM */
+        /* FILTER */
 
         .form-control {
             width: 100%;
@@ -459,13 +582,13 @@
             display: block;
             margin-bottom: 7px;
             color: #344861;
-            font-size: 10px;
+            font-size: 11px;
             font-weight: 700;
         }
 
         .filter-grid {
             display: grid;
-            grid-template-columns: repeat(3,minmax(0,1fr));
+            grid-template-columns: repeat(3, minmax(0,1fr));
             gap: 13px;
             align-items: end;
         }
@@ -474,13 +597,14 @@
             display: flex;
             gap: 8px;
             flex-wrap: wrap;
+            grid-column: 1 / -1;
         }
 
-        /* KPI */
+        /* STATISTIK */
 
         .stats-grid {
             display: grid;
-            grid-template-columns: repeat(4,minmax(0,1fr));
+            grid-template-columns: repeat(3, minmax(0,1fr));
             gap: 14px;
             margin-bottom: 23px;
         }
@@ -495,7 +619,7 @@
 
         .stat-label {
             color: #78879a;
-            font-size: 10px;
+            font-size: 11px;
             font-weight: 600;
         }
 
@@ -507,8 +631,8 @@
         }
 
         .stat-description {
-            color: #9aa4b2;
-            font-size: 9px;
+            color: #8793a5;
+            font-size: 10px;
             line-height: 1.6;
         }
 
@@ -521,7 +645,7 @@
 
         .applicant-table {
             width: 100%;
-            min-width: 800px;
+            min-width: 700px;
             border-collapse: collapse;
         }
 
@@ -530,7 +654,7 @@
             border-bottom: 1px solid var(--border);
             background: #f7f9fc;
             color: #8592a5;
-            font-size: 9px;
+            font-size: 10px;
             font-weight: 700;
             text-align: left;
             white-space: nowrap;
@@ -540,20 +664,17 @@
             padding: 13px 10px;
             border-bottom: 1px solid #edf0f5;
             color: #53657b;
-            font-size: 10px;
+            font-size: 11px;
             vertical-align: middle;
+        }
+
+        .applicant-table tbody tr:hover {
+            background: #fafbfc;
         }
 
         .applicant-name {
             color: var(--navy);
             font-weight: 700;
-        }
-
-        .muted {
-            display: block;
-            margin-top: 4px;
-            color: #9aa5b3;
-            font-size: 9px;
         }
 
         /* STATUS */
@@ -587,7 +708,7 @@
             color: var(--blue);
         }
 
-        /* MONTHLY CHART */
+        /* GRAFIK BULANAN */
 
         .monthly-chart {
             display: flex;
@@ -597,19 +718,19 @@
 
         .chart-row {
             display: grid;
-            grid-template-columns: 100px 1fr 55px;
+            grid-template-columns: 110px 1fr 55px;
             align-items: center;
             gap: 12px;
         }
 
         .chart-label {
             color: #64748b;
-            font-size: 10px;
+            font-size: 11px;
             font-weight: 600;
         }
 
         .chart-track {
-            height: 12px;
+            height: 13px;
             overflow: hidden;
             border-radius: 20px;
             background: #edf1f7;
@@ -620,57 +741,14 @@
             min-width: 0;
             border-radius: 20px;
             background: linear-gradient(90deg, #102b50, #f7941d);
+            transition: width .3s ease;
         }
 
         .chart-value {
             color: var(--navy);
-            font-size: 10px;
+            font-size: 11px;
             font-weight: 800;
             text-align: right;
-        }
-
-        /* WHAT IF */
-
-        .whatif-grid {
-            display: grid;
-            grid-template-columns: repeat(4,minmax(0,1fr));
-            gap: 13px;
-            margin-top: 20px;
-        }
-
-        /* ETL */
-
-        .etl-grid {
-            display: grid;
-            grid-template-columns: repeat(3,minmax(0,1fr));
-            gap: 13px;
-        }
-
-        .etl-card {
-            padding: 17px;
-            border: 1px solid var(--border);
-            border-radius: 9px;
-            background: #f8f9fc;
-        }
-
-        .etl-stage {
-            color: #e88918;
-            font-size: 10px;
-            font-weight: 800;
-            letter-spacing: .5px;
-        }
-
-        .etl-number {
-            margin: 10px 0;
-            color: var(--navy);
-            font-size: 25px;
-            font-weight: 800;
-        }
-
-        .etl-description {
-            color: #78879a;
-            font-size: 10px;
-            line-height: 1.7;
         }
 
         /* EMPTY STATE */
@@ -687,16 +765,16 @@
             display: block;
             margin-bottom: 7px;
             color: var(--navy);
-            font-size: 11px;
+            font-size: 12px;
         }
 
         .empty-state p {
             color: var(--muted);
-            font-size: 10px;
+            font-size: 11px;
             line-height: 1.7;
         }
 
-        /* NOTE */
+        /* NOTIFIKASI */
 
         .note {
             padding: 12px 14px;
@@ -704,8 +782,69 @@
             border-radius: 7px;
             background: #f4f7fc;
             color: #627895;
-            font-size: 10px;
+            font-size: 11px;
             line-height: 1.7;
+        }
+
+        .alert {
+            padding: 12px 14px;
+            margin-bottom: 15px;
+            border-radius: 7px;
+            font-size: 11px;
+            line-height: 1.7;
+        }
+
+        .alert-success {
+            background: #e5f6ee;
+            color: #16865b;
+        }
+
+        .alert-danger {
+            background: #fff1f0;
+            color: #c0392b;
+        }
+
+        /* PAGINATION */
+
+        .pagination-wrapper {
+            display: flex;
+            justify-content: center;
+            margin-top: 18px;
+            overflow-x: auto;
+        }
+
+        .pagination {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            list-style: none;
+        }
+
+        .page-link {
+            display: block;
+            padding: 8px 11px;
+            border: 1px solid var(--border);
+            border-radius: 5px;
+            background: white;
+            color: var(--navy);
+        }
+
+        .page-item.active .page-link {
+            background: var(--navy);
+            border-color: var(--navy);
+            color: white;
+        }
+
+        .page-item.disabled .page-link {
+            color: #aab6c4;
+        }
+
+        /* EKSPOR */
+
+        .export-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
         }
 
         /* FOOTER */
@@ -719,18 +858,17 @@
             border-radius: 8px;
             background: #eaf1ff;
             color: #627895;
-            font-size: 9px;
-            line-height: 1.6;
+            font-size: 10px;
+            line-height: 1.7;
         }
 
         .footer strong {
             color: var(--navy);
         }
 
-        /* RESPONSIVE */
+        /* RESPONSIVE TABLET */
 
-        @media(max-width:1100px) {
-
+        @media (max-width: 1100px) {
             .stats-grid {
                 grid-template-columns: repeat(2,minmax(0,1fr));
             }
@@ -738,38 +876,40 @@
             .filter-grid {
                 grid-template-columns: repeat(2,minmax(0,1fr));
             }
-
-            .whatif-grid {
-                grid-template-columns: repeat(2,minmax(0,1fr));
-            }
-
         }
 
-        @media(max-width:760px) {
+        /* RESPONSIVE MOBILE */
 
+        @media (max-width: 760px) {
             .sidebar {
                 transform: translateX(-100%);
-                transition: transform .25s;
             }
 
             .app-shell.sidebar-open .sidebar {
                 transform: translateX(0);
             }
 
-            .app-shell.sidebar-open::before {
-                content: "";
+            .sidebar-overlay {
+                display: block;
                 position: fixed;
                 inset: 0;
                 z-index: 90;
                 background: rgba(11,32,60,.55);
+                opacity: 0;
+                visibility: hidden;
+                pointer-events: none;
+                transition: .2s;
+            }
+
+            .app-shell.sidebar-open .sidebar-overlay {
+                opacity: 1;
+                visibility: visible;
+                pointer-events: auto;
             }
 
             .main {
+                width: 100%;
                 margin-left: 0;
-            }
-
-            .mobile-toggle {
-                display: block;
             }
 
             .topbar {
@@ -794,18 +934,17 @@
                 font-size: 19px;
             }
 
-            .filter-grid,
-            .whatif-grid,
-            .etl-grid {
+            .filter-grid {
                 grid-template-columns: 1fr;
             }
 
             .stats-grid {
                 grid-template-columns: repeat(2,minmax(0,1fr));
+                gap: 10px;
             }
 
             .chart-row {
-                grid-template-columns: 75px 1fr 40px;
+                grid-template-columns: 80px 1fr 40px;
                 gap: 7px;
             }
 
@@ -817,21 +956,100 @@
             .footer {
                 flex-direction: column;
             }
-
         }
 
-    </style>
+        @media (max-width: 420px) {
+            .stat-label {
+                font-size: 10px;
+            }
 
+            .card {
+                padding: 15px;
+            }
+
+            .breadcrumb {
+                font-size: 10px;
+            }
+
+            .stat-number {
+                font-size: 23px;
+            }
+        }
+
+        /* PRINT */
+
+        @media print {
+            @page {
+                size: A4 landscape;
+                margin: 14mm;
+            }
+
+            html, body {
+                background: white !important;
+                color: #172b45 !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+
+            .sidebar,
+            .sidebar-overlay,
+            .topbar,
+            .mobile-toggle,
+            .pagination-wrapper,
+            #reportFilterSection,
+            #detailFilterSection,
+            #reportExportSection {
+                display: none !important;
+            }
+
+            .main {
+                width: 100% !important;
+                margin: 0 !important;
+            }
+
+            .page-content {
+                width: 100% !important;
+                max-width: none !important;
+                padding: 0 !important;
+            }
+
+            .card {
+                box-shadow: none !important;
+                break-inside: auto;
+            }
+
+            .applicant-table {
+                min-width: 0 !important;
+            }
+
+            .applicant-table thead {
+                display: table-header-group;
+            }
+
+            .applicant-table tr {
+                break-inside: avoid;
+            }
+
+            .applicant-table th,
+            .applicant-table td {
+                padding: 6px 5px !important;
+                font-size: 8px !important;
+            }
+
+            .note {
+                display: none !important;
+            }
+        }
+    </style>
 </head>
 
 <body>
 
 <div class="app-shell" id="appShell">
 
-
     {{-- SIDEBAR --}}
 
-    <aside class="sidebar">
+    <aside class="sidebar" id="hrdSidebar">
 
         <div class="brand">
 
@@ -842,97 +1060,78 @@
             >
 
             <div>
-                <div class="brand-name">PT. Equityworld Futures</div>
-                <div class="brand-sub">HRD & Recruitment Portal</div>
+                <div class="brand-name">
+                    PT. Equityworld Futures
+                </div>
+
+                <div class="brand-sub">
+                    HRD & Recruitment Portal
+                </div>
             </div>
 
         </div>
 
+        <nav class="sidebar-content">
 
-        <div class="sidebar-content">
+            @foreach($menus as $heading => $items)
 
-            <div class="menu-heading">MENU UTAMA</div>
+                <div class="menu-heading">
+                    {{ $heading }}
+                </div>
 
-            <a href="{{ route('hrd.dashboard', ['page' => 'home']) }}"
-               class="nav-link">
-                <span class="nav-icon">⌂</span>
-                Dashboard
-            </a>
+                @foreach($items as $item)
 
+                    <a
+                        href="{{ route($item[0]) }}"
+                        class="nav-link {{ request()->routeIs($item[1]) ? 'active' : '' }}"
+                        @if(request()->routeIs($item[1]))
+                            aria-current="page"
+                        @endif
+                    >
+                        <span class="nav-icon">
+                            {{ $item[2] }}
+                        </span>
 
-            <div class="menu-heading">MANAJEMEN PROGRAM</div>
+                        <span>
+                            {{ $item[3] }}
+                        </span>
+                    </a>
 
-            <a href="{{ route('hrd.programs.internship.index') }}"
-               class="nav-link">
-                <span class="nav-icon">▤</span>
-                Program Magang
-            </a>
+                @endforeach
 
-            <a href="{{ route('hrd.programs.vacancies.index') }}"
-               class="nav-link">
-                <span class="nav-icon">▣</span>
-                Lowongan Pekerjaan
-            </a>
+            @endforeach
 
+        </nav>
 
-            <div class="menu-heading">DATA PENDAFTARAN</div>
-
-            <a href="{{ route('hrd.dashboard', ['page' => 'internship']) }}"
-               class="nav-link">
-                <span class="nav-icon">♙</span>
-                Pendaftar Magang
-            </a>
-
-            <a href="{{ route('hrd.dashboard', ['page' => 'applicants']) }}"
-               class="nav-link">
-                <span class="nav-icon">♧</span>
-                Pelamar Kerja
-            </a>
-
-
-            <div class="menu-heading">PROSES SELEKSI</div>
-
-            <a href="{{ route('hrd.dashboard', ['page' => 'schedule']) }}"
-               class="nav-link">
-                <span class="nav-icon">▦</span>
-                Jadwal Seleksi
-            </a>
-
-            <a href="{{ route('hrd.dashboard', ['page' => 'results']) }}"
-               class="nav-link">
-                <span class="nav-icon">✓</span>
-                Hasil Seleksi
-            </a>
-
-
-            <div class="menu-heading">PELAPORAN</div>
-
-            <a href="{{ route('hrd.dashboard', ['page' => 'reports']) }}"
-               class="nav-link active">
-                <span class="nav-icon">▥</span>
-                Laporan Data Pelamar
-            </a>
-
-        </div>
-
+        {{-- PROFIL HRD --}}
 
         <div class="sidebar-footer">
 
-            <details>
+            <details class="sidebar-profile-dropdown">
 
                 <summary class="sidebar-profile-trigger">
 
-                    <div class="avatar">{{ $avatar }}</div>
-
-                    <div class="sidebar-user-info">
-                        <div class="sidebar-user-name">{{ $displayName }}</div>
-                        <div class="sidebar-user-role">Human Resource Department</div>
+                    <div class="avatar">
+                        {{ $avatar }}
                     </div>
 
-                    <span>▾</span>
+                    <div class="sidebar-user-info">
+
+                        <div class="sidebar-user-name">
+                            {{ $displayName }}
+                        </div>
+
+                        <div class="sidebar-user-role">
+                            Human Resource Department
+                        </div>
+
+                    </div>
+
+                    <span class="sidebar-profile-chevron">
+                        ▾
+                    </span>
 
                 </summary>
-
 
                 <div class="sidebar-profile-panel">
 
@@ -942,12 +1141,16 @@
                         {{ $displayName }}
                     </p>
 
-                    <form action="{{ route('logout') }}" method="POST">
+                    <form
+                        action="{{ route('logout') }}"
+                        method="POST"
+                    >
                         @csrf
 
                         <button type="submit" class="logout-button">
                             ↪ Keluar dari Dashboard
                         </button>
+
                     </form>
 
                 </div>
@@ -958,10 +1161,19 @@
 
     </aside>
 
+    {{-- OVERLAY --}}
+
+    <div
+        class="sidebar-overlay"
+        id="sidebarOverlay"
+        aria-hidden="true"
+    ></div>
 
     {{-- MAIN CONTENT --}}
 
     <main class="main">
+
+        {{-- TOPBAR --}}
 
         <header class="topbar">
 
@@ -970,97 +1182,125 @@
                 <button
                     type="button"
                     class="mobile-toggle"
-                    onclick="toggleSidebar()"
-                    aria-controls="appShell"
-                    aria-expanded="false"
+                    id="mobileToggle"
+                    aria-controls="hrdSidebar"
+                    aria-expanded="true"
+                    aria-label="Buka atau tutup navigasi"
                 >
                     ☰
                 </button>
 
                 <div class="breadcrumb">
-                    Portal HRD &nbsp;/&nbsp;
+                    Portal HRD &nbsp;/
                     <strong>Laporan Data Pelamar</strong>
                 </div>
 
             </div>
 
-
             <div class="profile">
 
-                <div class="profile-avatar">{{ $avatar }}</div>
+                <div class="profile-avatar">
+                    {{ $avatar }}
+                </div>
 
                 <div>
-                    <div class="profile-name">{{ $displayName }}</div>
-                    <div class="profile-role">Human Resources</div>
+                    <div class="profile-name">
+                        {{ $displayName }}
+                    </div>
+
+                    <div class="profile-role">
+                        Human Resources
+                    </div>
                 </div>
 
             </div>
 
         </header>
 
-
         <div class="page-content">
 
+            {{-- NOTIFIKASI --}}
 
-            {{-- WELCOME --}}
+            @if(session('success'))
+
+                <div class="alert alert-success" role="status">
+                    {{ session('success') }}
+                </div>
+
+            @endif
+
+            @if(session('error'))
+
+                <div class="alert alert-danger" role="alert">
+                    {{ session('error') }}
+                </div>
+
+            @endif
+
+            @if($errors->any())
+
+                <div class="alert alert-danger" role="alert">
+
+                    @foreach($errors->all() as $error)
+                        <div>{{ $error }}</div>
+                    @endforeach
+
+                </div>
+
+            @endif
+
+            {{-- HEADER HALAMAN --}}
 
             <section class="welcome">
 
                 <div class="welcome-label">
-                    EXECUTIVE REPORTING & ANALYTICS
+                    HRD RECRUITMENT REPORT
                 </div>
 
                 <h1>Laporan Rekrutmen</h1>
 
                 <p>
-                    Analisis dan evaluasi kegiatan rekrutmen berdasarkan
-                    jumlah pendaftaran, jenis lamaran, posisi,
-                    periode, dan hasil seleksi.
+                    Kelola laporan pendaftaran Staff dan Magang
+                    berdasarkan periode, posisi, jenis pendaftaran,
+                    dan status lamaran.
                 </p>
 
             </section>
 
+            {{-- FILTER LAPORAN --}}
 
-            {{-- =================================================
-                 FILTER LAPORAN
-            ================================================== --}}
-
-            <section class="card">
+            <section class="card" id="reportFilterSection">
 
                 <div class="card-header">
 
                     <div>
-                        <div class="card-title">
+                        <h2 class="card-title">
                             Filter Laporan Rekrutmen
-                        </div>
+                        </h2>
 
                         <div class="card-description">
                             Tentukan periode dan jenis pendaftaran.
                         </div>
                     </div>
 
-                    <span class="period-label">
-                        REPORT FILTER
-                    </span>
-
                 </div>
-
 
                 <form
                     method="GET"
-                    action="{{ route('hrd.dashboard') }}"
+                    action="{{ route('hrd.reports.index') }}"
                     class="filter-grid"
+                    id="reportFilterForm"
                 >
-
-                    <input type="hidden" name="page" value="reports">
-
 
                     <div>
 
-                        <label>Dari Tanggal</label>
+                        <label for="fromDate">
+                            Dari Tanggal
+                        </label>
 
                         <input
                             type="date"
+                            id="fromDate"
                             name="from"
                             value="{{ $reportFrom }}"
                             class="form-control"
@@ -1068,13 +1308,15 @@
 
                     </div>
 
-
                     <div>
 
-                        <label>Sampai Tanggal</label>
+                        <label for="toDate">
+                            Sampai Tanggal
+                        </label>
 
                         <input
                             type="date"
+                            id="toDate"
                             name="to"
                             value="{{ $reportTo }}"
                             class="form-control"
@@ -1082,22 +1324,33 @@
 
                     </div>
 
-
                     <div>
 
-                        <label>Jenis Pendaftaran</label>
+                        <label for="jobType">
+                            Jenis Pendaftaran
+                        </label>
 
-                        <select name="job_type" class="form-control">
+                        <select
+                            id="jobType"
+                            name="job_type"
+                            class="form-control"
+                        >
 
-                            <option value="">Semua Jenis</option>
+                            <option value="">
+                                Semua Jenis
+                            </option>
 
-                            <option value="staff"
-                                {{ $reportType === 'staff' ? 'selected' : '' }}>
+                            <option
+                                value="staff"
+                                {{ $reportType === 'staff' ? 'selected' : '' }}
+                            >
                                 Staff
                             </option>
 
-                            <option value="internship"
-                                {{ $reportType === 'internship' ? 'selected' : '' }}>
+                            <option
+                                value="internship"
+                                {{ $reportType === 'internship' ? 'selected' : '' }}
+                            >
                                 Magang
                             </option>
 
@@ -1105,15 +1358,17 @@
 
                     </div>
 
-
                     <div class="filter-actions">
 
-                        <button type="submit" class="button button-orange">
+                        <button
+                            type="submit"
+                            class="button button-orange"
+                        >
                             Terapkan Filter
                         </button>
 
                         <a
-                            href="{{ route('hrd.dashboard', ['page' => 'reports']) }}"
+                            href="{{ route('hrd.reports.index') }}"
                             class="button"
                         >
                             Reset
@@ -1125,144 +1380,68 @@
 
             </section>
 
-
-            {{-- =================================================
-                 KPI LAPORAN
-            ================================================== --}}
+            {{-- STATISTIK PENDAFTARAN --}}
 
             <section class="stats-grid">
 
-                <article class="stat-card">
+                @foreach($statistics as $stat)
 
-                    <div class="stat-label">Total Pendaftar</div>
+                    <article class="stat-card">
 
-                    <div class="stat-number">
-                        {{ number_format($reportSummary['total'] ?? 0, 0, ',', '.') }}
-                    </div>
+                        <div class="stat-label">
+                            {{ $stat['label'] }}
+                        </div>
 
-                    <div class="stat-description">
-                        Seluruh pendaftaran sesuai filter.
-                    </div>
+                        <div
+                            class="stat-number"
+                            style="color:{{ $stat['color'] }}"
+                        >
+                            {{ number_format($stat['value'], 0, ',', '.') }}
+                        </div>
 
-                </article>
+                        <div class="stat-description">
+                            {{ $stat['description'] }}
+                        </div>
 
+                    </article>
 
-                <article class="stat-card">
-
-                    <div class="stat-label">Pendaftar Staff</div>
-
-                    <div class="stat-number">
-                        {{ number_format($reportSummary['staff'] ?? 0, 0, ',', '.') }}
-                    </div>
-
-                    <div class="stat-description">
-                        Pendaftaran posisi pekerjaan.
-                    </div>
-
-                </article>
-
-
-                <article class="stat-card">
-
-                    <div class="stat-label">Pendaftar Magang</div>
-
-                    <div class="stat-number">
-                        {{ number_format($reportSummary['internship'] ?? 0, 0, ',', '.') }}
-                    </div>
-
-                    <div class="stat-description">
-                        Pendaftaran program magang.
-                    </div>
-
-                </article>
-
-
-                <article class="stat-card">
-
-                    <div class="stat-label">Pelamar Diterima</div>
-
-                    <div class="stat-number">
-                        {{ number_format($reportSummary['passed'] ?? 0, 0, ',', '.') }}
-                    </div>
-
-                    <div class="stat-description">
-                        Pelamar yang lolos seleksi.
-                    </div>
-
-                </article>
-
-
-                <article class="stat-card">
-
-                    <div class="stat-label">Pelamar Ditolak</div>
-
-                    <div class="stat-number">
-                        {{ number_format($reportSummary['rejected'] ?? 0, 0, ',', '.') }}
-                    </div>
-
-                    <div class="stat-description">
-                        Pelamar yang tidak lolos.
-                    </div>
-
-                </article>
-
-
-                <article class="stat-card">
-
-                    <div class="stat-label">Dalam Proses</div>
-
-                    <div class="stat-number">
-                        {{ number_format($reportSummary['in_process'] ?? 0, 0, ',', '.') }}
-                    </div>
-
-                    <div class="stat-description">
-                        Pelamar yang masih diproses.
-                    </div>
-
-                </article>
+                @endforeach
 
             </section>
 
-
-            {{-- =================================================
-                 GRAFIK PENDAFTARAN BULANAN
-            ================================================== --}}
+            {{-- GRAFIK PENDAFTARAN BULANAN --}}
 
             <section class="card">
 
                 <div class="card-header">
 
                     <div>
-                        <div class="card-title">
+
+                        <h2 class="card-title">
                             Grafik Pendaftaran Bulanan
-                        </div>
+                        </h2>
 
                         <div class="card-description">
                             Perbandingan jumlah pendaftar setiap bulan.
                         </div>
-                    </div>
 
-                    <span class="period-label">
-                        MONTHLY ANALYTICS
-                    </span>
+                    </div>
 
                 </div>
 
-
-                @if(count($chartMonths) > 0)
+                @if($chartMonths->isNotEmpty())
 
                     <div class="monthly-chart">
 
                         @foreach($chartMonths as $month)
 
                             @php
-
                                 $total = (int) ($month['total'] ?? 0);
 
-                                $barWidth = $chartMax > 0
-                                    ? min(100, ($total / $chartMax) * 100)
-                                    : 0;
-
+                                $barWidth = max(
+                                    0,
+                                    min(100, ($total / $chartMax) * 100)
+                                );
                             @endphp
 
                             <div class="chart-row">
@@ -1293,46 +1472,47 @@
                 @else
 
                     <div class="empty-state">
+
                         <strong>Belum Ada Data Grafik</strong>
+
                         <p>
-                            Grafik akan terbentuk setelah data pendaftaran tersedia.
+                            Grafik akan muncul setelah data
+                            pendaftaran tersedia.
                         </p>
+
                     </div>
 
                 @endif
 
             </section>
 
-
-            {{-- =================================================
-                 REKAPITULASI BULANAN
-            ================================================== --}}
+            {{-- REKAPITULASI BULANAN --}}
 
             <section class="card">
 
                 <div class="card-header">
 
                     <div>
-                        <div class="card-title">
+
+                        <h2 class="card-title">
                             Rekapitulasi Pendaftaran Bulanan
-                        </div>
+                        </h2>
 
                         <div class="card-description">
-                            Perbandingan pendaftar, penerimaan, penolakan,
-                            Staff, dan Magang.
+                            Rekap jumlah pendaftar, penerimaan,
+                            penolakan, Staff, dan Magang.
                         </div>
-                    </div>
 
-                    <span class="period-label">
-                        MONTHLY REPORT
-                    </span>
+                    </div>
 
                 </div>
 
-
                 <div class="table-wrap">
 
-                    <table class="applicant-table" id="reportTable">
+                    <table
+                        class="applicant-table"
+                        id="reportTable"
+                    >
 
                         <thead>
 
@@ -1346,7 +1526,6 @@
                             </tr>
 
                         </thead>
-
 
                         <tbody>
 
@@ -1384,15 +1563,24 @@
 
                             @empty
 
-                                <tr>
+                                <tr data-empty-row="true">
+
                                     <td colspan="6">
+
                                         <div class="empty-state">
-                                            <strong>Belum Ada Rekap Bulanan</strong>
+
+                                            <strong>
+                                                Belum Ada Rekap Bulanan
+                                            </strong>
+
                                             <p>
                                                 Data bulanan belum tersedia.
                                             </p>
+
                                         </div>
+
                                     </td>
+
                                 </tr>
 
                             @endforelse
@@ -1403,65 +1591,71 @@
 
                 </div>
 
-
                 <div class="note">
-                    Sumber data: tabel job_applications.
-                    Rekap mengikuti hasil agregasi DashboardController.
+                    Rekapitulasi menggunakan data pada tabel
+                    job_applications berdasarkan tanggal pendaftaran.
                 </div>
 
             </section>
 
-
-            {{-- =================================================
-                 DETAIL DATA PELAMAR
-            ================================================== --}}
+            {{-- DETAIL DATA PELAMAR --}}
 
             <section class="card">
 
                 <div class="card-header">
 
                     <div>
-                        <div class="card-title">
+
+                        <h2 class="card-title">
                             Detail Data Pendaftaran
-                        </div>
+                        </h2>
 
                         <div class="card-description">
-                            Data pelamar sesuai periode dan jenis pendaftaran.
+                            Data pelamar sesuai periode dan
+                            jenis pendaftaran yang dipilih.
                         </div>
-                    </div>
 
-                    <span class="period-label">
-                        APPLICANT DETAILS
-                    </span>
+                    </div>
 
                 </div>
 
+                {{-- PENCARIAN DAN FILTER STATUS --}}
 
-                {{-- FILTER POSISI DAN STATUS --}}
-
-                <div class="filter-grid" style="margin-bottom:18px">
+                <div
+                    class="filter-grid"
+                    id="detailFilterSection"
+                    style="margin-bottom:18px"
+                >
 
                     <div>
 
-                        <label>Cari Posisi</label>
+                        <label for="positionSearch">
+                            Cari Posisi atau Nama
+                        </label>
 
                         <input
                             type="search"
                             id="positionSearch"
                             class="form-control"
-                            placeholder="Masukkan nama posisi..."
+                            placeholder="Cari nama atau posisi pelamar..."
                         >
 
                     </div>
 
-
                     <div>
 
-                        <label>Filter Status</label>
+                        <label for="detailStatusFilter">
+                            Filter Status
+                        </label>
 
-                        <select id="detailStatusFilter" class="form-control">
+                        <select
+                            id="detailStatusFilter"
+                            class="form-control"
+                        >
 
-                            <option value="">Semua Status</option>
+                            <option value="">
+                                Semua Status
+                            </option>
 
                             <option value="lolos">
                                 Diterima
@@ -1483,12 +1677,28 @@
 
                     </div>
 
+                    <div>
+
+                        <button
+                            type="button"
+                            class="button"
+                            id="resetDetailFilter"
+                        >
+                            Reset Pencarian
+                        </button>
+
+                    </div>
+
                 </div>
 
+                {{-- TABEL DATA PELAMAR --}}
 
                 <div class="table-wrap">
 
-                    <table class="applicant-table" id="reportDetailTable">
+                    <table
+                        class="applicant-table"
+                        id="reportDetailTable"
+                    >
 
                         <thead>
 
@@ -1504,80 +1714,75 @@
 
                         </thead>
 
-
                         <tbody>
 
-                            @forelse($reportRows as $index => $row)
+                            @forelse($reportRows as $row)
 
                                 @php
-
                                     $rawStatus = strtolower(
                                         trim((string) ($row->status ?? ''))
                                     );
 
-                                    $passedStatuses = [
-                                        'lolos',
-                                        'lulus',
-                                        'diterima',
-                                        'accepted',
-                                        'passed',
-                                        'qualified',
-                                    ];
+                                    $statusKey = 'other';
 
-                                    $rejectedStatuses = [
-                                        'ditolak',
-                                        'rejected',
-                                        'gagal',
-                                        'failed',
-                                    ];
+                                    foreach ($statusGroups as $key => $values) {
+                                        if (in_array($rawStatus, $values, true)) {
+                                            $statusKey = $key;
+                                            break;
+                                        }
+                                    }
 
-                                    $pendingStatuses = [
-                                        'submitted',
-                                        'pending',
-                                        'menunggu',
-                                        'baru',
-                                        'belum_ditinjau',
-                                    ];
+                                    $statusClass = 'info';
 
-                                    $statusClass = in_array(
-                                        $rawStatus,
-                                        $passedStatuses,
-                                        true
-                                    )
-                                        ? 'success'
-                                        : (
-                                            in_array(
-                                                $rawStatus,
-                                                $rejectedStatuses,
-                                                true
-                                            )
-                                                ? 'danger'
-                                                : (
-                                                    in_array(
-                                                        $rawStatus,
-                                                        $pendingStatuses,
-                                                        true
-                                                    )
-                                                        ? 'warning'
-                                                        : 'info'
-                                                )
-                                        );
+                                    $statusLabel = $rawStatus !== ''
+                                        ? ucwords(str_replace('_', ' ', $rawStatus))
+                                        : 'Menunggu';
 
-                                    $statusLabel = $rawStatus ?: 'pending';
+                                    if ($statusKey === 'lolos') {
+                                        $statusClass = 'success';
+                                        $statusLabel = 'Diterima';
+                                    } elseif ($statusKey === 'ditolak') {
+                                        $statusClass = 'danger';
+                                        $statusLabel = 'Ditolak';
+                                    } elseif ($statusKey === 'pending') {
+                                        $statusClass = 'warning';
+                                        $statusLabel = 'Menunggu';
+                                    } elseif ($statusKey === 'proses') {
+                                        $statusClass = 'info';
+                                        $statusLabel = 'Dalam Proses';
+                                    }
 
-                                    $typeLabel = $row->job_type === 'internship'
+                                    $jobType = strtolower(
+                                        trim((string) ($row->job_type ?? ''))
+                                    );
+
+                                    $typeLabel = $jobType === 'internship'
                                         ? 'Magang'
-                                        : 'Staff';
+                                        : ($jobType === 'staff' ? 'Staff' : '-');
 
+                                    $applicantDate = '-';
+
+                                    if (!empty($row->created_at)) {
+                                        try {
+                                            $applicantDate =
+                                                \Illuminate\Support\Carbon::parse(
+                                                    $row->created_at
+                                                )->translatedFormat('d M Y');
+                                        } catch (\Throwable $e) {
+                                            $applicantDate = '-';
+                                        }
+                                    }
                                 @endphp
-
 
                                 <tr
                                     class="report-detail-row"
-                                    data-status="{{ $statusLabel }}"
+                                    data-status="{{ $statusKey }}"
+                                    data-search="{{ $row->full_name ?? '' }} {{ $row->position ?? '' }} {{ $row->email ?? '' }}"
                                 >
 
-                                    <td>{{ $index + 1 }}</td>
+                                    <td>
+                                        {{ $firstItem + $loop->index }}
+                                    </td>
 
                                     <td>
                                         <strong class="applicant-name">
@@ -1598,364 +1803,68 @@
                                     </td>
 
                                     <td>
+
                                         <span class="status {{ $statusClass }}">
                                             {{ strtoupper($statusLabel) }}
                                         </span>
+
                                     </td>
 
                                     <td>
-                                        {{ $row->created_at
-                                            ? \Illuminate\Support\Carbon::parse($row->created_at)->format('d M Y')
-                                            : '-' }}
+                                        {{ $applicantDate }}
                                     </td>
 
                                 </tr>
 
                             @empty
 
-                                <tr>
+                                <tr data-empty-row="true">
+
                                     <td colspan="7">
+
                                         <div class="empty-state">
-                                            <strong>Data Pelamar Tidak Ditemukan</strong>
+
+                                            <strong>
+                                                Data Pelamar Tidak Ditemukan
+                                            </strong>
+
                                             <p>
-                                                Tidak ada data yang sesuai dengan filter laporan.
+                                                Belum ada data yang sesuai
+                                                dengan filter laporan.
                                             </p>
+
                                         </div>
+
                                     </td>
+
                                 </tr>
 
                             @endforelse
 
-                        </tbody>
+                            <tr
+                                id="searchEmptyRow"
+                                data-empty-row="true"
+                                hidden
+                            >
 
-                    </table>
+                                <td colspan="7">
 
-                </div>
+                                    <div class="empty-state">
 
-
-                <div class="note">
-                    Detail laporan menampilkan maksimal 100 pendaftaran
-                    terbaru sesuai filter server.
-                    Pencarian posisi dan status di atas menyaring data
-                    yang sedang ditampilkan.
-                </div>
-
-            </section>
-
-
-            {{-- =================================================
-                 EKSPOR LAPORAN
-            ================================================== --}}
-
-            <section class="card">
-
-                <div class="card-header">
-
-                    <div>
-                        <div class="card-title">
-                            Ekspor Laporan
-                        </div>
-
-                        <div class="card-description">
-                            Unduh rekap bulanan dan detail pendaftaran.
-                        </div>
-                    </div>
-
-                    <span class="period-label">
-                        EXPORT REPORT
-                    </span>
-
-                </div>
-
-
-                <div style="display:flex;gap:10px;flex-wrap:wrap">
-
-                    <button
-                        type="button"
-                        class="button button-orange"
-                        onclick="exportReport('reportTable','rekap-bulanan-equityworld.csv')"
-                    >
-                        ↓ &nbsp; Unduh Rekap Bulanan
-                    </button>
-
-                    <button
-                        type="button"
-                        class="button button-orange"
-                        onclick="exportReport('reportDetailTable','detail-pelamar-equityworld.csv')"
-                    >
-                        ↓ &nbsp; Unduh Detail Pelamar
-                    </button>
-
-                </div>
-
-            </section>
-
-
-            {{-- =================================================
-                 WHAT IF ANALYSIS
-            ================================================== --}}
-
-            <section class="card">
-
-                <div class="card-header">
-
-                    <div>
-                        <div class="card-title">
-                            Simulasi Kebutuhan Penerimaan
-                        </div>
-
-                        <div class="card-description">
-                            Perkirakan jumlah kandidat berdasarkan
-                            target penerimaan dan tingkat kelulusan.
-                        </div>
-                    </div>
-
-                    <span class="period-label">
-                        WHAT-IF ANALYSIS
-                    </span>
-
-                </div>
-
-
-                <form
-                    method="GET"
-                    action="{{ route('hrd.dashboard') }}"
-                    class="filter-grid"
-                >
-
-                    <input type="hidden" name="page" value="reports">
-
-                    <input type="hidden" name="whatif_branch" value="">
-
-
-                    <div>
-
-                        <label>Jenis Rekrutmen</label>
-
-                        <select name="whatif_type" class="form-control">
-
-                            <option value="all"
-                                {{ ($whatIfForm['job_type'] ?? 'all') === 'all' ? 'selected' : '' }}>
-                                Semua Jenis
-                            </option>
-
-                            <option value="staff"
-                                {{ ($whatIfForm['job_type'] ?? '') === 'staff' ? 'selected' : '' }}>
-                                Staff
-                            </option>
-
-                            <option value="internship"
-                                {{ ($whatIfForm['job_type'] ?? '') === 'internship' ? 'selected' : '' }}>
-                                Magang
-                            </option>
-
-                        </select>
-
-                    </div>
-
-
-                    <div>
-
-                        <label>Target Penerimaan</label>
-
-                        <input
-                            type="number"
-                            name="whatif_target"
-                            min="0"
-                            max="10000"
-                            value="{{ $whatIfForm['target_hires'] ?? 10 }}"
-                            class="form-control"
-                            required
-                        >
-
-                    </div>
-
-
-                    <div>
-
-                        <label>Asumsi Kelulusan (%)</label>
-
-                        <input
-                            type="number"
-                            name="whatif_pass_rate"
-                            min="1"
-                            max="100"
-                            step="0.1"
-                            value="{{ $whatIfForm['pass_rate'] ?? 25 }}"
-                            class="form-control"
-                            required
-                        >
-
-                    </div>
-
-
-                    <div>
-
-                        <button type="submit" class="button button-orange">
-                            Hitung Simulasi
-                        </button>
-
-                    </div>
-
-                </form>
-
-
-                {{-- HASIL WHAT IF --}}
-
-                <div class="whatif-grid">
-
-                    <article class="stat-card">
-
-                        <div class="stat-label">
-                            Kandidat Aktual
-                        </div>
-
-                        <div class="stat-number">
-                            {{ number_format($whatIfResult['actual_candidates'] ?? 0, 0, ',', '.') }}
-                        </div>
-
-                    </article>
-
-
-                    <article class="stat-card">
-
-                        <div class="stat-label">
-                            Estimasi Diterima
-                        </div>
-
-                        <div class="stat-number">
-                            {{ number_format($whatIfResult['estimated_accepted'] ?? 0, 0, ',', '.') }}
-                        </div>
-
-                    </article>
-
-
-                    <article class="stat-card">
-
-                        <div class="stat-label">
-                            Kebutuhan Kandidat
-                        </div>
-
-                        <div class="stat-number">
-                            {{ number_format($whatIfResult['required_candidates'] ?? 0, 0, ',', '.') }}
-                        </div>
-
-                    </article>
-
-
-                    <article class="stat-card">
-
-                        <div class="stat-label">
-                            Tambahan Kandidat
-                        </div>
-
-                        <div class="stat-number">
-                            {{ number_format($whatIfResult['additional_candidates'] ?? 0, 0, ',', '.') }}
-                        </div>
-
-                    </article>
-
-                </div>
-
-
-                <div class="note">
-                    Simulasi menggunakan data aktual sebagai dasar.
-                    Hasil simulasi tidak mengubah data operasional MySQL.
-                </div>
-
-            </section>
-
-
-            {{-- =================================================
-                 PEMETAAN CPMK SIE
-            ================================================== --}}
-
-            <section class="card">
-
-                <div class="card-header">
-
-                    <div>
-                        <div class="card-title">
-                            Pemetaan Capaian Pembelajaran SIE
-                        </div>
-
-                        <div class="card-description">
-                            Hubungan implementasi sistem HRD dengan
-                            capaian pembelajaran Sistem Informasi Eksekutif.
-                        </div>
-                    </div>
-
-                    <span class="period-label">
-                        CPMK SIE
-                    </span>
-
-                </div>
-
-
-                <div class="table-wrap">
-
-                    <table class="applicant-table">
-
-                        <thead>
-
-                            <tr>
-                                <th>CPMK</th>
-                                <th>CAPAIAN PEMBELAJARAN</th>
-                                <th>IMPLEMENTASI PROJECT</th>
-                                <th>BUKTI</th>
-                            </tr>
-
-                        </thead>
-
-
-                        <tbody>
-
-                            @forelse($sieCpmks as $cpmk)
-
-                                <tr>
-
-                                    <td>
-                                        <span class="status info">
-                                            {{ $cpmk['code'] }}
-                                        </span>
-                                    </td>
-
-                                    <td>
-
-                                        <strong class="applicant-name">
-                                            {{ $cpmk['title'] }}
+                                        <strong>
+                                            Tidak Ada Data yang Cocok
                                         </strong>
 
-                                        <span class="muted">
-                                            {{ $cpmk['outcome'] }}
-                                        </span>
+                                        <p>
+                                            Coba gunakan kata kunci atau
+                                            status yang berbeda.
+                                        </p>
 
-                                    </td>
+                                    </div>
 
-                                    <td>
-                                        {{ $cpmk['implementation'] }}
-                                    </td>
+                                </td>
 
-                                    <td>
-                                        {{ $cpmk['evidence'] }}
-                                    </td>
-
-                                </tr>
-
-                            @empty
-
-                                <tr>
-                                    <td colspan="4">
-                                        <div class="empty-state">
-                                            <strong>Data CPMK Belum Tersedia</strong>
-                                            <p>
-                                                Pemetaan CPMK belum disediakan oleh controller.
-                                            </p>
-                                        </div>
-                                    </td>
-                                </tr>
-
-                            @endforelse
+                            </tr>
 
                         </tbody>
 
@@ -1963,102 +1872,157 @@
 
                 </div>
 
+                {{-- PAGINATION --}}
+
+                @if(method_exists($reportRows, 'hasPages') && $reportRows->hasPages())
+
+                    <div class="pagination-wrapper">
+
+                        {{ $reportRows->appends(request()->only([
+                            'from',
+                            'to',
+                            'job_type',
+                            'status'
+                        ]))->links('pagination::bootstrap-4') }}
+
+                    </div>
+
+                @endif
 
                 <div class="note">
-
-                    Mata Kuliah:
-                    {{ $sieCourse['name'] ?? '-' }}
-
-                    |
-
-                    Kode:
-                    {{ $sieCourse['code'] ?? '-' }}
-
-                    |
-
-                    {{ $sieCourse['credits'] ?? 0 }} SKS
-
+                    Pencarian nama, posisi, dan filter status
+                    berlaku untuk data pada halaman yang sedang ditampilkan.
                 </div>
 
             </section>
 
+            {{-- EKSPOR LAPORAN --}}
 
-            {{-- =================================================
-                 ETL REPORT
-            ================================================== --}}
-
-            <section class="card">
+            <section class="card" id="reportExportSection">
 
                 <div class="card-header">
 
                     <div>
-                        <div class="card-title">
-                            Ringkasan Proses ETL
-                        </div>
+
+                        <h2 class="card-title">
+                            Ekspor Laporan
+                        </h2>
 
                         <div class="card-description">
-                            Proses pengolahan data operasional menjadi
-                            informasi eksekutif.
+                            Simpan laporan rekrutmen dalam format PDF dan CSV.
                         </div>
-                    </div>
 
-                    <span class="period-label">
-                        ETL PROCESS
-                    </span>
+                    </div>
 
                 </div>
 
+                <div class="export-actions">
 
-                <div class="etl-grid">
+                    <button
+                        type="button"
+                        class="button button-orange"
+                        onclick="exportReportPdf(
+                            'reportTable',
+                            'Rekapitulasi Pendaftaran Bulanan'
+                        )"
+                    >
+                        Unduh Rekap Bulanan PDF
+                    </button>
 
-                    @forelse($etlMetrics as $etl)
+                    <button
+                        type="button"
+                        class="button"
+                        onclick="exportReport(
+                            'reportTable',
+                            'rekap-bulanan-equityworld.csv'
+                        )"
+                    >
+                        Unduh Rekap Bulanan CSV
+                    </button>
 
-                        <article class="etl-card">
+                    <button
+                        type="button"
+                        class="button button-orange"
+                        onclick="exportReportPdf(
+                            'reportDetailTable',
+                            'Detail Data Pelamar'
+                        )"
+                    >
+                        Unduh Detail Pelamar PDF
+                    </button>
 
-                            <div class="etl-stage">
-                                {{ $etl['stage'] }}
-                            </div>
+                    @if(\Illuminate\Support\Facades\Route::has('hrd.reports.export'))
 
-                            <div class="etl-number">
-                                {{ number_format($etl['count'], 0, ',', '.') }}
-                            </div>
+                        <a
+                            href="{{ route('hrd.reports.export', request()->only([
+                                'from',
+                                'to',
+                                'job_type',
+                                'status'
+                            ])) }}"
+                            class="button"
+                        >
+                            Unduh Detail Pelamar CSV
+                        </a>
 
-                            <div class="etl-description">
-                                {{ $etl['description'] }}
-                            </div>
+                    @else
 
-                        </article>
+                        <button
+                            type="button"
+                            class="button"
+                            onclick="exportReport(
+                                'reportDetailTable',
+                                'detail-pelamar-equityworld.csv'
+                            )"
+                        >
+                            Unduh Detail Halaman CSV
+                        </button>
 
-                    @empty
+                    @endif
 
-                        <div class="empty-state">
-                            <strong>Data ETL Belum Tersedia</strong>
-                            <p>
-                                Ringkasan ETL belum tersedia.
-                            </p>
-                        </div>
+                </div>
 
-                    @endforelse
+                <div class="note">
+
+                    PDF dan CSV rekap menggunakan data tabel
+                    yang sedang ditampilkan.
+
+                    Untuk menyimpan PDF, pilih Save as PDF
+                    pada jendela cetak browser.
+
+                    @if(\Illuminate\Support\Facades\Route::has('hrd.reports.export'))
+                        CSV detail dari server menggunakan filter
+                        laporan utama dan tidak mengikuti pencarian lokal.
+                    @else
+                        CSV detail hanya mencakup halaman aktif.
+                    @endif
 
                 </div>
 
             </section>
-
 
             {{-- FOOTER --}}
 
             <footer class="footer">
 
                 <div>
+
                     <strong>PT. Equityworld Futures</strong>
+
                     <br>
+
                     Human Resource & Recruitment Management
+
                 </div>
 
                 <div>
+
                     Modul Laporan Rekrutmen
+
                     <br>
+
                     Sistem Informasi Rekrutmen
+
                 </div>
 
             </footer>
@@ -2069,149 +2033,269 @@
 
 </div>
 
-
 <script>
-
 (function () {
 
     'use strict';
 
     const shell = document.getElementById('appShell');
+    const toggle = document.getElementById('mobileToggle');
+    const overlay = document.getElementById('sidebarOverlay');
+    const sidebar = document.getElementById('hrdSidebar');
 
+    const mobileQuery = window.matchMedia('(max-width: 760px)');
 
     // =====================================================
     // SIDEBAR
     // =====================================================
 
-    window.toggleSidebar = function () {
+    function updateAccessibility() {
 
-        shell?.classList.toggle('sidebar-open');
+        const expanded = mobileQuery.matches
+            ? shell.classList.contains('sidebar-open')
+            : !shell.classList.contains('sidebar-collapsed');
 
-    };
+        toggle.setAttribute(
+            'aria-expanded',
+            String(expanded)
+        );
+    }
 
+    function closeMobileSidebar() {
+
+        shell.classList.remove('sidebar-open');
+
+        updateAccessibility();
+    }
+
+    function toggleSidebar() {
+
+        if (mobileQuery.matches) {
+
+            shell.classList.toggle('sidebar-open');
+
+        } else {
+
+            shell.classList.toggle('sidebar-collapsed');
+
+        }
+
+        updateAccessibility();
+    }
+
+    toggle.addEventListener('click', toggleSidebar);
+
+    overlay.addEventListener('click', closeMobileSidebar);
+
+    sidebar.querySelectorAll('.nav-link').forEach(function (link) {
+
+        link.addEventListener('click', function () {
+
+            if (mobileQuery.matches) {
+
+                closeMobileSidebar();
+
+            }
+        });
+    });
+
+    document.addEventListener('keydown', function (event) {
+
+        if (event.key === 'Escape' && mobileQuery.matches) {
+
+            closeMobileSidebar();
+
+        }
+    });
+
+    mobileQuery.addEventListener('change', function () {
+
+        shell.classList.remove(
+            'sidebar-open',
+            'sidebar-collapsed'
+        );
+
+        updateAccessibility();
+    });
+
+    updateAccessibility();
 
     // =====================================================
-    // FILTER POSISI DAN STATUS
+    // VALIDASI FILTER TANGGAL
     // =====================================================
 
-    const positionSearch = document.getElementById('positionSearch');
+    const reportFilterForm =
+        document.getElementById('reportFilterForm');
 
-    const statusFilter = document.getElementById('detailStatusFilter');
+    const fromDate =
+        document.getElementById('fromDate');
 
+    const toDate =
+        document.getElementById('toDate');
+
+    function validateDates() {
+
+        toDate.setCustomValidity('');
+
+        if (
+            fromDate.value &&
+            toDate.value &&
+            fromDate.value > toDate.value
+        ) {
+
+            toDate.setCustomValidity(
+                'Tanggal akhir tidak boleh sebelum tanggal awal.'
+            );
+
+            return false;
+        }
+
+        return true;
+    }
+
+    fromDate.addEventListener('change', validateDates);
+    toDate.addEventListener('change', validateDates);
+
+    reportFilterForm.addEventListener('submit', function (event) {
+
+        if (!validateDates()) {
+
+            event.preventDefault();
+
+            toDate.reportValidity();
+
+        }
+    });
+
+    // =====================================================
+    // PENCARIAN DAN FILTER STATUS
+    // =====================================================
+
+    const positionSearch =
+        document.getElementById('positionSearch');
+
+    const statusFilter =
+        document.getElementById('detailStatusFilter');
+
+    const resetFilter =
+        document.getElementById('resetDetailFilter');
+
+    const searchEmptyRow =
+        document.getElementById('searchEmptyRow');
 
     function filterReportDetails() {
 
-        const keyword = (
-            positionSearch?.value || ''
-        ).toLowerCase().trim();
+        const keyword = positionSearch.value
+            .toLowerCase()
+            .trim();
 
-        const selectedStatus = (
-            statusFilter?.value || ''
-        ).toLowerCase();
+        const selectedStatus = statusFilter.value;
 
+        const rows =
+            document.querySelectorAll('.report-detail-row');
 
-        document.querySelectorAll('.report-detail-row').forEach(
-            function (row) {
+        let visibleCount = 0;
 
-                const rowText = row.innerText.toLowerCase();
+        rows.forEach(function (row) {
 
-                const rowStatus = row.dataset.status || '';
+            const rowText = (
+                row.dataset.search || ''
+            ).toLowerCase();
 
-                let matchesStatus = true;
+            const rowStatus =
+                row.dataset.status || '';
 
-                if (selectedStatus === 'lolos') {
+            const matchesKeyword =
+                rowText.includes(keyword);
 
-                    matchesStatus = [
-                        'lolos',
-                        'lulus',
-                        'diterima',
-                        'accepted',
-                        'passed',
-                        'qualified'
-                    ].includes(rowStatus);
+            const matchesStatus =
+                selectedStatus === '' ||
+                rowStatus === selectedStatus;
 
-                } else if (selectedStatus === 'ditolak') {
+            const visible =
+                matchesKeyword && matchesStatus;
 
-                    matchesStatus = [
-                        'ditolak',
-                        'rejected',
-                        'gagal',
-                        'failed'
-                    ].includes(rowStatus);
+            row.hidden = !visible;
 
-                } else if (selectedStatus === 'pending') {
-
-                    matchesStatus = [
-                        'submitted',
-                        'pending',
-                        'menunggu',
-                        'baru',
-                        'belum_ditinjau'
-                    ].includes(rowStatus);
-
-                } else if (selectedStatus === 'proses') {
-
-                    matchesStatus = [
-                        'diproses',
-                        'proses',
-                        'review',
-                        'screening',
-                        'administrasi',
-                        'tes',
-                        'interview',
-                        'wawancara'
-                    ].includes(rowStatus);
-
-                }
-
-
-                const matchesPosition = rowText.includes(keyword);
-
-                row.style.display =
-                    matchesPosition && matchesStatus
-                        ? ''
-                        : 'none';
-
+            if (visible) {
+                visibleCount++;
             }
-        );
 
+        });
+
+        searchEmptyRow.hidden =
+            rows.length === 0 || visibleCount > 0;
     }
 
-
-    positionSearch?.addEventListener(
+    positionSearch.addEventListener(
         'input',
         filterReportDetails
     );
 
-    statusFilter?.addEventListener(
+    statusFilter.addEventListener(
         'change',
         filterReportDetails
     );
 
+    resetFilter.addEventListener('click', function () {
+
+        positionSearch.value = '';
+        statusFilter.value = '';
+
+        filterReportDetails();
+    });
 
     // =====================================================
-    // EXPORT CSV
+    // MENGAMBIL DATA TABEL YANG TERLIHAT
     // =====================================================
 
-    window.exportReport = function (tableId, filename) {
+    function getVisibleRows(tableId) {
 
         const table = document.getElementById(tableId);
 
         if (!table) {
-
-            alert('Tabel laporan tidak ditemukan.');
-
-            return;
-
+            return [];
         }
 
-
-        const rows = Array.from(
+        return Array.from(
             table.querySelectorAll('tr')
-        );
+        ).filter(function (row) {
 
+            return (
+                !row.hidden &&
+                row.dataset.emptyRow !== 'true' &&
+                row.style.display !== 'none'
+            );
+        });
+    }
 
-        const csv = rows.map(function (row) {
+    // =====================================================
+    // EKSPOR CSV
+    // =====================================================
+
+    window.exportReport = function (tableId, filename) {
+
+        const rows = getVisibleRows(tableId);
+
+        if (rows.length <= 1) {
+
+            alert('Belum ada data yang dapat diekspor.');
+
+            return;
+        }
+
+        function escapeCsv(value) {
+
+            let cell = String(value).trim();
+
+            if (/^[=+\-@\t\r]/.test(cell)) {
+                cell = "'" + cell;
+            }
+
+            return '"' + cell.replace(/"/g, '""') + '"';
+        }
+
+        const csvRows = rows.map(function (row) {
 
             const cells = Array.from(
                 row.querySelectorAll('th, td')
@@ -2219,32 +2303,21 @@
 
             return cells.map(function (cell) {
 
-                let value = cell.innerText
-                    .replace(/\s+/g, ' ')
-                    .trim();
-
-                // MENCEGAH CSV FORMULA INJECTION
-
-                if (/^[=+\-@\t\r]/.test(value)) {
-
-                    value = "'" + value;
-
-                }
-
-                return '"' + value.replace(/"/g, '""') + '"';
+                return escapeCsv(cell.textContent);
 
             }).join(',');
 
-        }).join('\r\n');
+        });
 
+        const csvContent =
+            '\uFEFF' + csvRows.join('\r\n');
 
         const blob = new Blob(
-            ['\uFEFF' + csv],
+            [csvContent],
             {
                 type: 'text/csv;charset=utf-8;'
             }
         );
-
 
         const url = URL.createObjectURL(blob);
 
@@ -2258,60 +2331,273 @@
 
         link.click();
 
-        document.body.removeChild(link);
+        link.remove();
 
         setTimeout(function () {
 
             URL.revokeObjectURL(url);
 
         }, 1000);
-
     };
 
+    // =====================================================
+    // ESCAPE HTML UNTUK CETAK
+    // =====================================================
+
+    function escapeHtml(value) {
+
+        const element = document.createElement('div');
+
+        element.textContent = String(value ?? '');
+
+        return element.innerHTML;
+    }
 
     // =====================================================
-    // TUTUP SIDEBAR MOBILE
+    // EKSPOR PDF
     // =====================================================
 
-    document.addEventListener('click', function (event) {
+    window.exportReportPdf = function (tableId, title) {
 
-        if (
+        const table = document.getElementById(tableId);
 
-            shell &&
+        const rows = getVisibleRows(tableId);
 
-            window.innerWidth <= 760 &&
+        if (!table || rows.length <= 1) {
 
-            shell.classList.contains('sidebar-open') &&
+            alert('Belum ada data yang dapat dicetak.');
 
-            !event.target.closest('.sidebar') &&
-
-            !event.target.closest('.mobile-toggle')
-
-        ) {
-
-            shell.classList.remove('sidebar-open');
-
+            return;
         }
 
-    });
+        const clonedTable = table.cloneNode(true);
 
+        clonedTable.querySelectorAll('tr').forEach(function (row) {
 
-    // =====================================================
-    // ESCAPE KEY
-    // =====================================================
+            if (
+                row.hidden ||
+                row.dataset.emptyRow === 'true' ||
+                row.style.display === 'none'
+            ) {
 
-    document.addEventListener('keydown', function (event) {
+                row.remove();
 
-        if (event.key === 'Escape') {
+            }
+        });
 
-            shell?.classList.remove('sidebar-open');
+        const reportFrom = @json($reportFrom);
+        const reportTo = @json($reportTo);
+        const reportType = @json($reportType);
 
+        const typeLabel =
+            reportType === 'staff'
+                ? 'Staff'
+                : reportType === 'internship'
+                    ? 'Magang'
+                    : 'Semua Jenis';
+
+        const datePrinted = new Date().toLocaleString(
+            'id-ID',
+            {
+                dateStyle: 'long',
+                timeStyle: 'short'
+            }
+        );
+
+        const printWindow = window.open(
+            '',
+            '_blank',
+            'width=1100,height=750'
+        );
+
+        if (!printWindow) {
+
+            alert(
+                'Izinkan pop-up pada browser untuk mencetak laporan.'
+            );
+
+            return;
         }
 
-    });
+        printWindow.document.open();
+
+        printWindow.document.write(`
+            <!DOCTYPE html>
+            <html lang="id">
+
+            <head>
+
+                <meta charset="UTF-8">
+
+                <title>${escapeHtml(title)}</title>
+
+                <style>
+
+                    @page {
+                        size: A4 landscape;
+                        margin: 15mm;
+                    }
+
+                    * {
+                        box-sizing: border-box;
+                    }
+
+                    body {
+                        font-family: Arial, sans-serif;
+                        color: #172b45;
+                        margin: 20px;
+                        font-size: 12px;
+                        -webkit-print-color-adjust: exact;
+                        print-color-adjust: exact;
+                    }
+
+                    .print-header {
+                        text-align: center;
+                        border-bottom: 3px solid #102b50;
+                        padding-bottom: 16px;
+                        margin-bottom: 20px;
+                    }
+
+                    .print-header h1 {
+                        font-size: 21px;
+                        color: #102b50;
+                        margin-bottom: 5px;
+                    }
+
+                    .print-header p {
+                        margin: 5px;
+                        font-size: 11px;
+                    }
+
+                    .report-info {
+                        margin-bottom: 18px;
+                        color: #53657b;
+                        line-height: 1.8;
+                    }
+
+                    h2 {
+                        font-size: 16px;
+                        color: #102b50;
+                    }
+
+                    table {
+                        width: 100%;
+                        border-collapse: collapse;
+                    }
+
+                    th, td {
+                        border: 1px solid #dce3ed;
+                        padding: 9px 7px;
+                        font-size: 10px;
+                        text-align: left;
+                        overflow-wrap: anywhere;
+                    }
+
+                    th {
+                        background: #102b50;
+                        color: white;
+                        font-weight: bold;
+                    }
+
+                    tbody tr:nth-child(even) {
+                        background: #f5f7fb;
+                    }
+
+                    thead {
+                        display: table-header-group;
+                    }
+
+                    tr {
+                        break-inside: avoid;
+                    }
+
+                    .status.success {
+                        color: #16865b;
+                    }
+
+                    .status.danger {
+                        color: #c84c4c;
+                    }
+
+                    .status.warning {
+                        color: #c47b16;
+                    }
+
+                    .status.info {
+                        color: #3975c6;
+                    }
+
+                    .print-footer {
+                        margin-top: 25px;
+                        color: #64748b;
+                        font-size: 10px;
+                        text-align: right;
+                    }
+
+                </style>
+
+            </head>
+
+            <body>
+
+                <div class="print-header">
+
+                    <h1>PT. Equityworld Futures</h1>
+
+                    <p>Human Resource Department</p>
+
+                    <p>Laporan Rekrutmen</p>
+
+                </div>
+
+                <h2>${escapeHtml(title)}</h2>
+
+                <div class="report-info">
+
+                    <div>
+                        Periode:
+                        ${escapeHtml(reportFrom || 'Semua Tanggal')}
+                        sampai
+                        ${escapeHtml(reportTo || 'Semua Tanggal')}
+                    </div>
+
+                    <div>
+                        Jenis Pendaftaran:
+                        ${escapeHtml(typeLabel)}
+                    </div>
+
+                    <div>
+                        Dicetak:
+                        ${escapeHtml(datePrinted)}
+                    </div>
+
+                </div>
+
+                ${clonedTable.outerHTML}
+
+                <div class="print-footer">
+                    Sistem Informasi Rekrutmen PT. Equityworld Futures
+                </div>
+
+            </body>
+
+            </html>
+        `);
+
+        printWindow.document.close();
+
+        printWindow.focus();
+
+        setTimeout(function () {
+
+            if (!printWindow.closed) {
+                printWindow.print();
+            }
+
+        }, 400);
+    };
 
 })();
-
 </script>
 
 </body>

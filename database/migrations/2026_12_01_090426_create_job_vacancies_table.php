@@ -1,4 +1,3 @@
-
 <?php
 
 use Illuminate\Database\Migrations\Migration;
@@ -11,13 +10,16 @@ return new class extends Migration
     {
         Schema::create('job_vacancies', function (Blueprint $table) {
 
+            // ID LOWONGAN
             $table->id();
 
-            // INFORMASI LOWONGAN
+            // NAMA POSISI PEKERJAAN
             $table->string('title', 150);
 
+            // DESKRIPSI PEKERJAAN
             $table->longText('description');
 
+            // KUALIFIKASI PEKERJAAN
             $table->longText('qualifications');
 
             // JENIS PEKERJAAN
@@ -25,15 +27,20 @@ return new class extends Migration
                 ->default('Full-time');
 
             // BATAS PENDAFTARAN
-            $table->date('deadline')->nullable();
+            $table->date('deadline')
+                ->nullable();
 
-            // STATUS PUBLIKASI
-            // draft, published, closed, archived
+            // STATUS LOWONGAN
+            // draft = belum diterbitkan
+            // published = aktif (ON)
+            // closed = nonaktif (OFF)
+            // archived = diarsipkan
             $table->string('status', 20)
                 ->default('draft');
 
-            // WAKTU PUBLIKASI
-            $table->timestamp('published_at')->nullable();
+            // TANGGAL PUBLIKASI LOWONGAN
+            $table->timestamp('published_at')
+                ->nullable();
 
             // HRD PEMBUAT LOWONGAN
             $table->foreignId('created_by')
@@ -41,12 +48,13 @@ return new class extends Migration
                 ->constrained('users')
                 ->nullOnDelete();
 
-            // WAKTU PEMBUATAN DAN PERUBAHAN
+            // TANGGAL PEMBUATAN DAN PEMBARUAN
             $table->timestamps();
 
-            // INDEX
+            // INDEX UNTUK PENCARIAN
             $table->index('title');
 
+            // INDEX UNTUK FILTER LOWONGAN AKTIF
             $table->index(['status', 'deadline']);
 
         });

@@ -1,49 +1,36 @@
-
 @php
-    /*
-    |--------------------------------------------------------------------------
-    | HRD - PENGELOLAAN PROGRAM MAGANG
-    |--------------------------------------------------------------------------
-    */
-
     $user = auth()->user();
-
     $displayName = $user->name ?? 'HRD';
-
     $avatar = strtoupper(substr($displayName, 0, 1));
 
     $programs = $programs ?? collect();
 
-    $totalPrograms = (int) ($totalPrograms ?? 0);
-    $publishedPrograms = (int) ($publishedPrograms ?? 0);
-    $draftPrograms = (int) ($draftPrograms ?? 0);
-    $closedPrograms = (int) ($closedPrograms ?? 0);
-    $archivedPrograms = (int) ($archivedPrograms ?? 0);
+    $programNames = collect(
+        $programNames ?? [
+            'Magang SMA/SMK',
+            'Magang Mahasiswa'
+        ]
+    )->values()->all();
 
-    /*
-    |--------------------------------------------------------------------------
-    | HELPER TANGGAL
-    |--------------------------------------------------------------------------
-    */
+    $availableProgramNames = collect(
+        $availableProgramNames ?? []
+    )->values()->all();
+
+    $tableExists = $tableExists ?? false;
+
+    $totalPrograms = (int) ($totalPrograms ?? 0);
+    $activePrograms = (int) ($activePrograms ?? 0);
+    $draftPrograms = (int) ($draftPrograms ?? 0);
+    $inactivePrograms = (int) ($inactivePrograms ?? 0);
 
     $formatDate = function ($value) {
         if (empty($value)) {
             return '-';
         }
 
-        try {
-            return \Illuminate\Support\Carbon::parse($value)
-                ->translatedFormat('d M Y');
-        } catch (\Throwable $e) {
-            return '-';
-        }
+        return \Illuminate\Support\Carbon::parse($value)
+            ->translatedFormat('d M Y');
     };
-
-    /*
-    |--------------------------------------------------------------------------
-    | PAGINATION
-    |--------------------------------------------------------------------------
-    */
 
     $firstItem = method_exists($programs, 'firstItem')
         ? ($programs->firstItem() ?? 0)
@@ -60,12 +47,6 @@
     $hasPagination = method_exists($programs, 'hasPages')
         && $programs->hasPages();
 
-    /*
-    |--------------------------------------------------------------------------
-    | STATUS
-    |--------------------------------------------------------------------------
-    */
-
     $statusLabels = [
         'draft' => 'Draft',
         'published' => 'Published',
@@ -73,6 +54,87 @@
         'archived' => 'Archived',
     ];
 
+    $restoreForm = $errors->any()
+        && old('_program_form') === '1';
+
+    $editId = $restoreForm
+        ? (int) old('_program_id', 0)
+        : 0;
+
+    $baseUrl = route('hrd.programs.internship.index');
+
+    $menus = [
+
+        'MENU UTAMA' => [
+
+            [
+                'Dashboard',
+                'hrd.dashboard',
+                'hrd.dashboard',
+                '<rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/>'
+            ],
+
+        ],
+
+        'MANAJEMEN PROGRAM' => [
+
+            [
+                'Program Magang',
+                'hrd.programs.internship.index',
+                'hrd.programs.internship.*',
+                '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 1 4 17.5z"/><path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H20M8 7h8M8 10h8"/>'
+            ],
+
+            [
+                'Lowongan Pekerjaan',
+                'hrd.programs.vacancies.index',
+                'hrd.programs.vacancies.*',
+                '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 4V2m8 2V2M3 9h18M7 13h4m-4 3h7"/>'
+            ],
+
+        ],
+
+        'DATA PENDAFTARAN' => [
+
+            [
+                'Pendaftar Magang',
+                'hrd.applicants.internship.index',
+                'hrd.applicants.internship.*',
+                '<circle cx="9" cy="7" r="3"/><path d="M3.5 20v-1.5A5.5 5.5 0 0 1 9 13h1a5.5 5.5 0 0 1 5.5 5.5V20z"/><path d="M16 4.5a3 3 0 0 1 0 5.8M17 13a5 5 0 0 1 3.5 4.8V20"/>'
+            ],
+
+            [
+                'Pelamar Kerja',
+                'hrd.applicants.staff.index',
+                'hrd.applicants.staff.*',
+                '<circle cx="9" cy="7" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1z"/><path d="m16 11 2 2 4-4"/>'
+            ],
+
+        ],
+
+        'PROSES SELEKSI' => [
+
+            [
+                'Jadwal Seleksi',
+                'hrd.selection.schedule',
+                'hrd.selection.schedule',
+                '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 9h18M8 13h3m-3 4h7"/>'
+            ],
+
+        ],
+
+        'PELAPORAN' => [
+
+            [
+                'Laporan Data Pelamar',
+                'hrd.reports.index',
+                'hrd.reports.*',
+                '<path d="M4 19V5m0 14h17"/><rect x="7" y="11" width="3" height="5" rx=".5"/><rect x="13" y="7" width="3" height="9" rx=".5"/><rect x="19" y="3" width="2" height="13" rx=".5"/>'
+            ],
+
+        ],
+
+    ];
 @endphp
 
 <!DOCTYPE html>
@@ -82,9 +144,16 @@
 
     <meta charset="UTF-8">
 
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
 
-    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta
+        name="csrf-token"
+        content="{{ csrf_token() }}"
+    >
+
     <script src="https://cdn.tailwindcss.com"></script>
 
     <title>Program Magang | Equityworld Futures</title>
@@ -114,6 +183,7 @@
             --green: #16865b;
             --red: #c84c4c;
             --blue: #3975c6;
+
             --sidebar-width: 250px;
         }
 
@@ -163,29 +233,39 @@
         }
 
 
-        /* Sidebar memakai utility Tailwind; CSS khusus hanya untuk perilaku responsif. */
+        /* =====================================================
+           3. SIDEBAR
+        ====================================================== */
+
         .sidebar-content {
             scrollbar-width: none;
             -ms-overflow-style: none;
         }
+
         .sidebar-content::-webkit-scrollbar {
             display: none;
         }
+
         .sidebar-profile-dropdown[open] .sidebar-profile-chevron {
             transform: rotate(180deg);
         }
+
         @media (min-width: 761px) {
+
             .app-shell.sidebar-collapsed .sidebar {
                 transform: translateX(-100%);
             }
+
             .app-shell.sidebar-collapsed .main {
                 width: 100%;
                 margin-left: 0;
             }
+
         }
 
+
         /* =====================================================
-           7. MAIN CONTENT
+           4. MAIN CONTENT
         ====================================================== */
 
         .main {
@@ -198,23 +278,19 @@
         .page-content {
             width: 100%;
             max-width: 1600px;
-
             padding: 25px 29px 35px;
-
             margin: auto;
         }
 
 
         /* =====================================================
-           8. TOPBAR
+           5. TOPBAR
         ====================================================== */
 
         .topbar {
             min-height: 70px;
-
             position: sticky;
             top: 0;
-
             z-index: 50;
 
             display: flex;
@@ -224,7 +300,6 @@
             padding: 0 29px;
 
             border-bottom: 1px solid var(--border);
-
             background: white;
         }
 
@@ -278,17 +353,15 @@
 
         .mobile-toggle {
             display: none;
-
             border: 0;
             background: transparent;
-
             color: var(--navy);
             font-size: 23px;
         }
 
 
         /* =====================================================
-           9. WELCOME
+           6. WELCOME
         ====================================================== */
 
         .welcome {
@@ -321,7 +394,6 @@
 
             font-size: 10px;
             font-weight: 800;
-
             letter-spacing: 1px;
         }
 
@@ -354,7 +426,7 @@
 
 
         /* =====================================================
-           10. STATISTICS
+           7. STATISTICS
         ====================================================== */
 
         .stats-grid {
@@ -405,7 +477,7 @@
 
 
         /* =====================================================
-           11. CARD
+           8. CARD
         ====================================================== */
 
         .card {
@@ -449,14 +521,13 @@
 
         .period-label {
             color: #e88918;
-
             font-size: 9px;
             font-weight: 800;
         }
 
 
         /* =====================================================
-           12. BUTTON
+           9. BUTTON
         ====================================================== */
 
         .button {
@@ -518,7 +589,7 @@
 
 
         /* =====================================================
-           13. FORM
+           10. FORM
         ====================================================== */
 
         .form-control {
@@ -574,7 +645,7 @@
 
 
         /* =====================================================
-           14. FILTER
+           11. FILTER
         ====================================================== */
 
         .filter-row {
@@ -593,7 +664,7 @@
 
 
         /* =====================================================
-           15. TABLE
+           12. TABLE
         ====================================================== */
 
         .table-wrap {
@@ -658,6 +729,7 @@
             display: flex;
             align-items: center;
             flex-wrap: wrap;
+
             gap: 5px;
         }
 
@@ -667,7 +739,7 @@
 
 
         /* =====================================================
-           16. STATUS
+           13. STATUS
         ====================================================== */
 
         .status {
@@ -705,7 +777,85 @@
 
 
         /* =====================================================
-           17. EMPTY STATE
+           14. SWITCH ON / OFF
+        ====================================================== */
+
+        .switch-form {
+            display: flex;
+            align-items: center;
+        }
+
+        .program-switch {
+            display: inline-flex;
+            align-items: center;
+
+            gap: 6px;
+
+            background: none;
+            border: 0;
+
+            padding: 4px 0;
+
+            color: var(--muted);
+
+            font-size: 10px;
+            font-weight: 800;
+        }
+
+        .switch-track {
+            width: 38px;
+            height: 21px;
+
+            padding: 3px;
+
+            border-radius: 20px;
+
+            background: #aab4c3;
+
+            transition: background .2s;
+
+            display: flex;
+            align-items: center;
+        }
+
+        .switch-thumb {
+            width: 15px;
+            height: 15px;
+
+            border-radius: 50%;
+
+            background: white;
+
+            box-shadow: 0 1px 3px #0003;
+
+            transition: transform .2s;
+        }
+
+        .program-switch.on {
+            color: var(--green);
+        }
+
+        .program-switch.on .switch-track {
+            background: var(--green);
+        }
+
+        .program-switch.on .switch-thumb {
+            transform: translateX(17px);
+        }
+
+        .program-switch:focus-visible {
+            outline: 2px solid var(--orange);
+            outline-offset: 3px;
+        }
+
+        .program-switch:disabled {
+            opacity: .65;
+            cursor: not-allowed;
+        }
+
+
+        /* =====================================================
+           15. EMPTY STATE
         ====================================================== */
 
         .empty-state {
@@ -737,7 +887,7 @@
 
 
         /* =====================================================
-           18. MODAL
+           16. MODAL
         ====================================================== */
 
         .modal-overlay {
@@ -791,6 +941,11 @@
             margin-top: 23px;
         }
 
+
+        /* =====================================================
+           17. DETAIL PROGRAM
+        ====================================================== */
+
         .detail-grid {
             display: grid;
 
@@ -837,7 +992,7 @@
 
 
         /* =====================================================
-           19. ALERT
+           18. ALERT
         ====================================================== */
 
         .alert {
@@ -863,7 +1018,7 @@
 
 
         /* =====================================================
-           20. FOOTER
+           19. FOOTER
         ====================================================== */
 
         .footer {
@@ -890,19 +1045,12 @@
 
 
         /* =====================================================
-           21. MOBILE SIDEBAR
+           20. RESPONSIVE
         ====================================================== */
 
         .sidebar-overlay {
             display: none;
         }
-
-
-        /* =====================================================
-           22. RESPONSIVE
-        ====================================================== */
-
-        .sidebar-overlay { display: none; }
 
         @media(max-width:1100px) {
 
@@ -916,6 +1064,7 @@
 
             .sidebar {
                 transform: translateX(-100%);
+
                 transition: transform .25s ease;
             }
 
@@ -996,6 +1145,7 @@
 
             .stats-grid {
                 grid-template-columns: repeat(2,minmax(0,1fr));
+
                 gap: 9px;
             }
 
@@ -1013,23 +1163,29 @@
 
         }
 
+        .sidebar .profile-name,
+        .sidebar .profile-role {
+            display: block;
+        }
+
     </style>
 
 </head>
 
-
 <body>
 
-<div class="app-shell sidebar-collapsed" id="appShell">
-
+<div class="app-shell" id="appShell">
 
     {{-- =====================================================
          SIDEBAR
     ====================================================== --}}
 
-    <aside class="sidebar fixed inset-y-0 left-0 z-[100] flex h-screen w-[250px] min-w-[250px] flex-col bg-[#0b203c] text-[#dce6f4] shadow-[4px_0_18px_rgba(11,32,60,0.08)] transition-transform duration-300 ease-in-out" id="hrdSidebar">
+    <aside
+        class="sidebar fixed inset-y-0 left-0 z-[100] flex h-screen w-[250px] min-w-[250px] flex-col bg-[#0b203c] text-[#dce6f4] shadow-[4px_0_18px_rgba(11,32,60,0.08)] transition-transform duration-300 ease-in-out"
+        id="hrdSidebar"
+    >
 
-        {{-- BRAND PERUSAHAAN --}}
+        {{-- BRAND --}}
 
         <div class="flex min-h-[88px] items-center gap-3 border-b border-[#e8edf4] bg-white px-5">
 
@@ -1054,107 +1210,62 @@
         </div>
 
 
-        {{-- MENU NAVIGASI --}}
+        {{-- NAVIGASI --}}
 
-        <nav class="sidebar-content min-h-0 flex-1 overflow-y-auto px-3 py-[19px]" aria-label="Navigasi HRD">
+        <nav
+            class="sidebar-content min-h-0 flex-1 overflow-y-auto px-3 py-[19px]"
+            aria-label="Navigasi HRD"
+        >
 
-            {{-- MENU UTAMA --}}
+            @foreach($menus as $heading => $items)
 
-            <div class="px-[11px] pb-[9px] pt-[17px] text-[9px] font-extrabold tracking-[1px] text-[#8296b2]">
-                MENU UTAMA
-            </div>
+                <div class="px-[11px] pb-[9px] pt-[17px] text-[9px] font-extrabold tracking-[1px] text-[#8296b2]">
 
-            <a
-                href="{{ route('hrd.dashboard') }}"
-                class="nav-link mb-[5px] flex min-h-[43px] items-center gap-[11px] rounded-lg px-3 py-[10px] text-[11px] text-[#c2d0e2] transition-all duration-200 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400 {{ request()->routeIs('hrd.dashboard') ? 'bg-[#f7941d] text-white font-extrabold shadow-[0_5px_15px_rgba(247,148,29,0.2)]' : '' }}"
-                @if(request()->routeIs('hrd.dashboard'))
-                    aria-current="page"
-                @endif
-            >
-                <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/></svg></span>
-                <span>Dashboard</span>
-            </a>
+                    {{ $heading }}
 
+                </div>
 
-            {{-- MANAJEMEN PROGRAM --}}
+                @foreach($items as [$label, $routeName, $pattern, $icon])
 
-            <div class="px-[11px] pb-[9px] pt-[17px] text-[9px] font-extrabold tracking-[1px] text-[#8296b2]">
-                MANAJEMEN PROGRAM
-            </div>
+                    <a
+                        href="{{ route($routeName) }}"
 
-            <a
-                href="{{ route('hrd.programs.internship.index') }}"
-                class="nav-link mb-[5px] flex min-h-[43px] items-center gap-[11px] rounded-lg px-3 py-[10px] text-[11px] text-[#c2d0e2] transition-all duration-200 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400 {{ request()->routeIs('hrd.programs.internship.*') ? 'bg-[#f7941d] text-white font-extrabold shadow-[0_5px_15px_rgba(247,148,29,0.2)]' : '' }}"
-            >
-                <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 1 4 17.5z"/><path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H20M8 7h8M8 10h8"/></svg></span>
-                <span>Program Magang</span>
-            </a>
+                        class="nav-link mb-[5px] flex min-h-[43px] items-center gap-[11px] rounded-lg px-3 py-[10px] text-[11px] transition-all duration-200 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400 {{ request()->routeIs($pattern) ? 'bg-[#f7941d] text-white font-extrabold shadow-[0_5px_15px_rgba(247,148,29,0.2)]' : 'text-[#c2d0e2]' }}"
 
-            <a
-                href="{{ route('hrd.programs.vacancies.index') }}"
-                class="nav-link mb-[5px] flex min-h-[43px] items-center gap-[11px] rounded-lg px-3 py-[10px] text-[11px] text-[#c2d0e2] transition-all duration-200 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400 {{ request()->routeIs('hrd.programs.vacancies.*') ? 'bg-[#f7941d] text-white font-extrabold shadow-[0_5px_15px_rgba(247,148,29,0.2)]' : '' }}"
-            >
-                <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 4V2m8 2V2M3 9h18M7 13h4m-4 3h7"/></svg></span>
-                <span>Lowongan Pekerjaan</span>
-            </a>
+                        @if(request()->routeIs($pattern))
+                            aria-current="page"
+                        @endif
+                    >
 
+                        <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center">
 
-            {{-- DATA PENDAFTARAN --}}
+                            <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="1.8"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                class="h-5 w-5"
+                                aria-hidden="true"
+                            >
 
-            <div class="px-[11px] pb-[9px] pt-[17px] text-[9px] font-extrabold tracking-[1px] text-[#8296b2]">
-                DATA PENDAFTARAN
-            </div>
+                                {!! $icon !!}
 
-            <a
-                href="{{ route('hrd.applicants.internship.index') }}"
-                class="nav-link mb-[5px] flex min-h-[43px] items-center gap-[11px] rounded-lg px-3 py-[10px] text-[11px] text-[#c2d0e2] transition-all duration-200 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400 {{ request()->routeIs('hrd.applicants.internship.*') ? 'bg-[#f7941d] text-white font-extrabold shadow-[0_5px_15px_rgba(247,148,29,0.2)]' : '' }}"
-            >
-                <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5"><circle cx="9" cy="7" r="3"/><path d="M3.5 20v-1.5A5.5 5.5 0 0 1 9 13h1a5.5 5.5 0 0 1 5.5 5.5V20z"/><path d="M16 4.5a3 3 0 0 1 0 5.8M17 13a5 5 0 0 1 3.5 4.8V20"/></svg></span>
-                <span>Pendaftar Magang</span>
-            </a>
+                            </svg>
 
-            <a
-                href="{{ route('hrd.applicants.staff.index') }}"
-                class="nav-link mb-[5px] flex min-h-[43px] items-center gap-[11px] rounded-lg px-3 py-[10px] text-[11px] text-[#c2d0e2] transition-all duration-200 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400 {{ request()->routeIs('hrd.applicants.staff.*') ? 'bg-[#f7941d] text-white font-extrabold shadow-[0_5px_15px_rgba(247,148,29,0.2)]' : '' }}"
-            >
-                <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5"><circle cx="9" cy="7" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1z"/><path d="m16 11 2 2 4-4"/></svg></span>
-                <span>Pelamar Kerja</span>
-            </a>
+                        </span>
 
+                        <span>
+                            {{ $label }}
+                        </span>
 
-            {{-- PROSES SELEKSI --}}
-            <div class="px-[11px] pb-[9px] pt-[17px] text-[9px] font-extrabold tracking-[1px] text-[#8296b2]">
-                PROSES SELEKSI
-            </div>
+                    </a>
 
-            <a href="{{ route('hrd.selection.schedule') }}"
-               class="mb-[5px] flex min-h-[43px] items-center gap-[11px] rounded-lg px-3 py-[10px] text-[11px] text-[#c2d0e2] transition-all duration-200 hover:bg-white/10 hover:text-white {{ request()->routeIs('hrd.selection.schedule') ? 'bg-[#f7941d] font-extrabold text-white shadow-[0_5px_15px_rgba(247,148,29,0.2)]' : '' }}">
-                <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center">
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 9h18M8 13h3m-3 4h7"/></svg>
-                </span>
-                <span>Jadwal Seleksi</span>
-            </a>
+                @endforeach
 
-            <a href="{{ route('hrd.selection.results') }}"
-               class="mb-[5px] flex min-h-[43px] items-center gap-[11px] rounded-lg px-3 py-[10px] text-[11px] text-[#c2d0e2] transition-all duration-200 hover:bg-white/10 hover:text-white {{ request()->routeIs('hrd.selection.results') ? 'bg-[#f7941d] font-extrabold text-white shadow-[0_5px_15px_rgba(247,148,29,0.2)]' : '' }}">
-                <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center">
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5"><path d="m5 12 4 4L19 6"/></svg>
-                </span>
-                <span>Hasil Seleksi</span>
-            </a>
-
-            {{-- PELAPORAN --}}
-            <div class="px-[11px] pb-[9px] pt-[17px] text-[9px] font-extrabold tracking-[1px] text-[#8296b2]">
-                PELAPORAN
-            </div>
-
-            <a href="{{ route('hrd.reports.index') }}"
-               class="mb-[5px] flex min-h-[43px] items-center gap-[11px] rounded-lg px-3 py-[10px] text-[11px] text-[#c2d0e2] transition-all duration-200 hover:bg-white/10 hover:text-white {{ request()->routeIs('hrd.reports.*') ? 'bg-[#f7941d] font-extrabold text-white shadow-[0_5px_15px_rgba(247,148,29,0.2)]' : '' }}">
-                <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center">
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5"><path d="M4 19V5m0 14h17"/><rect x="7" y="11" width="3" height="5" rx=".5"/><rect x="13" y="7" width="3" height="9" rx=".5"/><rect x="19" y="3" width="2" height="13" rx=".5"/></svg>
-                </span>
-                <span>Laporan Data Pelamar</span>
-            </a>
+            @endforeach
 
         </nav>
 
@@ -1168,40 +1279,66 @@
                 <summary class="sidebar-profile-trigger flex w-full cursor-pointer list-none items-center gap-[9px]">
 
                     <div class="grid h-[35px] w-[35px] shrink-0 place-items-center rounded-full bg-[#f7941d] font-extrabold text-white">
+
                         {{ $avatar }}
+
                     </div>
 
                     <div class="min-w-0 flex-1">
 
                         <div class="profile-name overflow-hidden text-ellipsis whitespace-nowrap text-[11px] font-bold text-[#102b50]">
+
                             {{ $displayName }}
+
                         </div>
 
                         <div class="profile-role mt-1 text-[9px] text-[#8793a5]">
+
                             Human Resource Department
+
                         </div>
 
                     </div>
 
                     <span class="sidebar-profile-chevron ml-auto flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-orange-50 text-orange-600 transition-colors duration-200">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+
+                        <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            class="h-5 w-5"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2.2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                        >
+
                             <path d="m6 9 6 6 6-6"/>
+
                         </svg>
+
                     </span>
 
                 </summary>
 
+
                 <div class="absolute bottom-[calc(100%+10px)] left-0 right-0 z-[110] rounded-xl border border-slate-200 bg-white p-3 shadow-[0_12px_30px_rgba(15,23,42,0.16)]">
+
                     <form
                         action="{{ route('logout') }}"
                         method="POST"
                         class="m-0"
                     >
+
                         @csrf
 
-                        <button type="submit" class="flex w-full items-center justify-center gap-2 rounded-lg border-0 bg-[#fff1f0] p-[10px] text-[11px] font-bold text-[#c0392b] transition-colors hover:bg-red-100">
+                        <button
+                            type="submit"
+                            class="flex w-full items-center justify-center gap-2 rounded-lg border-0 bg-[#fff1f0] p-[10px] text-[11px] font-bold text-[#c0392b] transition-colors hover:bg-red-100"
+                        >
+
                             <svg
-                                xmlns="http://www.w3.org/2000/svg"
                                 width="18"
                                 height="18"
                                 viewBox="0 0 24 24"
@@ -1211,14 +1348,23 @@
                                 stroke-linecap="round"
                                 stroke-linejoin="round"
                             >
+
                                 <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+
                                 <path d="M16 17l5-5-5-5"/>
+
                                 <path d="M21 12H9"/>
+
                             </svg>
+
                             <span>Keluar</span>
+
                         </button>
+
                     </form>
+
                 </div>
+
             </details>
 
         </div>
@@ -1226,9 +1372,13 @@
     </aside>
 
 
-    {{-- OVERLAY MOBILE --}}
-    <div class="sidebar-overlay invisible fixed inset-0 z-[90] bg-[rgba(11,32,60,0.55)] opacity-0 transition-all duration-200"
-         id="sidebarOverlay" aria-hidden="true"></div>
+    {{-- OVERLAY SIDEBAR MOBILE --}}
+
+    <div
+        class="sidebar-overlay invisible fixed inset-0 z-[90] bg-[rgba(11,32,60,0.55)] opacity-0 transition-all duration-200"
+        id="sidebarOverlay"
+        aria-hidden="true"
+    ></div>
 
 
     {{-- =====================================================
@@ -1236,7 +1386,6 @@
     ====================================================== --}}
 
     <main class="main">
-
 
         {{-- TOPBAR --}}
 
@@ -1248,13 +1397,26 @@
                     type="button"
                     class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-transparent text-[#102b50] transition-colors duration-200 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400"
                     id="mobileToggle"
-                    aria-label="Buka navigasi"
+                    aria-label="Tutup navigasi"
                     aria-controls="hrdSidebar"
-                    aria-expanded="false"
+                    aria-expanded="true"
                 >
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="h-6 w-6" aria-hidden="true">
+
+                    <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        class="h-6 w-6"
+                        aria-hidden="true"
+                    >
+
                         <path d="M4 6h16M4 12h16M4 18h16"/>
+
                     </svg>
+
                 </button>
 
                 <div class="breadcrumb">
@@ -1273,17 +1435,23 @@
                 <div class="profile">
 
                     <div class="profile-avatar">
+
                         {{ $avatar }}
+
                     </div>
 
                     <div>
 
                         <div class="profile-name">
+
                             {{ $displayName }}
+
                         </div>
 
                         <div class="profile-role">
+
                             Human Resources
+
                         </div>
 
                     </div>
@@ -1295,42 +1463,65 @@
         </header>
 
 
-        {{-- PAGE CONTENT --}}
+        {{-- =====================================================
+             PAGE CONTENT
+        ====================================================== --}}
 
         <div class="page-content">
 
 
-            {{-- NOTIFIKASI --}}
+            {{-- NOTIFIKASI BERHASIL --}}
 
             @if(session('success'))
 
-                <div class="alert alert-success">
+                <div
+                    class="alert alert-success"
+                    role="status"
+                >
+
                     {{ session('success') }}
+
                 </div>
 
             @endif
 
+
+            {{-- NOTIFIKASI GAGAL --}}
 
             @if(session('error'))
 
-                <div class="alert alert-error">
+                <div
+                    class="alert alert-error"
+                    role="alert"
+                >
+
                     {{ session('error') }}
+
                 </div>
 
             @endif
 
 
+            {{-- VALIDASI --}}
+
             @if($errors->any())
 
-                <div class="alert alert-error">
+                <div
+                    class="alert alert-error"
+                    role="alert"
+                >
 
-                    <strong>Periksa kembali data program:</strong>
+                    <strong>
+                        Periksa kembali data program:
+                    </strong>
 
-                    <ul style="margin:8px 0 0 18px">
+                    <ul style="margin:8px 0 0 18px;list-style:disc">
 
                         @foreach($errors->all() as $error)
 
-                            <li>{{ $error }}</li>
+                            <li>
+                                {{ $error }}
+                            </li>
 
                         @endforeach
 
@@ -1341,156 +1532,214 @@
             @endif
 
 
-            {{-- WELCOME --}}
+            @unless($tableExists)
+
+                <div class="alert alert-error">
+
+                    Tabel program magang belum tersedia.
+                    Periksa migration terlebih dahulu.
+
+                </div>
+
+            @endunless
+
+
+            {{-- =====================================================
+                 WELCOME
+            ====================================================== --}}
 
             <section class="welcome">
 
                 <div>
 
                     <div class="welcome-label">
+
                         INTERNSHIP PROGRAM MANAGEMENT
+
                     </div>
 
                     <h1>
+
                         Pengelolaan Program Magang
+
                     </h1>
 
                     <p>
-                        Kelola informasi program magang, persyaratan,
-                        periode pendaftaran, kuota peserta,
-                        serta status publikasi program.
+
+                        Kelola informasi program magang,
+                        persyaratan, periode pendaftaran,
+                        kuota peserta, serta status publikasi program.
+
                     </p>
 
                 </div>
 
                 <div class="welcome-date">
+
                     📅 {{ now()->translatedFormat('d F Y') }}
+
                 </div>
 
             </section>
 
 
-            {{-- =================================================
+            {{-- =====================================================
                  STATISTIK PROGRAM
-            ================================================== --}}
+            ====================================================== --}}
 
             <section class="stats-grid">
 
 
+                {{-- TOTAL PROGRAM --}}
+
                 <article class="stat-card">
 
                     <div class="stat-label">
+
                         Total Program
+
                     </div>
 
                     <div class="stat-number">
-                        {{ number_format($totalPrograms, 0, ',', '.') }}
+
+                        {{ $totalPrograms }}
+
                     </div>
 
                     <div class="stat-description">
+
                         Seluruh program tersimpan.
+
                     </div>
 
                 </article>
 
 
+                {{-- PROGRAM AKTIF --}}
+
                 <article class="stat-card">
 
                     <div class="stat-label">
-                        Published
+
+                        Pendaftaran Aktif (ON)
+
                     </div>
 
                     <div class="stat-number">
-                        {{ number_format($publishedPrograms, 0, ',', '.') }}
+
+                        {{ $activePrograms }}
+
                     </div>
 
                     <div class="stat-description">
-                        Program yang diterbitkan.
+
+                        Program yang menerima pendaftaran.
+
                     </div>
 
                 </article>
 
 
+                {{-- DRAFT --}}
+
                 <article class="stat-card">
 
                     <div class="stat-label">
+
                         Draft
+
                     </div>
 
                     <div class="stat-number">
-                        {{ number_format($draftPrograms, 0, ',', '.') }}
+
+                        {{ $draftPrograms }}
+
                     </div>
 
                     <div class="stat-description">
+
                         Program yang belum diterbitkan.
+
                     </div>
 
                 </article>
 
+
+                {{-- PROGRAM NONAKTIF --}}
 
                 <article class="stat-card">
 
                     <div class="stat-label">
-                        Closed / Archived
+
+                        Pendaftaran Tidak Aktif (OFF)
+
                     </div>
 
                     <div class="stat-number">
-                        {{ number_format(
-                            $closedPrograms + $archivedPrograms,
-                            0,
-                            ',',
-                            '.'
-                        ) }}
+
+                        {{ $inactivePrograms }}
+
                     </div>
 
                     <div class="stat-description">
-                        Program yang ditutup atau diarsipkan.
+
+                        Termasuk draft dan di luar periode pendaftaran.
+
                     </div>
 
                 </article>
-
 
             </section>
 
 
-            {{-- =================================================
+            {{-- =====================================================
                  DAFTAR PROGRAM MAGANG
-            ================================================== --}}
+            ====================================================== --}}
 
             <section class="card">
-
 
                 <div class="card-header">
 
                     <div>
 
                         <div class="card-title">
+
                             Daftar Program Magang
+
                         </div>
 
                         <div class="card-description">
-                            Kelola seluruh program magang perusahaan.
+
+                            Kelola pendaftaran Magang SMA/SMK
+                            dan Magang Mahasiswa secara terpisah.
+
                         </div>
 
                     </div>
 
 
-                    <button
-                        type="button"
-                        class="button button-orange"
-                        onclick="openCreateProgram()"
-                    >
-                        + Tambah Program
-                    </button>
+                    @if($tableExists && count($availableProgramNames) > 0)
+
+                        <button
+                            type="button"
+                            class="button button-orange"
+                            onclick="openCreateProgram()"
+                        >
+
+                            + Tambah Program
+
+                        </button>
+
+                    @endif
 
                 </div>
 
 
-                {{-- FILTER --}}
+                {{-- FILTER PROGRAM --}}
 
                 <form
                     method="GET"
-                    action="{{ route('hrd.programs.internship.index') }}"
+                    action="{{ $baseUrl }}"
                     class="filter-row"
                 >
 
@@ -1502,43 +1751,30 @@
                         placeholder="Cari nama atau deskripsi program..."
                     >
 
-
                     <select
                         name="status"
                         class="form-control"
+                        aria-label="Filter status publikasi"
                     >
 
                         <option value="">
+
                             Semua Status
+
                         </option>
 
-                        <option
-                            value="draft"
-                            {{ request('status') === 'draft' ? 'selected' : '' }}
-                        >
-                            Draft
-                        </option>
+                        @foreach($statusLabels as $value => $label)
 
-                        <option
-                            value="published"
-                            {{ request('status') === 'published' ? 'selected' : '' }}
-                        >
-                            Published
-                        </option>
+                            <option
+                                value="{{ $value }}"
+                                {{ request('status') === $value ? 'selected' : '' }}
+                            >
 
-                        <option
-                            value="closed"
-                            {{ request('status') === 'closed' ? 'selected' : '' }}
-                        >
-                            Closed
-                        </option>
+                                {{ $label }}
 
-                        <option
-                            value="archived"
-                            {{ request('status') === 'archived' ? 'selected' : '' }}
-                        >
-                            Archived
-                        </option>
+                            </option>
+
+                        @endforeach
 
                     </select>
 
@@ -1547,21 +1783,27 @@
                         type="submit"
                         class="button button-orange"
                     >
+
                         Cari
+
                     </button>
 
 
                     <a
-                        href="{{ route('hrd.programs.internship.index') }}"
+                        href="{{ $baseUrl }}"
                         class="button"
                     >
+
                         Reset
+
                     </a>
 
                 </form>
 
 
-                {{-- TABEL PROGRAM --}}
+                {{-- =====================================================
+                     TABEL PROGRAM
+                ====================================================== --}}
 
                 <div class="table-wrap">
 
@@ -1596,33 +1838,41 @@
 
                                 @php
 
-                                    $status = strtolower(
-                                        (string) data_get(
-                                            $program,
-                                            'status',
-                                            'draft'
-                                        )
+                                    $status = $program->status
+                                        ?? 'draft';
+
+                                    $isOpen = (bool) (
+                                        $program->is_open ?? false
                                     );
 
-                                    $statusClass = in_array(
-                                        $status,
-                                        ['draft', 'published', 'closed', 'archived'],
-                                        true
-                                    ) ? $status : 'draft';
+                                    $today = today();
 
-                                    $statusLabel = $statusLabels[$status]
-                                        ?? ucfirst($status);
+                                    $beforeStart =
+                                        !empty($program->registration_start)
+                                        && \Illuminate\Support\Carbon::parse(
+                                            $program->registration_start
+                                        )->startOfDay()->gt($today);
+
+                                    $afterEnd =
+                                        !empty($program->registration_end)
+                                        && \Illuminate\Support\Carbon::parse(
+                                            $program->registration_end
+                                        )->startOfDay()->lt($today);
+
+                                    $canActivate =
+                                        !$beforeStart && !$afterEnd;
 
                                 @endphp
 
 
                                 <tr>
 
-
                                     {{-- NOMOR --}}
 
                                     <td>
+
                                         {{ $firstItem + $index }}
+
                                     </td>
 
 
@@ -1631,13 +1881,15 @@
                                     <td>
 
                                         <div class="program-name">
-                                            {{ data_get($program, 'name', '-') }}
+
+                                            {{ $program->name }}
+
                                         </div>
 
                                         <span class="muted">
 
                                             {{ \Illuminate\Support\Str::limit(
-                                                data_get($program, 'description', ''),
+                                                $program->description ?? '',
                                                 65
                                             ) }}
 
@@ -1646,12 +1898,12 @@
                                     </td>
 
 
-                                    {{-- PENDAFTARAN --}}
+                                    {{-- PERIODE PENDAFTARAN --}}
 
                                     <td>
 
                                         {{ $formatDate(
-                                            data_get($program, 'registration_start')
+                                            $program->registration_start
                                         ) }}
 
                                         <span class="muted">
@@ -1659,7 +1911,7 @@
                                             s.d.
 
                                             {{ $formatDate(
-                                                data_get($program, 'registration_end')
+                                                $program->registration_end
                                             ) }}
 
                                         </span>
@@ -1672,7 +1924,7 @@
                                     <td>
 
                                         {{ $formatDate(
-                                            data_get($program, 'internship_start')
+                                            $program->internship_start
                                         ) }}
 
                                         <span class="muted">
@@ -1680,7 +1932,7 @@
                                             s.d.
 
                                             {{ $formatDate(
-                                                data_get($program, 'internship_end')
+                                                $program->internship_end
                                             ) }}
 
                                         </span>
@@ -1693,7 +1945,7 @@
                                     <td>
 
                                         {{ number_format(
-                                            (int) data_get($program, 'quota', 0),
+                                            (int) $program->quota,
                                             0,
                                             ',',
                                             '.'
@@ -1702,13 +1954,94 @@
                                     </td>
 
 
-                                    {{-- STATUS --}}
+                                    {{-- SWITCH ON / OFF --}}
 
                                     <td>
 
-                                        <span class="status {{ $statusClass }}">
-                                            {{ $statusLabel }}
+                                        <form
+                                            class="switch-form"
+                                            method="POST"
+
+                                            action="{{ route(
+                                                'hrd.programs.internship.status',
+                                                $program->id
+                                            ) }}"
+
+                                            onsubmit="return confirm('{{ $isOpen ? 'Tutup pendaftaran program ini?' : 'Aktifkan pendaftaran program ini?' }}')"
+                                        >
+
+                                            @csrf
+
+                                            @method('PATCH')
+
+                                            <input
+                                                type="hidden"
+                                                name="status"
+                                                value="{{ $isOpen ? 'closed' : 'published' }}"
+                                            >
+
+                                            <button
+                                                type="submit"
+                                                role="switch"
+                                                aria-checked="{{ $isOpen ? 'true' : 'false' }}"
+                                                aria-label="Pendaftaran {{ $program->name }}"
+
+                                                class="program-switch {{ $isOpen ? 'on' : '' }}"
+
+                                                {{ !$isOpen && !$canActivate ? 'disabled' : '' }}
+                                            >
+
+                                                <span
+                                                    class="switch-track"
+                                                    aria-hidden="true"
+                                                >
+
+                                                    <span class="switch-thumb"></span>
+
+                                                </span>
+
+                                                <span>
+
+                                                    {{ $isOpen ? 'ON' : 'OFF' }}
+
+                                                </span>
+
+                                            </button>
+
+                                        </form>
+
+
+                                        <span class="status {{ $isOpen ? 'published' : ($status === 'draft' ? 'draft' : 'closed') }}">
+
+                                            {{ $isOpen ? 'Dibuka' : 'Ditutup' }}
+
                                         </span>
+
+
+                                        <span class="muted">
+
+                                            {{ $statusLabels[$status] ?? $status }}
+
+                                        </span>
+
+
+                                        @if($beforeStart)
+
+                                            <span class="muted">
+
+                                                Periode belum dimulai.
+
+                                            </span>
+
+                                        @elseif($afterEnd)
+
+                                            <span class="muted">
+
+                                                Periode telah berakhir.
+
+                                            </span>
+
+                                        @endif
 
                                     </td>
 
@@ -1719,76 +2052,39 @@
 
                                         <div class="action-group">
 
-
-                                            {{-- DETAIL --}}
-
                                             <button
                                                 type="button"
                                                 class="button"
-                                                onclick="showProgram({{ (int) data_get($program, 'id') }})"
+                                                onclick="showProgram({{ (int) $program->id }})"
                                             >
+
                                                 Detail
+
                                             </button>
 
 
-                                            {{-- EDIT --}}
+                                            <button
+                                                type="button"
+                                                class="button button-orange"
+                                                onclick="editProgram({{ (int) $program->id }})"
+                                            >
 
-                                            @if($status !== 'archived')
+                                                Edit
 
-                                                <button
-                                                    type="button"
-                                                    class="button button-orange"
-                                                    onclick="editProgram({{ (int) data_get($program, 'id') }})"
-                                                >
-                                                    Edit
-                                                </button>
-
-                                            @endif
+                                            </button>
 
 
-                                            {{-- DRAFT MENJADI PUBLISHED --}}
-
-                                            @if($status === 'draft')
+                                            @if($status === 'published' && !$isOpen)
 
                                                 <form
                                                     method="POST"
+
                                                     action="{{ route(
                                                         'hrd.programs.internship.status',
-                                                        data_get($program, 'id')
+                                                        $program->id
                                                     ) }}"
-                                                >
 
-                                                    @csrf
-
-                                                    @method('PATCH')
-
-                                                    <input
-                                                        type="hidden"
-                                                        name="status"
-                                                        value="published"
-                                                    >
-
-                                                    <button
-                                                        type="submit"
-                                                        class="button button-green"
-                                                        onclick="return confirm('Terbitkan program ini?')"
-                                                    >
-                                                        Terbitkan
-                                                    </button>
-
-                                                </form>
-
-
-                                            {{-- PUBLISHED MENJADI CLOSED --}}
-
-                                            @elseif($status === 'published')
-
-                                                <form
-                                                    method="POST"
-                                                    action="{{ route(
-                                                        'hrd.programs.internship.status',
-                                                        data_get($program, 'id')
-                                                    ) }}"
+                                                    onsubmit="return confirm('Nonaktifkan program ini secara manual?')"
                                                 >
 
                                                     @csrf
@@ -1804,42 +2100,10 @@
                                                     <button
                                                         type="submit"
                                                         class="button button-danger"
-                                                        onclick="return confirm('Tutup program ini?')"
                                                     >
+
                                                         Tutup
-                                                    </button>
 
-                                                </form>
-
-
-                                            {{-- CLOSED MENJADI ARCHIVED --}}
-
-                                            @elseif($status === 'closed')
-
-                                                <form
-                                                    method="POST"
-                                                    action="{{ route(
-                                                        'hrd.programs.internship.status',
-                                                        data_get($program, 'id')
-                                                    ) }}"
-                                                >
-
-                                                    @csrf
-
-                                                    @method('PATCH')
-
-                                                    <input
-                                                        type="hidden"
-                                                        name="status"
-                                                        value="archived"
-                                                    >
-
-                                                    <button
-                                                        type="submit"
-                                                        class="button"
-                                                        onclick="return confirm('Arsipkan program ini?')"
-                                                    >
-                                                        Arsip
                                                     </button>
 
                                                 </form>
@@ -1862,12 +2126,21 @@
                                         <div class="empty-state">
 
                                             <strong>
-                                                Belum Ada Program Magang
+
+                                                {{ request()->filled('search') || request()->filled('status')
+                                                    ? 'Program Tidak Ditemukan'
+                                                    : 'Belum Ada Program Magang'
+                                                }}
+
                                             </strong>
 
                                             <p>
-                                                Tambahkan program magang
-                                                melalui tombol Tambah Program.
+
+                                                {{ request()->filled('search') || request()->filled('status')
+                                                    ? 'Coba ubah atau reset filter.'
+                                                    : 'Tambahkan kategori yang belum tersimpan melalui tombol Tambah Program.'
+                                                }}
+
                                             </p>
 
                                         </div>
@@ -1887,7 +2160,10 @@
 
                 {{-- INFORMASI PAGINATION --}}
 
-                <div class="muted" style="margin-top:15px">
+                <div
+                    class="muted"
+                    style="margin-top:15px"
+                >
 
                     Menampilkan
 
@@ -1906,8 +2182,6 @@
                 </div>
 
 
-                {{-- PAGINATION --}}
-
                 @if($hasPagination)
 
                     <div style="margin-top:18px">
@@ -1917,7 +2191,6 @@
                     </div>
 
                 @endif
-
 
             </section>
 
@@ -1929,7 +2202,9 @@
                 <div>
 
                     <strong>
+
                         PT. Equityworld Futures
+
                     </strong>
 
                     <br>
@@ -1950,7 +2225,6 @@
 
             </footer>
 
-
         </div>
 
     </main>
@@ -1959,13 +2233,17 @@
 
 
 {{-- =====================================================
-     MODAL TAMBAH / EDIT PROGRAM
+     MODAL TAMBAH DAN EDIT PROGRAM MAGANG
 ====================================================== --}}
 
 <div
     class="modal-overlay"
     id="programFormModal"
-    @if($errors->any())
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="programFormTitle"
+
+    @if($restoreForm)
         style="display:block"
     @endif
 >
@@ -1981,11 +2259,18 @@
                     class="card-title"
                     id="programFormTitle"
                 >
-                    Tambah Program Magang
+
+                    {{ $editId
+                        ? 'Edit Program Magang'
+                        : 'Tambah Program Magang'
+                    }}
+
                 </div>
 
                 <div class="card-description">
+
                     Lengkapi informasi program magang.
+
                 </div>
 
             </div>
@@ -1997,29 +2282,69 @@
                 onclick="closeProgramForm()"
                 aria-label="Tutup modal"
             >
+
                 ✕
+
             </button>
 
         </div>
 
 
+        {{-- PESAN VALIDASI FORM --}}
+
+        @if($restoreForm)
+
+            <div class="alert alert-error">
+
+                @foreach($errors->all() as $error)
+
+                    <div>
+
+                        {{ $error }}
+
+                    </div>
+
+                @endforeach
+
+            </div>
+
+        @endif
+
+
         <form
             id="programForm"
             method="POST"
-            action="{{ route('hrd.programs.internship.store') }}"
+
+            action="{{ $editId
+                ? route('hrd.programs.internship.update', $editId)
+                : route('hrd.programs.internship.store')
+            }}"
         >
 
             @csrf
 
-
-            {{-- METHOD EDIT --}}
 
             <input
                 type="hidden"
                 name="_method"
                 id="programMethod"
                 value="PUT"
-                disabled
+                {{ $editId ? '' : 'disabled' }}
+            >
+
+
+            <input
+                type="hidden"
+                name="_program_form"
+                value="1"
+            >
+
+
+            <input
+                type="hidden"
+                name="_program_id"
+                id="programId"
+                value="{{ $editId ?: '' }}"
             >
 
 
@@ -2031,18 +2356,38 @@
                 <div class="form-full">
 
                     <label for="program_name">
+
                         Nama Program *
+
                     </label>
 
-                    <input
-                        type="text"
+                    <select
                         name="name"
                         id="program_name"
                         class="form-control"
-                        maxlength="150"
-                        value="{{ old('name') }}"
                         required
                     >
+
+                        <option value="">
+
+                            Pilih program magang
+
+                        </option>
+
+                        @foreach($programNames as $name)
+
+                            <option
+                                value="{{ $name }}"
+                                {{ old('name') === $name ? 'selected' : '' }}
+                            >
+
+                                {{ $name }}
+
+                            </option>
+
+                        @endforeach
+
+                    </select>
 
                 </div>
 
@@ -2052,7 +2397,9 @@
                 <div class="form-full">
 
                     <label for="program_description">
+
                         Deskripsi Program *
+
                     </label>
 
                     <textarea
@@ -2070,7 +2417,9 @@
                 <div class="form-full">
 
                     <label for="program_requirements">
+
                         Persyaratan Peserta
+
                     </label>
 
                     <textarea
@@ -2082,76 +2431,34 @@
                 </div>
 
 
-                {{-- PENDAFTARAN --}}
+                {{-- PERIODE PENDAFTARAN DAN MAGANG --}}
 
-                <div>
+                @foreach([
+                    'registration_start' => 'Awal Pendaftaran',
+                    'registration_end' => 'Akhir Pendaftaran',
+                    'internship_start' => 'Awal Pelaksanaan',
+                    'internship_end' => 'Akhir Pelaksanaan',
+                ] as $field => $label)
 
-                    <label for="program_registration_start">
-                        Awal Pendaftaran
-                    </label>
+                    <div>
 
-                    <input
-                        type="date"
-                        name="registration_start"
-                        id="program_registration_start"
-                        class="form-control"
-                        value="{{ old('registration_start') }}"
-                    >
+                        <label for="program_{{ $field }}">
 
-                </div>
+                            {{ $label }}
 
+                        </label>
 
-                <div>
+                        <input
+                            type="date"
+                            name="{{ $field }}"
+                            id="program_{{ $field }}"
+                            class="form-control"
+                            value="{{ old($field) }}"
+                        >
 
-                    <label for="program_registration_end">
-                        Akhir Pendaftaran
-                    </label>
+                    </div>
 
-                    <input
-                        type="date"
-                        name="registration_end"
-                        id="program_registration_end"
-                        class="form-control"
-                        value="{{ old('registration_end') }}"
-                    >
-
-                </div>
-
-
-                {{-- PERIODE MAGANG --}}
-
-                <div>
-
-                    <label for="program_internship_start">
-                        Awal Pelaksanaan
-                    </label>
-
-                    <input
-                        type="date"
-                        name="internship_start"
-                        id="program_internship_start"
-                        class="form-control"
-                        value="{{ old('internship_start') }}"
-                    >
-
-                </div>
-
-
-                <div>
-
-                    <label for="program_internship_end">
-                        Akhir Pelaksanaan
-                    </label>
-
-                    <input
-                        type="date"
-                        name="internship_end"
-                        id="program_internship_end"
-                        class="form-control"
-                        value="{{ old('internship_end') }}"
-                    >
-
-                </div>
+                @endforeach
 
 
                 {{-- KUOTA --}}
@@ -2159,7 +2466,9 @@
                 <div>
 
                     <label for="program_quota">
+
                         Kuota Peserta *
+
                     </label>
 
                     <input
@@ -2175,7 +2484,6 @@
 
                 </div>
 
-
             </div>
 
 
@@ -2186,16 +2494,22 @@
                     class="button"
                     onclick="closeProgramForm()"
                 >
-                    Batal
-                </button>
 
+                    Batal
+
+                </button>
 
                 <button
                     type="submit"
                     class="button button-orange"
                     id="programSubmitButton"
                 >
-                    Simpan Program
+
+                    {{ $editId
+                        ? 'Simpan Perubahan'
+                        : 'Simpan Program'
+                    }}
+
                 </button>
 
             </div>
@@ -2208,31 +2522,39 @@
 
 
 {{-- =====================================================
-     MODAL DETAIL PROGRAM
+     MODAL DETAIL PROGRAM MAGANG
 ====================================================== --}}
 
 <div
     class="modal-overlay"
     id="programDetailModal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="programDetailTitle"
 >
 
     <div class="modal-card">
-
 
         <div class="card-header">
 
             <div>
 
-                <div class="card-title">
+                <div
+                    class="card-title"
+                    id="programDetailTitle"
+                >
+
                     Detail Program Magang
+
                 </div>
 
                 <div class="card-description">
+
                     Informasi lengkap program.
+
                 </div>
 
             </div>
-
 
             <button
                 type="button"
@@ -2240,7 +2562,9 @@
                 onclick="closeProgramDetail()"
                 aria-label="Tutup detail"
             >
+
                 ✕
+
             </button>
 
         </div>
@@ -2270,191 +2594,252 @@
 
     /*
     |--------------------------------------------------------------------------
-    | ELEMENT
+    | 1. ELEMENT
     |--------------------------------------------------------------------------
     */
 
-    function element(id) {
-
-        return document.getElementById(id);
-
-    }
-
+    const element = id => document.getElementById(id);
 
     const shell = element('appShell');
+
     const toggle = element('mobileToggle');
+
     const overlay = element('sidebarOverlay');
-    const mobileQuery = window.matchMedia('(max-width: 760px)');
 
-
-    /*
-    |--------------------------------------------------------------------------
-    | ROUTE DASAR PROGRAM MAGANG
-    |--------------------------------------------------------------------------
-    */
-
-    const baseUrl = @json(
-        route('hrd.programs.internship.index')
+    const mobileQuery = window.matchMedia(
+        '(max-width: 760px)'
     );
 
+    const baseUrl = @json($baseUrl);
+
+    const availableNames = @json($availableProgramNames);
+
+    const restoreForm = @json($restoreForm);
+
+    const restoredEditId = @json($editId);
+
+    const nameInput = element('program_name');
+
+    const form = element('programForm');
+
+    const submitButton = element('programSubmitButton');
 
 
     /*
     |--------------------------------------------------------------------------
-    | HELPER ESCAPE HTML
+    | 2. SIDEBAR
     |--------------------------------------------------------------------------
     */
 
-    function escapeHtml(value) {
+    function updateSidebarAccessibility() {
 
-        return String(value ?? '-').replace(
-            /[&<>"']/g,
-            function (character) {
+        const expanded = mobileQuery.matches
 
-                return {
+            ? shell.classList.contains('sidebar-open')
 
-                    '&': '&amp;',
+            : !shell.classList.contains('sidebar-collapsed');
 
-                    '<': '&lt;',
 
-                    '>': '&gt;',
+        toggle.setAttribute(
 
-                    '"': '&quot;',
+            'aria-expanded',
 
-                    "'": '&#039;'
+            String(expanded)
 
-                }[character];
+        );
 
-            }
+
+        toggle.setAttribute(
+
+            'aria-label',
+
+            expanded
+
+                ? 'Tutup navigasi'
+
+                : 'Buka navigasi'
+
         );
 
     }
 
 
+    function closeMobileSidebar() {
+
+        shell.classList.remove('sidebar-open');
+
+        updateSidebarAccessibility();
+
+    }
+
+
+    toggle.addEventListener('click', function () {
+
+        if (mobileQuery.matches) {
+
+            shell.classList.toggle('sidebar-open');
+
+        } else {
+
+            shell.classList.toggle('sidebar-collapsed');
+
+        }
+
+        updateSidebarAccessibility();
+
+    });
+
+
+    overlay.addEventListener(
+
+        'click',
+
+        closeMobileSidebar
+
+    );
+
+
+    document.querySelectorAll('.sidebar a').forEach(link => {
+
+        link.addEventListener('click', function () {
+
+            if (mobileQuery.matches) {
+
+                closeMobileSidebar();
+
+            }
+
+        });
+
+    });
+
+
+    mobileQuery.addEventListener('change', function () {
+
+        shell.classList.remove(
+
+            'sidebar-open',
+
+            'sidebar-collapsed'
+
+        );
+
+        updateSidebarAccessibility();
+
+    });
+
+
     /*
     |--------------------------------------------------------------------------
-    | FORMAT TANGGAL
+    | 3. MEMBATASI PILIHAN PROGRAM MAGANG
+    |--------------------------------------------------------------------------
+    */
+
+    function limitNames(
+        allowedNames,
+        selectedName = ''
+    ) {
+
+        Array.from(nameInput.options).forEach(option => {
+
+            option.disabled =
+
+                option.value !== ''
+
+                && !allowedNames.includes(option.value);
+
+        });
+
+
+        nameInput.value = allowedNames.includes(selectedName)
+
+            ? selectedName
+
+            : '';
+
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | 4. OPEN FORM
+    |--------------------------------------------------------------------------
+    */
+
+    function openForm() {
+
+        submitButton.disabled = false;
+
+        element('programFormModal').style.display = 'block';
+
+        document.body.style.overflow = 'hidden';
+
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | 5. FORMAT TANGGAL
     |--------------------------------------------------------------------------
     */
 
     function formatDateInput(value) {
 
-        if (!value) {
-            return '';
-        }
+        return value
 
-        return String(value).substring(0, 10);
+            ? String(value).substring(0, 10)
+
+            : '';
 
     }
 
 
     /*
     |--------------------------------------------------------------------------
-    | SIDEBAR DESKTOP DAN MOBILE
-    |--------------------------------------------------------------------------
-    */
-
-    function updateSidebarAccessibility() {
-        if (!shell || !toggle) return;
-
-        const expanded = mobileQuery.matches
-            ? shell.classList.contains('sidebar-open')
-            : !shell.classList.contains('sidebar-collapsed');
-
-        toggle.setAttribute('aria-expanded', String(expanded));
-        toggle.setAttribute('aria-label', expanded ? 'Tutup navigasi' : 'Buka navigasi');
-    }
-
-    function closeSidebar() {
-        if (!shell) return;
-
-        shell.classList.remove('sidebar-open');
-        if (!mobileQuery.matches) shell.classList.add('sidebar-collapsed');
-
-        updateSidebarAccessibility();
-    }
-
-    if (toggle && shell) {
-        toggle.addEventListener('click', function () {
-            if (mobileQuery.matches) {
-                shell.classList.toggle('sidebar-open');
-            } else {
-                shell.classList.toggle('sidebar-collapsed');
-            }
-            updateSidebarAccessibility();
-        });
-    }
-
-    if (overlay) overlay.addEventListener('click', closeSidebar);
-
-    document.querySelectorAll('.sidebar a').forEach(function (link) {
-        link.addEventListener('click', closeSidebar);
-    });
-
-    mobileQuery.addEventListener('change', function () {
-        shell.classList.remove('sidebar-open');
-        if (mobileQuery.matches) {
-            shell.classList.remove('sidebar-collapsed');
-        } else {
-            shell.classList.add('sidebar-collapsed');
-        }
-        updateSidebarAccessibility();
-    });
-
-    document.addEventListener('keydown', function (event) {
-        if (event.key === 'Escape') closeSidebar();
-    });
-
-    window.addEventListener('pageshow', closeSidebar);
-    updateSidebarAccessibility();
-
-
-
-
-    /*
-    |--------------------------------------------------------------------------
-    | TAMBAH PROGRAM
+    | 6. TAMBAH PROGRAM MAGANG
     |--------------------------------------------------------------------------
     */
 
     window.openCreateProgram = function () {
 
-        const form = element('programForm');
+        if (!availableNames.length) {
+
+            return;
+
+        }
+
 
         form.reset();
 
         form.action = baseUrl;
 
 
-        // Nonaktifkan method PUT untuk penyimpanan baru.
+        element('programMethod').disabled = true;
 
-        const methodInput = element('programMethod');
+        element('programId').value = '';
 
-        methodInput.disabled = true;
 
-        methodInput.value = 'PUT';
+        limitNames(availableNames);
 
 
         element('programFormTitle').textContent =
+
             'Tambah Program Magang';
 
 
-        element('programSubmitButton').disabled = false;
+        submitButton.textContent =
 
-        element('programSubmitButton').textContent =
             'Simpan Program';
 
 
-        element('programFormModal').style.display = 'block';
-
-        document.body.style.overflow = 'hidden';
+        openForm();
 
     };
 
 
     /*
     |--------------------------------------------------------------------------
-    | TUTUP FORM
+    | 7. TUTUP FORM
     |--------------------------------------------------------------------------
     */
 
@@ -2469,7 +2854,7 @@
 
     /*
     |--------------------------------------------------------------------------
-    | AMBIL DETAIL PROGRAM DARI SERVER
+    | 8. AMBIL DATA PROGRAM MAGANG
     |--------------------------------------------------------------------------
     */
 
@@ -2477,7 +2862,7 @@
 
         const response = await fetch(
 
-            `${baseUrl}/${encodeURIComponent(id)}`,
+            baseUrl + '/' + encodeURIComponent(id),
 
             {
 
@@ -2501,7 +2886,9 @@
         if (!response.ok) {
 
             throw new Error(
+
                 'Gagal mengambil data program. Silakan coba kembali.'
+
             );
 
         }
@@ -2513,7 +2900,9 @@
         if (!result.success || !result.data) {
 
             throw new Error(
+
                 'Data program tidak ditemukan.'
+
             );
 
         }
@@ -2526,95 +2915,83 @@
 
     /*
     |--------------------------------------------------------------------------
-    | EDIT PROGRAM
+    | 9. EDIT PROGRAM MAGANG
     |--------------------------------------------------------------------------
     */
 
     window.editProgram = async function (id) {
 
-        const button = element('programSubmitButton');
-
         try {
 
             const program = await fetchProgram(id);
 
-            const form = element('programForm');
 
             form.reset();
 
 
-            // Arahkan ke route update.
-
             form.action =
-                `${baseUrl}/${encodeURIComponent(id)}`;
+
+                baseUrl + '/' + encodeURIComponent(id);
 
 
-            // Aktifkan method PUT.
+            element('programMethod').disabled = false;
 
-            const methodInput = element('programMethod');
-
-            methodInput.disabled = false;
-
-            methodInput.value = 'PUT';
+            element('programId').value = id;
 
 
-            // PEMETAAN INPUT DAN DATA SERVER.
+            limitNames(
 
-            const fields = {
+                [program.name],
 
-                name: 'program_name',
+                program.name
 
-                description: 'program_description',
-
-                requirements: 'program_requirements',
-
-                registration_start: 'program_registration_start',
-
-                registration_end: 'program_registration_end',
-
-                internship_start: 'program_internship_start',
-
-                internship_end: 'program_internship_end',
-
-                quota: 'program_quota'
-
-            };
+            );
 
 
-            Object.entries(fields).forEach(function ([key, fieldId]) {
+            const fields = [
 
-                const input = element(fieldId);
+                'description',
 
-                if (!input) {
-                    return;
-                }
+                'requirements',
 
-                let value = program[key] ?? '';
+                'registration_start',
 
-                if (input.type === 'date') {
+                'registration_end',
 
-                    value = formatDateInput(value);
+                'internship_start',
 
-                }
+                'internship_end',
 
-                input.value = value;
+                'quota'
+
+            ];
+
+
+            fields.forEach(key => {
+
+                const input = element('program_' + key);
+
+
+                input.value = input.type === 'date'
+
+                    ? formatDateInput(program[key])
+
+                    : (program[key] ?? '');
 
             });
 
 
             element('programFormTitle').textContent =
+
                 'Edit Program Magang';
 
 
-            button.disabled = false;
+            submitButton.textContent =
 
-            button.textContent =
                 'Simpan Perubahan';
 
 
-            element('programFormModal').style.display = 'block';
-
-            document.body.style.overflow = 'hidden';
+            openForm();
 
 
         } catch (error) {
@@ -2628,7 +3005,7 @@
 
     /*
     |--------------------------------------------------------------------------
-    | DETAIL PROGRAM
+    | 10. DETAIL PROGRAM MAGANG
     |--------------------------------------------------------------------------
     */
 
@@ -2645,6 +3022,7 @@
 
 
         content.textContent =
+
             'Memuat informasi program...';
 
 
@@ -2655,78 +3033,155 @@
 
             const fields = [
 
-                ['Nama Program', program.name],
+                [
 
-                ['Deskripsi', program.description],
+                    'Nama Program',
 
-                ['Persyaratan', program.requirements],
+                    program.name
+
+                ],
 
                 [
+
+                    'Deskripsi',
+
+                    program.description
+
+                ],
+
+                [
+
+                    'Persyaratan',
+
+                    program.requirements
+
+                ],
+
+                [
+
                     'Awal Pendaftaran',
+
                     formatDateInput(program.registration_start)
+
                 ],
 
                 [
+
                     'Akhir Pendaftaran',
+
                     formatDateInput(program.registration_end)
+
                 ],
 
                 [
+
                     'Awal Pelaksanaan',
+
                     formatDateInput(program.internship_start)
+
                 ],
 
                 [
+
                     'Akhir Pelaksanaan',
+
                     formatDateInput(program.internship_end)
+
                 ],
 
-                ['Kuota Peserta', program.quota],
+                [
 
-                ['Status', program.status],
+                    'Kuota Peserta',
 
-                ['Dibuat Pada', program.created_at]
+                    program.quota
+
+                ],
+
+                [
+
+                    'Status Publikasi',
+
+                    program.status
+
+                ],
+
+                [
+
+                    'Pendaftaran',
+
+                    program.is_open
+
+                        ? 'ON (Dibuka)'
+
+                        : 'OFF (Ditutup)'
+
+                ],
+
+                [
+
+                    'Dibuat Pada',
+
+                    program.created_at
+
+                ]
 
             ];
 
 
-            let html = '<div class="detail-grid">';
+            const grid = document.createElement('div');
+
+            grid.className = 'detail-grid';
 
 
-            fields.forEach(function (field) {
+            fields.forEach(([label, value]) => {
 
-                const full = [
-
-                    'Deskripsi',
-
-                    'Persyaratan'
-
-                ].includes(field[0]);
+                const item = document.createElement('div');
 
 
-                html += `
+                item.className =
 
-                    <div class="detail-item ${full ? 'full' : ''}">
+                    'detail-item'
 
-                        <strong>
-                            ${escapeHtml(field[0])}
-                        </strong>
+                    + (
 
-                        <p>
-                            ${escapeHtml(field[1])}
-                        </p>
+                        ['Deskripsi', 'Persyaratan'].includes(label)
 
-                    </div>
+                            ? ' full'
 
-                `;
+                            : ''
+
+                    );
+
+
+                const title = document.createElement('strong');
+
+                title.textContent = label;
+
+
+                const text = document.createElement('p');
+
+
+                text.textContent =
+
+                    value === null
+
+                    || value === undefined
+
+                    || value === ''
+
+                        ? '-'
+
+                        : String(value);
+
+
+                item.append(title, text);
+
+                grid.append(item);
 
             });
 
 
-            html += '</div>';
-
-
-            content.innerHTML = html;
+            content.replaceChildren(grid);
 
 
         } catch (error) {
@@ -2740,7 +3195,7 @@
 
     /*
     |--------------------------------------------------------------------------
-    | TUTUP DETAIL
+    | 11. TUTUP DETAIL
     |--------------------------------------------------------------------------
     */
 
@@ -2755,41 +3210,41 @@
 
     /*
     |--------------------------------------------------------------------------
-    | SUBMIT FORM
+    | 12. SUBMIT FORM
     |--------------------------------------------------------------------------
     */
 
-    element('programForm')?.addEventListener(
-        'submit',
-        function () {
+    form.addEventListener('submit', function () {
 
-            const button = element('programSubmitButton');
+        submitButton.disabled = true;
 
-            button.disabled = true;
+        submitButton.textContent = 'Menyimpan...';
 
-            button.textContent = 'Menyimpan...';
-
-        }
-    );
+    });
 
 
     /*
     |--------------------------------------------------------------------------
-    | OVERLAY MODAL
+    | 13. KLIK DI LUAR MODAL
     |--------------------------------------------------------------------------
     */
 
     document.addEventListener('click', function (event) {
 
-        if (event.target === element('programFormModal')) {
+        if (
+            event.target === element('programFormModal')
+        ) {
 
-            window.closeProgramForm();
+            closeProgramForm();
 
         }
 
-        if (event.target === element('programDetailModal')) {
 
-            window.closeProgramDetail();
+        if (
+            event.target === element('programDetailModal')
+        ) {
+
+            closeProgramDetail();
 
         }
 
@@ -2798,19 +3253,34 @@
 
     /*
     |--------------------------------------------------------------------------
-    | TOMBOL ESCAPE
+    | 14. TOMBOL ESCAPE
     |--------------------------------------------------------------------------
     */
 
     document.addEventListener('keydown', function (event) {
 
-        if (event.key === 'Escape') {
+        if (event.key !== 'Escape') {
 
-            window.closeProgramForm();
+            return;
 
-            window.closeProgramDetail();
+        }
 
-            closeSidebar();
+
+        if (
+            element('programFormModal').style.display === 'block'
+        ) {
+
+            closeProgramForm();
+
+        } else if (
+            element('programDetailModal').style.display === 'block'
+        ) {
+
+            closeProgramDetail();
+
+        } else if (mobileQuery.matches) {
+
+            closeMobileSidebar();
 
         }
 
@@ -2819,33 +3289,49 @@
 
     /*
     |--------------------------------------------------------------------------
-    | KONDISI VALIDASI
+    | 15. MENGEMBALIKAN FORM JIKA VALIDASI GAGAL
     |--------------------------------------------------------------------------
     */
 
-    const hasValidationErrors = @json($errors->any());
+    if (restoreForm) {
+
+        const selectedName = nameInput.value;
 
 
-    if (hasValidationErrors) {
+        limitNames(
 
-        element('programFormModal').style.display = 'block';
+            restoredEditId
 
-        document.body.style.overflow = 'hidden';
+                ? [selectedName]
+
+                : availableNames,
+
+            selectedName
+
+        );
+
+
+        openForm();
+
+    } else {
+
+        limitNames(availableNames);
 
     }
 
 
     /*
     |--------------------------------------------------------------------------
-    | INITIALIZE
+    | 16. INITIALIZE
     |--------------------------------------------------------------------------
     */
 
-    closeSidebar();
+    updateSidebarAccessibility();
 
 })();
 
 </script>
 
 </body>
+
 </html>

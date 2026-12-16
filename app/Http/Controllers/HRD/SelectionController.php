@@ -8,13 +8,16 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Throwable;
 
 class SelectionController extends Controller
 {
     /*
     |--------------------------------------------------------------------------
-    | HELPER PEMERIKSAAN DATABASE
+    | 1. HELPER DATABASE
     |--------------------------------------------------------------------------
     */
 
@@ -23,8 +26,11 @@ class SelectionController extends Controller
         return Schema::hasTable($table);
     }
 
-    private function findColumn(string $table, array $candidates): ?string
-    {
+    private function findColumn(
+        string $table,
+        array $candidates
+    ): ?string {
+
         if (!$this->hasTable($table)) {
             return null;
         }
@@ -32,9 +38,11 @@ class SelectionController extends Controller
         $columns = Schema::getColumnListing($table);
 
         foreach ($candidates as $candidate) {
+
             if (in_array($candidate, $columns, true)) {
                 return $candidate;
             }
+
         }
 
         return null;
@@ -46,15 +54,21 @@ class SelectionController extends Controller
         array $candidates,
         $value
     ): void {
-        $column = $this->findColumn($table, $candidates);
+
+        $column = $this->findColumn(
+            $table,
+            $candidates
+        );
 
         if ($column !== null) {
             $data[$column] = $value;
         }
     }
 
-    private function emptyPaginator(int $perPage = 15): LengthAwarePaginator
-    {
+    private function emptyPaginator(
+        int $perPage = 15
+    ): LengthAwarePaginator {
+
         return new LengthAwarePaginator(
             collect(),
             0,
@@ -68,7 +82,7 @@ class SelectionController extends Controller
 
     /*
     |--------------------------------------------------------------------------
-    | DATA PILIHAN PELAMAR
+    | 2. DATA PILIHAN PELAMAR
     |--------------------------------------------------------------------------
     */
 
@@ -78,7 +92,9 @@ class SelectionController extends Controller
             return collect();
         }
 
-        $columns = Schema::getColumnListing('job_applications');
+        $columns = Schema::getColumnListing(
+            'job_applications'
+        );
 
         $select = ['id'];
 
@@ -89,9 +105,11 @@ class SelectionController extends Controller
             'job_type',
             'status',
         ] as $column) {
+
             if (in_array($column, $columns, true)) {
                 $select[] = $column;
             }
+
         }
 
         $query = DB::table('job_applications')
@@ -106,15 +124,283 @@ class SelectionController extends Controller
 
     /*
     |--------------------------------------------------------------------------
-    | 1. JADWAL SELEKSI
+    | 3. PENGIRIMAN EMAIL JADWAL SELEKSI
+    |--------------------------------------------------------------------------
+    */
+
+    private function sendScheduleEmail(
+        int $applicationId,
+        array $schedule,
+        string $event = 'created'
+    ): array {
+
+        try {
+
+            if (!$this->hasTable('job_applications')) {
+
+                return [
+                    'sent' => false,
+                    'message' => 'Data pelamar tidak ditemukan.',
+                ];
+
+            }
+
+            $columns = Schema::getColumnListing(
+                'job_applications'
+            );
+
+            if (!in_array('email', $columns, true)) {
+
+                return [
+                    'sent' => false,
+                    'message' => 'Kolom email pelamar belum tersedia.',
+                ];
+
+            }
+
+            // AMBIL DATA PELAMAR
+
+            $applicant = DB::table('job_applications')
+                ->where('id', $applicationId)
+                ->first();
+
+            if (!$applicant) {
+
+                return [
+                    'sent' => false,
+                    'message' => 'Data pelamar tidak ditemukan.',
+                ];
+
+            }
+
+            $email = trim(
+                (string) ($applicant->email ?? '')
+            );
+
+            $name = $applicant->full_name ?? 'Pelamar';
+
+            // VALIDASI EMAIL
+
+            if (
+                empty($email) ||
+                !filter_var($email, FILTER_VALIDATE_EMAIL)
+            ) {
+
+                return [
+                    'sent' => false,
+                    'message' => 'Alamat email pelamar tidak valid atau belum tersedia.',
+                ];
+
+            }
+
+            // FORMAT TANGGAL
+
+            $date = Carbon::parse(
+                $schedule['scheduled_at']
+            )->locale('id');
+
+            $formattedDate = $date->translatedFormat(
+                'l, d F Y'
+            );
+
+            $formattedTime = $date->format(
+                'H:i'
+            ) . ' WIB';
+
+            $stage = $schedule['selection_stage']
+                ?? 'Wawancara';
+
+            $location = $schedule['location']
+                ?? 'Akan diinformasikan lebih lanjut.';
+
+            $notes = $schedule['notes']
+                ?? '-';
+
+            // SUBJEK DAN ISI EMAIL
+
+            if ($event === 'cancelled') {
+
+                $subject = 'Pembatalan Jadwal Seleksi - PT. Equityworld Futures';
+
+                $opening = 'Kami ingin menginformasikan bahwa jadwal seleksi Anda telah dibatalkan.';
+
+            } elseif ($event === 'updated') {
+
+                $subject = 'Perubahan Jadwal Seleksi - PT. Equityworld Futures';
+
+                $opening = 'Kami ingin menginformasikan bahwa terdapat perubahan jadwal seleksi Anda.';
+
+            } else {
+
+                $subject = 'Undangan Seleksi - PT. Equityworld Futures';
+
+                $opening = 'Kami mengundang Anda untuk mengikuti tahapan seleksi di PT. Equityworld Futures.';
+
+            }
+
+            $body = "
+
+Yth. {$name},
+
+{$opening}
+
+Berikut informasi jadwal seleksi Anda:
+
+Nama Pelamar : {$name}
+
+Tahapan Seleksi : {$stage}
+
+Tanggal : {$formattedDate}
+
+Waktu : {$formattedTime}
+
+Lokasi / Link Seleksi : {$location}
+
+Catatan HRD : {$notes}
+
+";
+
+            if ($event === 'cancelled') {
+
+                $body .= "
+
+Mohon abaikan undangan seleksi sebelumnya.
+
+Apabila terdapat informasi lebih lanjut, pihak HRD akan menghubungi Anda kembali.
+
+";
+
+            } else {
+
+                $body .= "
+
+Mohon hadir tepat waktu sesuai jadwal yang telah ditentukan.
+
+Apabila terdapat pertanyaan mengenai jadwal seleksi, silakan menghubungi pihak HRD.
+
+";
+
+            }
+
+            $body .= "
+
+Terima kasih atas perhatian dan partisipasi Anda.
+
+Hormat kami,
+
+HRD
+PT. Equityworld Futures
+Human Resource Department
+
+";
+
+            // KIRIM EMAIL
+
+            Mail::raw(
+                $body,
+                function ($message) use (
+                    $email,
+                    $name,
+                    $subject
+                ) {
+
+                    $message
+                        ->to($email, $name)
+                        ->subject($subject);
+
+                }
+            );
+
+            return [
+                'sent' => true,
+                'message' => null,
+            ];
+
+        } catch (Throwable $e) {
+
+            Log::error(
+                'Pengiriman email jadwal seleksi gagal.',
+                [
+                    'application_id' => $applicationId,
+                    'error' => $e->getMessage(),
+                ]
+            );
+
+            return [
+                'sent' => false,
+                'message' => 'Email gagal dikirim. Periksa konfigurasi SMTP.',
+            ];
+
+        }
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | 4. SIMPAN STATUS PENGIRIMAN EMAIL
+    |--------------------------------------------------------------------------
+    */
+
+    private function saveNotificationStatus(
+        int $scheduleId,
+        array $result
+    ): void {
+
+        if (!$this->hasTable('selection_schedules')) {
+            return;
+        }
+
+        $data = [];
+
+        if (
+            Schema::hasColumn(
+                'selection_schedules',
+                'notification_sent_at'
+            )
+        ) {
+
+            $data['notification_sent_at'] =
+                $result['sent'] ? now() : null;
+
+        }
+
+        if (
+            Schema::hasColumn(
+                'selection_schedules',
+                'notification_error'
+            )
+        ) {
+
+            $data['notification_error'] =
+                $result['sent']
+                    ? null
+                    : $result['message'];
+
+        }
+
+        if (!empty($data)) {
+
+            DB::table('selection_schedules')
+                ->where('id', $scheduleId)
+                ->update($data);
+
+        }
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | 5. MENAMPILKAN JADWAL SELEKSI
     |--------------------------------------------------------------------------
     */
 
     public function schedule()
     {
-        $hasSchedules = $this->hasTable('selection_schedules');
+        $hasSchedules = $this->hasTable(
+            'selection_schedules'
+        );
 
-        $hasApplications = $this->hasTable('job_applications');
+        $hasApplications = $this->hasTable(
+            'job_applications'
+        );
 
         $scheduleRows = $this->emptyPaginator();
 
@@ -126,25 +412,27 @@ class SelectionController extends Controller
 
         if ($hasSchedules) {
 
-            $scheduleQuery = DB::table('selection_schedules as ss');
+            $scheduleQuery = DB::table(
+                'selection_schedules as ss'
+            );
 
             $scheduleQuery->select('ss.*');
 
+            // KOLOM RELASI PELAMAR
+
             $applicationColumn = $this->findColumn(
                 'selection_schedules',
-                ['application_id', 'job_application_id']
+                [
+                    'application_id',
+                    'job_application_id',
+                ]
             );
 
-            /*
-            |------------------------------------------------------------------
-            | RELASI PELAMAR
-            |------------------------------------------------------------------
-            */
+            // RELASI KE JOB APPLICATIONS
 
             if (
                 $hasApplications &&
-                $applicationColumn &&
-                Schema::hasColumn('job_applications', 'id')
+                $applicationColumn
             ) {
 
                 $scheduleQuery->leftJoin(
@@ -159,12 +447,19 @@ class SelectionController extends Controller
                     'email',
                     'position',
                     'job_type',
+                    'status',
                 ] as $column) {
 
-                    if (Schema::hasColumn('job_applications', $column)) {
+                    if (
+                        Schema::hasColumn(
+                            'job_applications',
+                            $column
+                        )
+                    ) {
 
                         $scheduleQuery->addSelect(
-                            'ja.' . $column . ' as applicant_' . $column
+                            'ja.' . $column .
+                            ' as applicant_' . $column
                         );
 
                     }
@@ -173,30 +468,55 @@ class SelectionController extends Controller
 
             }
 
-            /*
-            |------------------------------------------------------------------
-            | TOTAL JADWAL
-            |------------------------------------------------------------------
-            */
+            // TOTAL JADWAL
 
-            $totalSchedules = DB::table('selection_schedules')->count();
+            $totalSchedules = DB::table(
+                'selection_schedules'
+            )->count();
 
-            /*
-            |------------------------------------------------------------------
-            | JADWAL MENDATANG
-            |------------------------------------------------------------------
-            */
+            // KOLOM TANGGAL
 
             $scheduledColumn = $this->findColumn(
                 'selection_schedules',
-                ['scheduled_at', 'schedule_at', 'interview_at']
+                [
+                    'scheduled_at',
+                    'schedule_at',
+                    'interview_at',
+                ]
             );
+
+            // JADWAL MENDATANG
 
             if ($scheduledColumn) {
 
-                $upcomingSchedules = DB::table('selection_schedules')
-                    ->where($scheduledColumn, '>=', Carbon::now())
-                    ->count();
+                $upcomingQuery = DB::table(
+                    'selection_schedules'
+                )->where(
+                    $scheduledColumn,
+                    '>=',
+                    Carbon::now()
+                );
+
+                if (
+                    Schema::hasColumn(
+                        'selection_schedules',
+                        'status'
+                    )
+                ) {
+
+                    $upcomingQuery->whereNotIn(
+                        'status',
+                        [
+                            'cancelled',
+                            'dibatalkan',
+                            'completed',
+                            'selesai',
+                        ]
+                    );
+
+                }
+
+                $upcomingSchedules = $upcomingQuery->count();
 
                 $scheduleQuery->orderBy(
                     'ss.' . $scheduledColumn,
@@ -204,12 +524,19 @@ class SelectionController extends Controller
                 );
 
             } elseif (
-                Schema::hasColumn('selection_schedules', 'created_at')
+                Schema::hasColumn(
+                    'selection_schedules',
+                    'created_at'
+                )
             ) {
 
-                $scheduleQuery->orderByDesc('ss.created_at');
+                $scheduleQuery->orderByDesc(
+                    'ss.created_at'
+                );
 
             }
+
+            // PAGINATION
 
             $scheduleRows = $scheduleQuery
                 ->paginate(15)
@@ -232,42 +559,62 @@ class SelectionController extends Controller
 
     /*
     |--------------------------------------------------------------------------
-    | 2. TAMBAH JADWAL SELEKSI
+    | 6. MENAMBAHKAN JADWAL SELEKSI
     |--------------------------------------------------------------------------
     */
 
     public function storeSchedule(Request $request)
     {
         if (!$this->hasTable('selection_schedules')) {
+
             return back()->with(
                 'error',
                 'Tabel selection_schedules belum tersedia.'
             );
+
         }
 
         if (!$this->hasTable('job_applications')) {
+
             return back()->with(
                 'error',
                 'Tabel job_applications belum tersedia.'
             );
+
         }
+
+        // KOLOM WAJIB
 
         $applicationColumn = $this->findColumn(
             'selection_schedules',
-            ['application_id', 'job_application_id']
+            [
+                'application_id',
+                'job_application_id',
+            ]
         );
 
         $scheduledColumn = $this->findColumn(
             'selection_schedules',
-            ['scheduled_at', 'schedule_at', 'interview_at']
+            [
+                'scheduled_at',
+                'schedule_at',
+                'interview_at',
+            ]
         );
 
-        if (!$applicationColumn || !$scheduledColumn) {
+        if (
+            !$applicationColumn ||
+            !$scheduledColumn
+        ) {
+
             return back()->with(
                 'error',
-                'Struktur tabel jadwal belum memiliki kolom relasi pelamar dan tanggal seleksi.'
+                'Struktur tabel jadwal seleksi tidak lengkap.'
             );
+
         }
+
+        // VALIDASI
 
         $validated = $request->validate([
 
@@ -301,91 +648,243 @@ class SelectionController extends Controller
 
         ]);
 
+        // DATA JADWAL
+
         $data = [];
 
-        $data[$applicationColumn] = $validated['application_id'];
+        $data[$applicationColumn] =
+            $validated['application_id'];
 
         $data[$scheduledColumn] = Carbon::parse(
             $validated['scheduled_at']
         )->format('Y-m-d H:i:s');
 
-        $this->addIfColumn(
-            $data,
-            'selection_schedules',
-            ['selection_stage', 'stage', 'selection_type', 'type'],
-            $validated['selection_stage'] ?? null
-        );
+        // TAHAPAN SELEKSI
 
         $this->addIfColumn(
             $data,
             'selection_schedules',
-            ['location', 'meeting_location', 'place'],
+            [
+                'selection_stage',
+                'stage',
+                'selection_type',
+                'type',
+            ],
+            !empty($validated['selection_stage'])
+                ? $validated['selection_stage']
+                : 'Wawancara'
+        );
+
+        // LOKASI
+
+        $this->addIfColumn(
+            $data,
+            'selection_schedules',
+            [
+                'location',
+                'meeting_location',
+                'place',
+            ],
             $validated['location'] ?? null
         );
 
+        // CATATAN
+
         $this->addIfColumn(
             $data,
             'selection_schedules',
-            ['notes', 'description'],
+            [
+                'notes',
+                'description',
+            ],
             $validated['notes'] ?? null
         );
 
+        // STATUS JADWAL
+
         $this->addIfColumn(
             $data,
             'selection_schedules',
-            ['created_by', 'scheduled_by'],
+            ['status'],
+            'scheduled'
+        );
+
+        // HRD PEMBUAT JADWAL
+
+        $this->addIfColumn(
+            $data,
+            'selection_schedules',
+            [
+                'created_by',
+                'scheduled_by',
+            ],
             Auth::id()
         );
 
-        if (Schema::hasColumn('selection_schedules', 'created_at')) {
+        // STATUS NOTIFIKASI AWAL
+
+        $this->addIfColumn(
+            $data,
+            'selection_schedules',
+            ['notification_sent_at'],
+            null
+        );
+
+        $this->addIfColumn(
+            $data,
+            'selection_schedules',
+            ['notification_error'],
+            null
+        );
+
+        // TIMESTAMP
+
+        if (
+            Schema::hasColumn(
+                'selection_schedules',
+                'created_at'
+            )
+        ) {
             $data['created_at'] = now();
         }
 
-        if (Schema::hasColumn('selection_schedules', 'updated_at')) {
+        if (
+            Schema::hasColumn(
+                'selection_schedules',
+                'updated_at'
+            )
+        ) {
             $data['updated_at'] = now();
         }
 
-        DB::table('selection_schedules')->insert($data);
+        // SIMPAN JADWAL
 
-        return redirect()
+        $scheduleId = DB::table(
+            'selection_schedules'
+        )->insertGetId($data);
+
+        // KIRIM EMAIL UNDANGAN
+
+        $notification = $this->sendScheduleEmail(
+            (int) $validated['application_id'],
+            [
+                'scheduled_at' => $data[$scheduledColumn],
+                'selection_stage' =>
+                    $data[$this->findColumn(
+                        'selection_schedules',
+                        [
+                            'selection_stage',
+                            'stage',
+                            'selection_type',
+                            'type',
+                        ]
+                    )] ?? 'Wawancara',
+                'location' =>
+                    $validated['location'] ?? null,
+                'notes' =>
+                    $validated['notes'] ?? null,
+            ],
+            'created'
+        );
+
+        $this->saveNotificationStatus(
+            $scheduleId,
+            $notification
+        );
+
+        $redirect = redirect()
             ->route('hrd.selection.schedule')
-            ->with('success', 'Jadwal seleksi berhasil ditambahkan.');
+            ->with(
+                'success',
+                'Jadwal seleksi berhasil disimpan.'
+            );
+
+        if ($notification['sent']) {
+
+            $redirect->with(
+                'email_success',
+                'Undangan seleksi berhasil dikirim ke email pelamar.'
+            );
+
+        } else {
+
+            $redirect->with(
+                'warning',
+                'Jadwal berhasil disimpan, tetapi email belum terkirim. ' .
+                $notification['message']
+            );
+
+        }
+
+        return $redirect;
     }
 
     /*
     |--------------------------------------------------------------------------
-    | 3. UPDATE JADWAL SELEKSI
+    | 7. MEMPERBARUI JADWAL SELEKSI
     |--------------------------------------------------------------------------
     */
 
-    public function updateSchedule(Request $request, $id)
-    {
+    public function updateSchedule(
+        Request $request,
+        $id
+    ) {
+
         if (!$this->hasTable('selection_schedules')) {
-            abort(404, 'Tabel jadwal seleksi tidak ditemukan.');
+
+            abort(
+                404,
+                'Tabel jadwal seleksi tidak ditemukan.'
+            );
+
         }
 
-        $schedule = DB::table('selection_schedules')
+        // CARI JADWAL
+
+        $schedule = DB::table(
+            'selection_schedules'
+        )
             ->where('id', $id)
             ->first();
 
-        abort_if(!$schedule, 404, 'Jadwal seleksi tidak ditemukan.');
+        abort_if(
+            !$schedule,
+            404,
+            'Jadwal seleksi tidak ditemukan.'
+        );
+
+        // KOLOM WAJIB
 
         $applicationColumn = $this->findColumn(
             'selection_schedules',
-            ['application_id', 'job_application_id']
+            [
+                'application_id',
+                'job_application_id',
+            ]
         );
 
         $scheduledColumn = $this->findColumn(
             'selection_schedules',
-            ['scheduled_at', 'schedule_at', 'interview_at']
+            [
+                'scheduled_at',
+                'schedule_at',
+                'interview_at',
+            ]
         );
 
-        if (!$applicationColumn || !$scheduledColumn) {
+        if (
+            !$applicationColumn ||
+            !$scheduledColumn
+        ) {
+
             return back()->with(
                 'error',
-                'Kolom wajib jadwal seleksi belum tersedia.'
+                'Kolom jadwal seleksi belum lengkap.'
             );
+
         }
+
+        // VALIDASI
 
         $validated = $request->validate([
 
@@ -417,11 +916,19 @@ class SelectionController extends Controller
                 'string',
             ],
 
+            'status' => [
+                'nullable',
+                'in:scheduled,completed,cancelled',
+            ],
+
         ]);
+
+        // DATA UPDATE
 
         $data = [
 
-            $applicationColumn => $validated['application_id'],
+            $applicationColumn =>
+                $validated['application_id'],
 
             $scheduledColumn => Carbon::parse(
                 $validated['scheduled_at']
@@ -429,528 +936,328 @@ class SelectionController extends Controller
 
         ];
 
-        $this->addIfColumn(
-            $data,
+        // TAHAPAN
+
+        $stageColumn = $this->findColumn(
             'selection_schedules',
-            ['selection_stage', 'stage', 'selection_type', 'type'],
-            $validated['selection_stage'] ?? null
+            [
+                'selection_stage',
+                'stage',
+                'selection_type',
+                'type',
+            ]
         );
 
-        $this->addIfColumn(
-            $data,
-            'selection_schedules',
-            ['location', 'meeting_location', 'place'],
-            $validated['location'] ?? null
-        );
+        if ($stageColumn) {
 
-        $this->addIfColumn(
-            $data,
-            'selection_schedules',
-            ['notes', 'description'],
-            $validated['notes'] ?? null
-        );
+            $data[$stageColumn] =
+                !empty($validated['selection_stage'])
+                    ? $validated['selection_stage']
+                    : (
+                        $schedule->{$stageColumn}
+                        ?? 'Wawancara'
+                    );
 
-        if (Schema::hasColumn('selection_schedules', 'updated_at')) {
-            $data['updated_at'] = now();
         }
+
+        // LOKASI
+
+        $locationColumn = $this->findColumn(
+            'selection_schedules',
+            [
+                'location',
+                'meeting_location',
+                'place',
+            ]
+        );
+
+        if ($locationColumn) {
+
+            $data[$locationColumn] =
+                $validated['location'] ?? null;
+
+        }
+
+        // CATATAN
+
+        $notesColumn = $this->findColumn(
+            'selection_schedules',
+            [
+                'notes',
+                'description',
+            ]
+        );
+
+        if ($notesColumn) {
+
+            $data[$notesColumn] =
+                $validated['notes'] ?? null;
+
+        }
+
+        // STATUS
+
+        if (
+            Schema::hasColumn(
+                'selection_schedules',
+                'status'
+            )
+        ) {
+
+            $data['status'] =
+                $validated['status']
+                ?? ($schedule->status ?? 'scheduled');
+
+        }
+
+        // RESET STATUS NOTIFIKASI
+
+        if (
+            Schema::hasColumn(
+                'selection_schedules',
+                'notification_sent_at'
+            )
+        ) {
+
+            $data['notification_sent_at'] = null;
+
+        }
+
+        if (
+            Schema::hasColumn(
+                'selection_schedules',
+                'notification_error'
+            )
+        ) {
+
+            $data['notification_error'] = null;
+
+        }
+
+        if (
+            Schema::hasColumn(
+                'selection_schedules',
+                'updated_at'
+            )
+        ) {
+
+            $data['updated_at'] = now();
+
+        }
+
+        // UPDATE DATABASE
 
         DB::table('selection_schedules')
             ->where('id', $id)
             ->update($data);
 
-        return redirect()
+        // KIRIM EMAIL PERUBAHAN ATAU PEMBATALAN
+
+        $newStatus = $data['status']
+            ?? ($schedule->status ?? 'scheduled');
+
+        $event = $newStatus === 'cancelled'
+            ? 'cancelled'
+            : 'updated';
+
+        $notification = $this->sendScheduleEmail(
+            (int) $validated['application_id'],
+            [
+                'scheduled_at' => $data[$scheduledColumn],
+                'selection_stage' =>
+                    $stageColumn
+                        ? ($data[$stageColumn] ?? 'Wawancara')
+                        : 'Wawancara',
+                'location' =>
+                    $data[$locationColumn] ?? null,
+                'notes' =>
+                    $data[$notesColumn] ?? null,
+            ],
+            $event
+        );
+
+        $this->saveNotificationStatus(
+            (int) $id,
+            $notification
+        );
+
+        $redirect = redirect()
             ->route('hrd.selection.schedule')
-            ->with('success', 'Jadwal seleksi berhasil diperbarui.');
+            ->with(
+                'success',
+                'Jadwal seleksi berhasil diperbarui.'
+            );
+
+        if ($notification['sent']) {
+
+            $redirect->with(
+                'email_success',
+                'Email pemberitahuan perubahan jadwal berhasil dikirim.'
+            );
+
+        } else {
+
+            $redirect->with(
+                'warning',
+                'Jadwal berhasil diperbarui, tetapi email belum terkirim. ' .
+                $notification['message']
+            );
+
+        }
+
+        return $redirect;
     }
 
     /*
     |--------------------------------------------------------------------------
-    | 4. HAPUS JADWAL SELEKSI
+    | 8. MENGHAPUS JADWAL SELEKSI
     |--------------------------------------------------------------------------
     */
 
     public function destroySchedule($id)
     {
-        abort_unless(
-            $this->hasTable('selection_schedules'),
-            404,
-            'Tabel jadwal seleksi tidak ditemukan.'
-        );
+        if (!$this->hasTable('selection_schedules')) {
 
-        $schedule = DB::table('selection_schedules')
+            abort(
+                404,
+                'Tabel jadwal seleksi tidak ditemukan.'
+            );
+
+        }
+
+        // CARI DATA JADWAL
+
+        $schedule = DB::table(
+            'selection_schedules'
+        )
             ->where('id', $id)
             ->first();
 
-        abort_if(!$schedule, 404, 'Jadwal tidak ditemukan.');
+        abort_if(
+            !$schedule,
+            404,
+            'Jadwal seleksi tidak ditemukan.'
+        );
+
+        // CARI KOLOM RELASI
+
+        $applicationColumn = $this->findColumn(
+            'selection_schedules',
+            [
+                'application_id',
+                'job_application_id',
+            ]
+        );
+
+        // KIRIM EMAIL PEMBATALAN SEBELUM DATA DIHAPUS
+
+        $notification = [
+            'sent' => false,
+            'message' => 'Informasi pembatalan email tidak tersedia.',
+        ];
+
+        if ($applicationColumn) {
+
+            $applicationId = (int) (
+                $schedule->{$applicationColumn}
+            );
+
+            $scheduledColumn = $this->findColumn(
+                'selection_schedules',
+                [
+                    'scheduled_at',
+                    'schedule_at',
+                    'interview_at',
+                ]
+            );
+
+            $stageColumn = $this->findColumn(
+                'selection_schedules',
+                [
+                    'selection_stage',
+                    'stage',
+                    'selection_type',
+                    'type',
+                ]
+            );
+
+            $locationColumn = $this->findColumn(
+                'selection_schedules',
+                [
+                    'location',
+                    'meeting_location',
+                    'place',
+                ]
+            );
+
+            $notesColumn = $this->findColumn(
+                'selection_schedules',
+                [
+                    'notes',
+                    'description',
+                ]
+            );
+
+            if ($scheduledColumn) {
+
+                $notification = $this->sendScheduleEmail(
+                    $applicationId,
+                    [
+                        'scheduled_at' =>
+                            $schedule->{$scheduledColumn},
+
+                        'selection_stage' =>
+                            $stageColumn
+                                ? ($schedule->{$stageColumn} ?? 'Wawancara')
+                                : 'Wawancara',
+
+                        'location' =>
+                            $locationColumn
+                                ? ($schedule->{$locationColumn} ?? null)
+                                : null,
+
+                        'notes' =>
+                            $notesColumn
+                                ? ($schedule->{$notesColumn} ?? null)
+                                : null,
+                    ],
+                    'cancelled'
+                );
+
+            }
+
+        }
+
+        // HAPUS JADWAL
 
         DB::table('selection_schedules')
             ->where('id', $id)
             ->delete();
 
-        return redirect()
+        $redirect = redirect()
             ->route('hrd.selection.schedule')
-            ->with('success', 'Jadwal seleksi berhasil dihapus.');
-    }
-
-    /*
-    |--------------------------------------------------------------------------
-    | 5. HASIL SELEKSI
-    |--------------------------------------------------------------------------
-    */
-
-    public function results()
-    {
-        $hasResults = $this->hasTable('selection_results');
-
-        $hasHistories = $this->hasTable('selection_histories');
-
-        $hasApplications = $this->hasTable('job_applications');
-
-        $hasUsers = $this->hasTable('users');
-
-        $totalResults = 0;
-
-        $totalHistories = 0;
-
-        $resultRows = $this->emptyPaginator();
-
-        $historyRows = collect();
-
-        $applications = $this->getApplicationOptions();
-
-        if ($hasResults) {
-
-            $resultQuery = DB::table('selection_results as sr');
-
-            $resultQuery->select('sr.*');
-
-            /*
-            |------------------------------------------------------------------
-            | RELASI DATA PELAMAR
-            |------------------------------------------------------------------
-            */
-
-            $applicationColumn = $this->findColumn(
-                'selection_results',
-                ['application_id', 'job_application_id']
+            ->with(
+                'success',
+                'Jadwal seleksi berhasil dihapus.'
             );
 
-            if ($hasApplications && $applicationColumn) {
+        if ($notification['sent']) {
 
-                $resultQuery->leftJoin(
-                    'job_applications as ja',
-                    'ja.id',
-                    '=',
-                    'sr.' . $applicationColumn
-                );
-
-                foreach ([
-                    'full_name',
-                    'email',
-                    'position',
-                    'job_type',
-                ] as $column) {
-
-                    if (Schema::hasColumn('job_applications', $column)) {
-
-                        $resultQuery->addSelect(
-                            'ja.' . $column . ' as applicant_' . $column
-                        );
-
-                    }
-
-                }
-
-            }
-
-            /*
-            |------------------------------------------------------------------
-            | RELASI HRD PENILAI
-            |------------------------------------------------------------------
-            */
-
-            if (
-                $hasUsers &&
-                Schema::hasColumn('selection_results', 'evaluated_by')
-            ) {
-
-                $resultQuery->leftJoin(
-                    'users as evaluator',
-                    'evaluator.id',
-                    '=',
-                    'sr.evaluated_by'
-                );
-
-                $resultQuery->addSelect(
-                    'evaluator.name as evaluator_name'
-                );
-
-            }
-
-            $totalResults = DB::table('selection_results')->count();
-
-            if (Schema::hasColumn('selection_results', 'evaluated_at')) {
-
-                $resultQuery->orderByDesc('sr.evaluated_at');
-
-            } elseif (
-                Schema::hasColumn('selection_results', 'created_at')
-            ) {
-
-                $resultQuery->orderByDesc('sr.created_at');
-
-            }
-
-            $resultRows = $resultQuery
-                ->paginate(15)
-                ->withQueryString();
-
-        }
-
-        /*
-        |--------------------------------------------------------------------------
-        | RIWAYAT SELEKSI
-        |--------------------------------------------------------------------------
-        */
-
-        if ($hasHistories) {
-
-            $historyQuery = DB::table('selection_histories as sh');
-
-            $historyQuery->select('sh.*');
-
-            if (
-                $hasApplications &&
-                Schema::hasColumn('selection_histories', 'application_id')
-            ) {
-
-                $historyQuery->leftJoin(
-                    'job_applications as ja',
-                    'ja.id',
-                    '=',
-                    'sh.application_id'
-                );
-
-                foreach ([
-                    'full_name',
-                    'position',
-                    'email',
-                ] as $column) {
-
-                    if (Schema::hasColumn('job_applications', $column)) {
-
-                        $historyQuery->addSelect(
-                            'ja.' . $column . ' as applicant_' . $column
-                        );
-
-                    }
-
-                }
-
-            }
-
-            $totalHistories = DB::table('selection_histories')->count();
-
-            if (Schema::hasColumn('selection_histories', 'created_at')) {
-                $historyQuery->orderByDesc('sh.created_at');
-            }
-
-            $historyRows = $historyQuery
-                ->limit(100)
-                ->get();
-
-        }
-
-        return view(
-            'hrd.selection.results.index',
-            compact(
-                'hasResults',
-                'hasHistories',
-                'hasApplications',
-                'totalResults',
-                'totalHistories',
-                'resultRows',
-                'historyRows',
-                'applications'
-            )
-        );
-    }
-
-    /*
-    |--------------------------------------------------------------------------
-    | 6. MENAMBAHKAN HASIL SELEKSI
-    |--------------------------------------------------------------------------
-    */
-
-    public function storeResult(Request $request)
-    {
-        if (!$this->hasTable('selection_results')) {
-            return back()->with(
-                'error',
-                'Tabel selection_results belum tersedia.'
+            $redirect->with(
+                'email_success',
+                'Email pembatalan berhasil dikirim kepada pelamar.'
             );
-        }
 
-        $applicationColumn = $this->findColumn(
-            'selection_results',
-            ['application_id', 'job_application_id']
-        );
+        } else {
 
-        $resultColumn = $this->findColumn(
-            'selection_results',
-            ['result', 'result_status', 'decision', 'status']
-        );
-
-        if (!$applicationColumn || !$resultColumn) {
-            return back()->with(
-                'error',
-                'Tabel hasil seleksi belum memiliki kolom relasi pelamar dan hasil.'
+            $redirect->with(
+                'warning',
+                'Jadwal berhasil dihapus, tetapi email pembatalan tidak terkirim. ' .
+                $notification['message']
             );
+
         }
 
-        $validated = $request->validate([
-
-            'application_id' => [
-                'required',
-                'integer',
-                'exists:job_applications,id',
-            ],
-
-            'selection_stage' => [
-                'nullable',
-                'string',
-                'max:100',
-            ],
-
-            'result' => [
-                'required',
-                'string',
-                'max:100',
-            ],
-
-            'score' => [
-                'nullable',
-                'numeric',
-                'min:0',
-            ],
-
-            'notes' => [
-                'nullable',
-                'string',
-            ],
-
-        ]);
-
-        $data = [
-
-            $applicationColumn => $validated['application_id'],
-
-            $resultColumn => $validated['result'],
-
-        ];
-
-        $this->addIfColumn(
-            $data,
-            'selection_results',
-            ['selection_stage', 'stage', 'selection_type', 'type'],
-            $validated['selection_stage'] ?? null
-        );
-
-        $this->addIfColumn(
-            $data,
-            'selection_results',
-            ['score', 'nilai'],
-            $validated['score'] ?? null
-        );
-
-        $this->addIfColumn(
-            $data,
-            'selection_results',
-            ['notes', 'evaluation_notes', 'description'],
-            $validated['notes'] ?? null
-        );
-
-        $this->addIfColumn(
-            $data,
-            'selection_results',
-            ['evaluated_by'],
-            Auth::id()
-        );
-
-        $this->addIfColumn(
-            $data,
-            'selection_results',
-            ['evaluated_at'],
-            now()
-        );
-
-        if (Schema::hasColumn('selection_results', 'created_at')) {
-            $data['created_at'] = now();
-        }
-
-        if (Schema::hasColumn('selection_results', 'updated_at')) {
-            $data['updated_at'] = now();
-        }
-
-        DB::table('selection_results')->insert($data);
-
-        return redirect()
-            ->route('hrd.selection.results')
-            ->with('success', 'Hasil seleksi berhasil disimpan.');
-    }
-
-    /*
-    |--------------------------------------------------------------------------
-    | 7. MEMPERBARUI HASIL SELEKSI
-    |--------------------------------------------------------------------------
-    */
-
-    public function updateResult(Request $request, $id)
-    {
-        abort_unless(
-            $this->hasTable('selection_results'),
-            404,
-            'Tabel hasil seleksi tidak ditemukan.'
-        );
-
-        $resultRecord = DB::table('selection_results')
-            ->where('id', $id)
-            ->first();
-
-        abort_if(!$resultRecord, 404, 'Hasil seleksi tidak ditemukan.');
-
-        $applicationColumn = $this->findColumn(
-            'selection_results',
-            ['application_id', 'job_application_id']
-        );
-
-        $resultColumn = $this->findColumn(
-            'selection_results',
-            ['result', 'result_status', 'decision', 'status']
-        );
-
-        if (!$applicationColumn || !$resultColumn) {
-            return back()->with(
-                'error',
-                'Kolom wajib hasil seleksi belum tersedia.'
-            );
-        }
-
-        $validated = $request->validate([
-
-            'application_id' => [
-                'required',
-                'integer',
-                'exists:job_applications,id',
-            ],
-
-            'selection_stage' => [
-                'nullable',
-                'string',
-                'max:100',
-            ],
-
-            'result' => [
-                'required',
-                'string',
-                'max:100',
-            ],
-
-            'score' => [
-                'nullable',
-                'numeric',
-                'min:0',
-            ],
-
-            'notes' => [
-                'nullable',
-                'string',
-            ],
-
-        ]);
-
-        $data = [
-
-            $applicationColumn => $validated['application_id'],
-
-            $resultColumn => $validated['result'],
-
-        ];
-
-        $this->addIfColumn(
-            $data,
-            'selection_results',
-            ['selection_stage', 'stage', 'selection_type', 'type'],
-            $validated['selection_stage'] ?? null
-        );
-
-        $this->addIfColumn(
-            $data,
-            'selection_results',
-            ['score', 'nilai'],
-            $validated['score'] ?? null
-        );
-
-        $this->addIfColumn(
-            $data,
-            'selection_results',
-            ['notes', 'evaluation_notes', 'description'],
-            $validated['notes'] ?? null
-        );
-
-        $this->addIfColumn(
-            $data,
-            'selection_results',
-            ['evaluated_by'],
-            Auth::id()
-        );
-
-        $this->addIfColumn(
-            $data,
-            'selection_results',
-            ['evaluated_at'],
-            now()
-        );
-
-        if (Schema::hasColumn('selection_results', 'updated_at')) {
-            $data['updated_at'] = now();
-        }
-
-        DB::table('selection_results')
-            ->where('id', $id)
-            ->update($data);
-
-        return redirect()
-            ->route('hrd.selection.results')
-            ->with('success', 'Hasil seleksi berhasil diperbarui.');
-    }
-
-    /*
-    |--------------------------------------------------------------------------
-    | 8. MENGHAPUS HASIL SELEKSI
-    |--------------------------------------------------------------------------
-    */
-
-    public function destroyResult($id)
-    {
-        abort_unless(
-            $this->hasTable('selection_results'),
-            404,
-            'Tabel hasil seleksi tidak ditemukan.'
-        );
-
-        $resultRecord = DB::table('selection_results')
-            ->where('id', $id)
-            ->first();
-
-        abort_if(!$resultRecord, 404, 'Hasil seleksi tidak ditemukan.');
-
-        DB::table('selection_results')
-            ->where('id', $id)
-            ->delete();
-
-        return redirect()
-            ->route('hrd.selection.results')
-            ->with('success', 'Hasil seleksi berhasil dihapus.');
+        return $redirect;
     }
 }

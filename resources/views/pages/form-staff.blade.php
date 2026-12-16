@@ -17,7 +17,9 @@
 
                 <span class="text-white">/</span>
 
-                <span class="text-white">Formulir Lamaran Staff</span>
+                <span class="text-white">
+                    Formulir Lamaran Staff
+                </span>
             </div>
 
             {{-- JUDUL --}}
@@ -33,6 +35,7 @@
         </div>
     </div>
 
+
     {{-- AREA FORMULIR --}}
     <div class="mx-auto max-w-5xl px-4 pt-8 sm:px-6">
 
@@ -42,6 +45,7 @@
             <div class="mb-10">
 
                 <div class="mb-3 flex items-center justify-between text-sm">
+
                     <span id="step-indicator" class="font-bold text-[#17365D]">
                         01. Data Pribadi
                     </span>
@@ -49,36 +53,89 @@
                     <span id="step-number" class="text-slate-400">
                         Tahap 1 dari 2
                     </span>
+
                 </div>
 
                 <div class="h-2 overflow-hidden rounded-full bg-slate-100">
+
                     <div id="progress-bar"
                          class="h-full w-1/2 rounded-full bg-blue-700 transition-all duration-300">
                     </div>
+
                 </div>
 
             </div>
+
 
             {{-- CLASS INPUT --}}
             @php
                 $fieldClass = 'box-border block w-full rounded-lg border border-solid border-slate-300 bg-white px-4 py-3 font-sans text-sm text-slate-700 outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-100';
             @endphp
 
+
             {{-- FORM --}}
-            <form id="staff-personal-form"
-            action="{{ route('applications.store') }}"
-            method="POST"
-            enctype="multipart/form-data"
-            novalidate>
+            <form
+                id="staff-personal-form"
+                action="{{ route('applications.store') }}"
+                method="POST"
+                enctype="multipart/form-data"
+                novalidate
+            >
 
-            @csrf
+                @csrf
 
-            <input type="hidden" name="job_type" value="staff">
+                <input
+                    type="hidden"
+                    name="job_type"
+                    value="staff"
+                >
 
+
+                {{-- PESAN VALIDASI SERVER --}}
+                @if($errors->any() || session('error'))
+
+                    <div
+                        class="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+                        role="alert"
+                    >
+
+                        <strong>
+                            Periksa kembali data lamaran Anda.
+                        </strong>
+
+                        @if($errors->any())
+
+                            <ul class="mt-2 list-disc space-y-1 pl-5">
+
+                                @foreach($errors->all() as $error)
+
+                                    <li>{{ $error }}</li>
+
+                                @endforeach
+
+                            </ul>
+
+                        @else
+
+                            <p class="mt-2">
+                                {{ session('error') }}
+                            </p>
+
+                        @endif
+
+                    </div>
+
+                @endif
+
+
+                {{-- ========================================= --}}
                 {{-- TAHAP 1: DATA PRIBADI --}}
+                {{-- ========================================= --}}
+
                 <div id="step-1">
 
                     <div class="mb-5 border-b border-slate-100 pb-4">
+
                         <h2 class="text-xl font-bold text-slate-800">
                             Informasi Data Pribadi
                         </h2>
@@ -87,49 +144,71 @@
                             Isi data berikut sesuai dengan identitas resmi Anda.
                             Kolom bertanda (*) wajib diisi.
                         </p>
+
                     </div>
+
 
                     <div class="grid grid-cols-1 gap-x-6 gap-y-6 md:grid-cols-2">
 
+
                         {{-- POSISI --}}
                         <div>
+
                             <label class="mb-2 block text-sm font-semibold text-slate-700">
                                 Posisi yang Dilamar *
                             </label>
 
                             <div class="relative">
+
                                 <input
                                     type="text"
                                     name="posisi"
-                                    value="{{ request('posisi', 'Staff Kantor') }}"
+                                    value="{{ $selectedPosition }}"
                                     readonly
                                     title="Posisi lamaran tidak dapat diubah"
                                     class="{{ $fieldClass }} cursor-not-allowed bg-slate-100 pr-12 text-slate-500"
                                 >
 
                                 <span class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400">
-                                    <svg xmlns="http://www.w3.org/2000/svg"
-                                         width="17"
-                                         height="17"
-                                         viewBox="0 0 24 24"
-                                         fill="none"
-                                         stroke="currentColor"
-                                         stroke-width="1.8"
-                                         stroke-linecap="round"
-                                         stroke-linejoin="round">
-                                        <rect x="3" y="11" width="18" height="11" rx="2"/>
+
+                                    <svg
+                                        xmlns="http://www.w3.org/2000/svg"
+                                        width="17"
+                                        height="17"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="1.8"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                    >
+
+                                        <rect
+                                            x="3"
+                                            y="11"
+                                            width="18"
+                                            height="11"
+                                            rx="2"
+                                        />
+
                                         <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+
                                     </svg>
+
                                 </span>
+
                             </div>
 
                             <p class="mt-2 text-xs text-slate-400">
                                 Posisi lamaran telah ditentukan dan tidak dapat diubah.
                             </p>
+
                         </div>
+
 
                         {{-- NAMA --}}
                         <div>
+
                             <label class="mb-2 block text-sm font-semibold text-slate-700">
                                 Nama Lengkap *
                             </label>
@@ -137,16 +216,20 @@
                             <input
                                 type="text"
                                 name="nama"
+                                value="{{ old('nama') }}"
                                 placeholder="Masukkan nama lengkap"
                                 maxlength="100"
                                 autocomplete="name"
                                 required
                                 class="{{ $fieldClass }}"
                             >
+
                         </div>
+
 
                         {{-- TEMPAT LAHIR --}}
                         <div>
+
                             <label class="mb-2 block text-sm font-semibold text-slate-700">
                                 Tempat Lahir *
                             </label>
@@ -154,15 +237,19 @@
                             <input
                                 type="text"
                                 name="tempat_lahir"
+                                value="{{ old('tempat_lahir') }}"
                                 placeholder="Contoh: Jakarta"
                                 maxlength="60"
                                 required
                                 class="{{ $fieldClass }}"
                             >
+
                         </div>
+
 
                         {{-- TANGGAL LAHIR --}}
                         <div>
+
                             <label class="mb-2 block text-sm font-semibold text-slate-700">
                                 Tanggal Lahir *
                             </label>
@@ -170,14 +257,18 @@
                             <input
                                 type="date"
                                 name="tanggal_lahir"
+                                value="{{ old('tanggal_lahir') }}"
                                 max="{{ date('Y-m-d') }}"
                                 required
                                 class="{{ $fieldClass }}"
                             >
+
                         </div>
+
 
                         {{-- JENIS KELAMIN --}}
                         <div>
+
                             <label class="mb-3 block text-sm font-semibold text-slate-700">
                                 Jenis Kelamin *
                             </label>
@@ -185,29 +276,40 @@
                             <div class="flex flex-wrap gap-6 pt-2 text-sm text-slate-600">
 
                                 <label class="flex cursor-pointer items-center gap-2">
+
                                     <input
                                         type="radio"
                                         name="jenis_kelamin"
                                         value="Laki-laki"
+                                        {{ old('jenis_kelamin') === 'Laki-laki' ? 'checked' : '' }}
                                         required
                                     >
+
                                     Laki-laki
+
                                 </label>
 
                                 <label class="flex cursor-pointer items-center gap-2">
+
                                     <input
                                         type="radio"
                                         name="jenis_kelamin"
                                         value="Perempuan"
+                                        {{ old('jenis_kelamin') === 'Perempuan' ? 'checked' : '' }}
                                     >
+
                                     Perempuan
+
                                 </label>
 
                             </div>
+
                         </div>
+
 
                         {{-- NO HP --}}
                         <div>
+
                             <label class="mb-2 block text-sm font-semibold text-slate-700">
                                 Nomor HP / WhatsApp *
                             </label>
@@ -215,6 +317,7 @@
                             <input
                                 type="tel"
                                 name="no_hp"
+                                value="{{ old('no_hp') }}"
                                 placeholder="Contoh: 081234567890"
                                 inputmode="numeric"
                                 autocomplete="tel"
@@ -224,10 +327,13 @@
                                 required
                                 class="{{ $fieldClass }}"
                             >
+
                         </div>
+
 
                         {{-- EMAIL --}}
                         <div>
+
                             <label class="mb-2 block text-sm font-semibold text-slate-700">
                                 Email *
                             </label>
@@ -235,16 +341,20 @@
                             <input
                                 type="email"
                                 name="email"
+                                value="{{ old('email') }}"
                                 placeholder="Contoh: email@example.com"
                                 autocomplete="email"
                                 maxlength="150"
                                 required
                                 class="{{ $fieldClass }}"
                             >
+
                         </div>
+
 
                         {{-- ALAMAT --}}
                         <div>
+
                             <label class="mb-2 block text-sm font-semibold text-slate-700">
                                 Alamat Lengkap *
                             </label>
@@ -256,11 +366,14 @@
                                 maxlength="500"
                                 required
                                 class="{{ $fieldClass }} resize-y"
-                            ></textarea>
+                            >{{ old('alamat') }}</textarea>
+
                         </div>
+
 
                         {{-- DOMISILI --}}
                         <div>
+
                             <label class="mb-2 block text-sm font-semibold text-slate-700">
                                 Domisili *
                             </label>
@@ -268,15 +381,19 @@
                             <input
                                 type="text"
                                 name="domisili"
+                                value="{{ old('domisili') }}"
                                 placeholder="Contoh: Surabaya"
                                 maxlength="100"
                                 required
                                 class="{{ $fieldClass }}"
                             >
+
                         </div>
+
 
                         {{-- PENDIDIKAN TERAKHIR --}}
                         <div>
+
                             <label class="mb-2 block text-sm font-semibold text-slate-700">
                                 Pendidikan Terakhir *
                             </label>
@@ -284,15 +401,21 @@
                             <input
                                 type="text"
                                 name="education"
+                                value="{{ old('education') }}"
                                 placeholder="Contoh: S1 Manajemen"
                                 maxlength="100"
                                 required
                                 class="{{ $fieldClass }}"
                             >
+
                         </div>
+
+                    </div>
+
 
                     {{-- TOMBOL TAHAP 1 --}}
                     <div class="mt-4 flex justify-end border-t border-slate-100 pt-2">
+
                         <button
                             type="button"
                             id="next-step"
@@ -300,14 +423,21 @@
                         >
                             Selanjutnya
                         </button>
+
                     </div>
 
                 </div>
 
+
+
+                {{-- ========================================= --}}
                 {{-- TAHAP 2: UNGGAH DOKUMEN --}}
+                {{-- ========================================= --}}
+
                 <div id="step-2" class="hidden">
 
                     <div class="mb-3 border-b border-slate-100 pb-3">
+
                         <h2 class="text-xl font-bold text-slate-800">
                             Unggah Dokumen Persyaratan
                         </h2>
@@ -316,25 +446,39 @@
                             Silakan unggah dokumen yang diperlukan untuk melengkapi
                             proses lamaran Anda. Kolom bertanda (*) wajib diisi.
                         </p>
+
                     </div>
+
 
                     {{-- INFORMASI FORMAT --}}
                     <div class="mb-4 flex items-center gap-3 rounded-lg border border-solid border-blue-200 bg-blue-50 px-4 py-3">
 
                         <div class="shrink-0 text-blue-600">
-                            <svg xmlns="http://www.w3.org/2000/svg"
-                                 width="21"
-                                 height="21"
-                                 viewBox="0 0 24 24"
-                                 fill="none"
-                                 stroke="currentColor"
-                                 stroke-width="1.8"
-                                 stroke-linecap="round"
-                                 stroke-linejoin="round">
-                                <circle cx="12" cy="12" r="10"/>
+
+                            <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="21"
+                                height="21"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="1.8"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                            >
+
+                                <circle
+                                    cx="12"
+                                    cy="12"
+                                    r="10"
+                                />
+
                                 <path d="M12 16v-4"/>
+
                                 <path d="M12 8h.01"/>
+
                             </svg>
+
                         </div>
 
                         <p class="text-xs leading-relaxed text-blue-800">
@@ -345,10 +489,13 @@
 
                     </div>
 
+
                     <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+
 
                         {{-- CV --}}
                         <div>
+
                             <label class="mb-2 block text-sm font-semibold text-slate-700">
                                 Curriculum Vitae (CV) *
                             </label>
@@ -365,10 +512,13 @@
                             <p class="mt-2 text-xs text-slate-400">
                                 Unggah CV terbaru Anda.
                             </p>
+
                         </div>
+
 
                         {{-- KTP --}}
                         <div>
+
                             <label class="mb-2 block text-sm font-semibold text-slate-700">
                                 Kartu Tanda Penduduk (KTP) *
                             </label>
@@ -385,10 +535,13 @@
                             <p class="mt-2 text-xs text-slate-400">
                                 Unggah foto atau scan KTP yang masih berlaku.
                             </p>
+
                         </div>
+
 
                         {{-- IJAZAH / SKL --}}
                         <div>
+
                             <label class="mb-2 block text-sm font-semibold text-slate-700">
                                 Ijazah Terakhir / SKL *
                             </label>
@@ -405,10 +558,13 @@
                             <p class="mt-2 text-xs text-slate-400">
                                 Lulusan baru dapat menggunakan Surat Keterangan Lulus (SKL).
                             </p>
+
                         </div>
+
 
                         {{-- PAS FOTO --}}
                         <div>
+
                             <label class="mb-2 block text-sm font-semibold text-slate-700">
                                 Pas Foto Terbaru *
                             </label>
@@ -425,13 +581,21 @@
                             <p class="mt-2 text-xs text-slate-400">
                                 Unggah pas foto dengan format JPG atau PNG.
                             </p>
+
                         </div>
+
 
                         {{-- DOKUMEN PENDUKUNG --}}
                         <div class="md:col-span-2">
+
                             <label class="mb-2 block text-sm font-semibold text-slate-700">
+
                                 Dokumen Pendukung Lainnya
-                                <span class="font-normal text-slate-400">(Opsional)</span>
+
+                                <span class="font-normal text-slate-400">
+                                    (Opsional)
+                                </span>
+
                             </label>
 
                             <input
@@ -447,9 +611,11 @@
                                 Contoh: sertifikat, piagam, atau dokumen pendukung lainnya.
                                 Anda dapat memilih lebih dari satu file.
                             </p>
+
                         </div>
 
                     </div>
+
 
                     {{-- PERSETUJUAN PELAMAR --}}
                     <div class="mt-6 border-t border-slate-100 pt-5">
@@ -472,6 +638,7 @@
                         </label>
 
                     </div>
+
 
                     {{-- TOMBOL TAHAP 2 --}}
                     <div class="mt-4 flex items-center justify-between gap-3 border-t border-slate-100 pt-3">
@@ -500,6 +667,7 @@
 
         </div>
 
+
         <p class="mt-5 text-center text-xs text-slate-400">
             Pastikan seluruh informasi dan dokumen yang Anda masukkan sudah benar.
         </p>
@@ -510,127 +678,259 @@
 
 @endsection
 
+
+
+{{-- ========================================= --}}
+{{-- JAVASCRIPT FORMULIR STAFF --}}
+{{-- ========================================= --}}
+
 @push('scripts')
+
 <script>
+
 document.addEventListener('DOMContentLoaded', function () {
+
+    // ==========================================
+    // 1. MENGAMBIL ELEMEN FORMULIR
+    // ==========================================
 
     const form = document.getElementById('staff-personal-form');
 
     const step1 = document.getElementById('step-1');
+
     const step2 = document.getElementById('step-2');
 
     const nextButton = document.getElementById('next-step');
+
     const previousButton = document.getElementById('previous-step');
+
     const submitButton = document.getElementById('submit-application');
 
     const stepIndicator = document.getElementById('step-indicator');
+
     const stepNumber = document.getElementById('step-number');
+
     const progressBar = document.getElementById('progress-bar');
 
-    if (!form || !step1 || !step2) return;
 
-    // MEMBERSIHKAN NOMOR HP
+    // Mencegah error jika elemen tidak ditemukan.
+
+    if (
+        !form ||
+        !step1 ||
+        !step2 ||
+        !nextButton ||
+        !previousButton ||
+        !submitButton
+    ) {
+        return;
+    }
+
+
+
+    // ==========================================
+    // 2. MEMBERSIHKAN NOMOR HP
+    // ==========================================
+
     const phoneInput = form.querySelector('[name="no_hp"]');
 
-    phoneInput.addEventListener('input', function () {
-        this.value = this.value.replace(/\D/g, '').slice(0, 13);
-        this.setCustomValidity('');
-    });
+    if (phoneInput) {
 
-    // PESAN VALIDASI BAHASA INDONESIA
+        phoneInput.addEventListener('input', function () {
+
+            this.value = this.value
+                .replace(/\D/g, '')
+                .slice(0, 13);
+
+            this.setCustomValidity('');
+
+        });
+
+    }
+
+
+
+    // ==========================================
+    // 3. PESAN VALIDASI BAHASA INDONESIA
+    // ==========================================
+
     function getErrorMessage(field) {
 
         const value = field.value.trim();
 
+
         // VALIDASI WAJIB DIISI
+
         if (field.validity.valueMissing) {
 
             const messages = {
-                nama: 'Nama lengkap wajib diisi.',
-                tempat_lahir: 'Tempat lahir wajib diisi.',
-                tanggal_lahir: 'Tanggal lahir wajib diisi.',
-                jenis_kelamin: 'Silakan pilih jenis kelamin.',
-                no_hp: 'Nomor HP atau WhatsApp wajib diisi.',
-                email: 'Alamat email wajib diisi.',
-                alamat: 'Alamat lengkap wajib diisi.',
-                cv: 'Silakan unggah Curriculum Vitae (CV).',
-                ktp: 'Silakan unggah KTP.',
-                ijazah: 'Silakan unggah ijazah terakhir atau SKL.',
-                pas_foto: 'Silakan unggah pas foto terbaru.',
-                domisili: 'Domisili wajib diisi.',
-                education: 'Pendidikan terakhir wajib diisi.',
-                agreement: 'Anda harus menyetujui pernyataan terlebih dahulu.',
+
+                nama:
+                    'Nama lengkap wajib diisi.',
+
+                tempat_lahir:
+                    'Tempat lahir wajib diisi.',
+
+                tanggal_lahir:
+                    'Tanggal lahir wajib diisi.',
+
+                jenis_kelamin:
+                    'Silakan pilih jenis kelamin.',
+
+                no_hp:
+                    'Nomor HP atau WhatsApp wajib diisi.',
+
+                email:
+                    'Alamat email wajib diisi.',
+
+                alamat:
+                    'Alamat lengkap wajib diisi.',
+
+                cv:
+                    'Silakan unggah Curriculum Vitae (CV).',
+
+                ktp:
+                    'Silakan unggah KTP.',
+
+                ijazah:
+                    'Silakan unggah ijazah terakhir atau SKL.',
+
+                pas_foto:
+                    'Silakan unggah pas foto terbaru.',
+
+                domisili:
+                    'Domisili wajib diisi.',
+
+                education:
+                    'Pendidikan terakhir wajib diisi.',
+
+                agreement:
+                    'Anda harus menyetujui pernyataan terlebih dahulu.',
+
             };
 
-            return messages[field.name] || 'Bagian ini wajib diisi.';
+            return messages[field.name]
+                || 'Bagian ini wajib diisi.';
+
         }
 
+
+
         // VALIDASI NAMA LENGKAP
+
         if (field.name === 'nama') {
 
             if (!/^[\p{L}][\p{L}\s'.-]*$/u.test(value)) {
+
                 return 'Nama hanya boleh berisi huruf, spasi, titik, apostrof, dan tanda hubung.';
+
             }
 
             if (value.length < 2) {
+
                 return 'Nama lengkap minimal terdiri dari 2 karakter.';
+
             }
+
         }
 
+
+
         // VALIDASI TEMPAT LAHIR
+
         if (field.name === 'tempat_lahir') {
 
             if (!/^[\p{L}\s'.-]+$/u.test(value)) {
+
                 return 'Tempat lahir hanya boleh berisi huruf, spasi, titik, apostrof, dan tanda hubung.';
+
             }
 
             if (value.length < 2) {
+
                 return 'Tempat lahir minimal terdiri dari 2 karakter.';
+
             }
+
         }
 
+
+
         // VALIDASI TANGGAL LAHIR
+
         if (field.name === 'tanggal_lahir') {
 
             if (field.validity.rangeOverflow) {
+
                 return 'Tanggal lahir tidak boleh melebihi tanggal hari ini.';
+
             }
 
             if (field.validity.badInput) {
+
                 return 'Format tanggal lahir tidak valid.';
+
             }
+
         }
 
+
+
         // VALIDASI NOMOR HP
+
         if (field.name === 'no_hp') {
 
             const phonePattern = /^08[1-9][0-9]{7,10}$/;
 
             if (!phonePattern.test(value)) {
+
                 return 'Nomor HP harus diawali 08 dan terdiri dari 10–13 digit angka. Contoh: 081234567890.';
+
             }
+
         }
 
+
+
         // VALIDASI EMAIL
+
         if (field.name === 'email') {
 
             if (field.validity.typeMismatch) {
+
                 return 'Masukkan email dengan format yang benar, contoh nama@email.com.';
+
             }
 
             const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
             if (!emailPattern.test(value)) {
+
                 return 'Alamat email harus memiliki format yang benar.';
+
             }
+
         }
 
+
+
         // VALIDASI FILE
-        if (field.type === 'file' && field.files.length > 0) {
 
-            const allowedExtensions = ['pdf', 'jpg', 'jpeg', 'png'];
+        if (
+            field.type === 'file' &&
+            field.files.length > 0
+        ) {
 
-            const maxSize = Number(field.dataset.maxSize || 5242880);
+            const allowedExtensions = [
+                'pdf',
+                'jpg',
+                'jpeg',
+                'png'
+            ];
+
+            const maxSize = Number(
+                field.dataset.maxSize || 5242880
+            );
 
             for (const file of field.files) {
 
@@ -639,28 +939,45 @@ document.addEventListener('DOMContentLoaded', function () {
                     .pop()
                     .toLowerCase();
 
+
                 if (!allowedExtensions.includes(extension)) {
+
                     return 'Format file tidak sesuai. Gunakan PDF, JPG, JPEG, atau PNG.';
+
                 }
+
 
                 if (
                     field.name === 'pas_foto' &&
                     !['jpg', 'jpeg', 'png'].includes(extension)
                 ) {
+
                     return 'Pas foto hanya boleh menggunakan format JPG, JPEG, atau PNG.';
+
                 }
 
+
                 if (file.size > maxSize) {
+
                     return 'Ukuran setiap file maksimal 5 MB.';
+
                 }
+
             }
+
         }
 
         return '';
+
     }
 
-    // VALIDASI SELURUH FIELD
-   function validateFields(container) {
+
+
+    // ==========================================
+    // 4. VALIDASI SELURUH FIELD
+    // ==========================================
+
+    function validateFields(container) {
 
         const fields = container.querySelectorAll(
             'input, textarea, select'
@@ -668,18 +985,30 @@ document.addEventListener('DOMContentLoaded', function () {
 
         const checkedRadios = new Set();
 
+
         for (const field of fields) {
 
+
             // LEWATI INPUT READONLY
-            if (field.readOnly) continue;
+
+            if (field.readOnly) {
+                continue;
+            }
+
 
             // RESET PESAN VALIDASI
+
             field.setCustomValidity('');
 
+
+
             // VALIDASI RADIO BUTTON
+
             if (field.type === 'radio') {
 
-                if (checkedRadios.has(field.name)) continue;
+                if (checkedRadios.has(field.name)) {
+                    continue;
+                }
 
                 checkedRadios.add(field.name);
 
@@ -695,6 +1024,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     radio => radio.checked
                 );
 
+
                 if (required && !selected) {
 
                     group[0].setCustomValidity(
@@ -704,138 +1034,251 @@ document.addEventListener('DOMContentLoaded', function () {
                     group[0].reportValidity();
 
                     return false;
+
                 }
 
                 continue;
+
             }
 
+
+
             // VALIDASI KHUSUS FIELD
+
             const message = getErrorMessage(field);
 
             if (message) {
 
                 field.setCustomValidity(message);
+
                 field.reportValidity();
 
                 return false;
+
             }
+
+
 
             // VALIDASI HTML BAWAAN
+
             if (!field.checkValidity()) {
 
-                let defaultMessage = 'Periksa kembali data yang Anda masukkan.';
+                let defaultMessage =
+                    'Periksa kembali data yang Anda masukkan.';
+
 
                 if (field.validity.typeMismatch) {
-                    defaultMessage = 'Format data yang dimasukkan tidak valid.';
+
+                    defaultMessage =
+                        'Format data yang dimasukkan tidak valid.';
+
                 }
+
 
                 if (field.validity.tooLong) {
-                    defaultMessage = 'Jumlah karakter yang dimasukkan terlalu panjang.';
+
+                    defaultMessage =
+                        'Jumlah karakter yang dimasukkan terlalu panjang.';
+
                 }
+
 
                 if (field.validity.tooShort) {
-                    defaultMessage = 'Jumlah karakter yang dimasukkan terlalu sedikit.';
+
+                    defaultMessage =
+                        'Jumlah karakter yang dimasukkan terlalu sedikit.';
+
                 }
+
 
                 if (field.validity.patternMismatch) {
-                    defaultMessage = 'Format data yang dimasukkan tidak sesuai.';
+
+                    defaultMessage =
+                        'Format data yang dimasukkan tidak sesuai.';
+
                 }
 
+
                 field.setCustomValidity(defaultMessage);
+
                 field.reportValidity();
 
                 return false;
+
             }
+
         }
 
         return true;
+
     }
 
-    // HAPUS PESAN ERROR KETIKA FIELD DIPERBAIKI
+
+
+    // ==========================================
+    // 5. HAPUS PESAN ERROR KETIKA FIELD DIPERBAIKI
+    // ==========================================
+
     form.addEventListener('input', function (event) {
 
         if (event.target.setCustomValidity) {
+
             event.target.setCustomValidity('');
+
         }
 
     });
+
 
     form.addEventListener('change', function (event) {
 
         if (event.target.setCustomValidity) {
+
             event.target.setCustomValidity('');
+
         }
 
     });
 
 
+
     // ==========================================
-    // PINDAH KE TAHAP 2
+    // 6. PINDAH KE TAHAP 2
     // ==========================================
 
     nextButton.addEventListener('click', function () {
 
-        if (!validateFields(step1)) return;
+        // Validasi seluruh data pribadi.
+
+        if (!validateFields(step1)) {
+            return;
+        }
+
+
+        // Sembunyikan tahap 1.
 
         step1.classList.add('hidden');
+
+
+        // Tampilkan tahap 2.
+
         step2.classList.remove('hidden');
 
-        stepIndicator.textContent = '02. Dokumen Lamaran';
-        stepNumber.textContent = 'Tahap 2 dari 2';
+
+        // Perbarui indikator.
+
+        stepIndicator.textContent =
+            '02. Dokumen Lamaran';
+
+        stepNumber.textContent =
+            'Tahap 2 dari 2';
+
+
+        // Perbarui progress bar.
 
         progressBar.classList.remove('w-1/2');
+
         progressBar.classList.add('w-full');
 
+
+        // Kembali ke bagian atas halaman.
+
         window.scrollTo({
+
             top: 0,
+
             behavior: 'smooth'
+
         });
 
     });
 
 
+
     // ==========================================
-    // KEMBALI KE TAHAP 1
+    // 7. KEMBALI KE TAHAP 1
     // ==========================================
 
     previousButton.addEventListener('click', function () {
 
         step2.classList.add('hidden');
+
         step1.classList.remove('hidden');
 
-        stepIndicator.textContent = '01. Data Pribadi';
-        stepNumber.textContent = 'Tahap 1 dari 2';
+
+        stepIndicator.textContent =
+            '01. Data Pribadi';
+
+        stepNumber.textContent =
+            'Tahap 1 dari 2';
+
 
         progressBar.classList.remove('w-full');
+
         progressBar.classList.add('w-1/2');
 
+
         window.scrollTo({
+
             top: 0,
+
             behavior: 'smooth'
+
         });
 
     });
 
+
+
     // ==========================================
-    // VALIDASI DAN KIRIM LAMARAN KE DATABASE
+    // 8. CEGAH PENGIRIMAN SEBELUM TAHAP 2
+    // ==========================================
+
+    form.addEventListener('submit', function (event) {
+
+        if (step2.classList.contains('hidden')) {
+
+            event.preventDefault();
+
+            nextButton.click();
+
+        }
+
+    });
+
+
+
+    // ==========================================
+    // 9. VALIDASI DAN KIRIM LAMARAN KE DATABASE
     // ==========================================
 
     submitButton.addEventListener('click', function () {
 
-        // 1. Pastikan seluruh dokumen tahap 2 sudah lengkap
+        // Pastikan seluruh dokumen tahap 2 sudah lengkap.
+
         if (!validateFields(step2)) {
+
             return;
+
         }
 
-        // 2. Cegah tombol diklik berulang kali
-        submitButton.disabled = true;
-        submitButton.textContent = 'Mengirim Lamaran...';
 
-        // 3. Kirim seluruh data formulir ke Laravel
+        // Cegah tombol diklik berulang kali.
+
+        submitButton.disabled = true;
+
+        submitButton.textContent =
+            'Mengirim Lamaran...';
+
+
+        // Kirim seluruh data formulir ke Laravel.
+
         form.requestSubmit();
 
     });
 
-    });
+});
+
 </script>
+
 @endpush

@@ -13,7 +13,7 @@ class ReportController extends Controller
 {
     /*
     |--------------------------------------------------------------------------
-    | STATUS REKRUTMEN
+    | DAFTAR STATUS REKRUTMEN
     |--------------------------------------------------------------------------
     */
 
@@ -54,7 +54,7 @@ class ReportController extends Controller
 
     /*
     |--------------------------------------------------------------------------
-    | 1. VALIDASI FILTER LAPORAN
+    | VALIDASI FILTER
     |--------------------------------------------------------------------------
     */
 
@@ -109,7 +109,7 @@ class ReportController extends Controller
 
     /*
     |--------------------------------------------------------------------------
-    | 2. QUERY DASAR LAPORAN
+    | QUERY DASAR LAPORAN
     |--------------------------------------------------------------------------
     */
 
@@ -117,11 +117,7 @@ class ReportController extends Controller
     {
         $query = DB::table('job_applications');
 
-        /*
-        |--------------------------------------------------------------------------
-        | FILTER TANGGAL AWAL
-        |--------------------------------------------------------------------------
-        */
+        // FILTER TANGGAL AWAL
 
         if (
             !empty($filters['from']) &&
@@ -136,11 +132,7 @@ class ReportController extends Controller
 
         }
 
-        /*
-        |--------------------------------------------------------------------------
-        | FILTER TANGGAL AKHIR
-        |--------------------------------------------------------------------------
-        */
+        // FILTER TANGGAL AKHIR
 
         if (
             !empty($filters['to']) &&
@@ -155,11 +147,7 @@ class ReportController extends Controller
 
         }
 
-        /*
-        |--------------------------------------------------------------------------
-        | FILTER JENIS LAMARAN
-        |--------------------------------------------------------------------------
-        */
+        // FILTER JENIS LAMARAN
 
         if (
             !empty($filters['job_type']) &&
@@ -167,18 +155,16 @@ class ReportController extends Controller
             Schema::hasColumn('job_applications', 'job_type')
         ) {
 
-            $query->where(
-                'job_type',
-                $filters['job_type']
+            $query->whereRaw(
+                "LOWER(TRIM(COALESCE(job_type, ''))) = ?",
+                [
+                    strtolower($filters['job_type'])
+                ]
             );
 
         }
 
-        /*
-        |--------------------------------------------------------------------------
-        | FILTER STATUS
-        |--------------------------------------------------------------------------
-        */
+        // FILTER STATUS
 
         if (
             !empty($filters['status']) &&
@@ -194,11 +180,7 @@ class ReportController extends Controller
 
         }
 
-        /*
-        |--------------------------------------------------------------------------
-        | FILTER CABANG
-        |--------------------------------------------------------------------------
-        */
+        // FILTER CABANG
 
         if (
             !empty($filters['branch']) &&
@@ -218,7 +200,7 @@ class ReportController extends Controller
 
     /*
     |--------------------------------------------------------------------------
-    | 3. MENGHITUNG STATUS
+    | HITUNG BERDASARKAN STATUS
     |--------------------------------------------------------------------------
     */
 
@@ -227,7 +209,10 @@ class ReportController extends Controller
         array $statuses
     ): int {
 
-        if (!Schema::hasColumn('job_applications', 'status')) {
+        if (
+            !Schema::hasColumn('job_applications', 'status') ||
+            empty($statuses)
+        ) {
             return 0;
         }
 
@@ -246,7 +231,7 @@ class ReportController extends Controller
 
     /*
     |--------------------------------------------------------------------------
-    | 4. KOLOM LAPORAN
+    | KOLOM DATA LAPORAN
     |--------------------------------------------------------------------------
     */
 
@@ -259,21 +244,13 @@ class ReportController extends Controller
         $preferredColumns = [
 
             'id',
-
             'full_name',
-
             'email',
-
             'phone',
-
             'job_type',
-
             'position',
-
             'branch',
-
             'status',
-
             'created_at',
 
         ];
@@ -281,22 +258,246 @@ class ReportController extends Controller
         return array_values(
             array_filter(
                 $preferredColumns,
-                function ($column) use ($availableColumns) {
-
-                    return in_array(
-                        $column,
-                        $availableColumns,
-                        true
-                    );
-
-                }
+                fn ($column) => in_array(
+                    $column,
+                    $availableColumns,
+                    true
+                )
             )
         );
     }
 
     /*
     |--------------------------------------------------------------------------
-    | 5. HALAMAN LAPORAN DATA PELAMAR
+    | REKAPITULASI PENDAFTARAN BULANAN
+    |--------------------------------------------------------------------------
+    */
+
+    private function buildMonthlySummary($reportQuery): array
+    {
+        if (
+            !Schema::hasColumn(
+                'job_applications',
+                'created_at'
+            )
+        ) {
+            return [];
+        }
+
+        $query = (clone $reportQuery)
+
+            ->selectRaw(
+                'YEAR(created_at) AS report_year'
+            )
+
+            ->selectRaw(
+                'MONTH(created_at) AS report_month'
+            )
+
+            ->selectRaw(
+                'COUNT(*) AS total'
+            );
+
+        // HITUNG DITERIMA DAN DITOLAK
+
+        if (
+            Schema::hasColumn(
+                'job_applications',
+                'status'
+            )
+        ) {
+
+            $passedPlaceholders = implode(
+                ',',
+                array_fill(
+                    0,
+                    count($this->passedStatuses),
+                    '?'
+                )
+            );
+
+            $rejectedPlaceholders = implode(
+                ',',
+                array_fill(
+                    0,
+                    count($this->rejectedStatuses),
+                    '?'
+                )
+            );
+
+            $query->selectRaw(
+                "SUM(
+                    CASE
+                        WHEN LOWER(TRIM(COALESCE(status, '')))
+                        IN ({$passedPlaceholders})
+                        THEN 1 ELSE 0
+                    END
+                ) AS passed",
+                $this->passedStatuses
+            );
+
+            $query->selectRaw(
+                "SUM(
+                    CASE
+                        WHEN LOWER(TRIM(COALESCE(status, '')))
+                        IN ({$rejectedPlaceholders})
+                        THEN 1 ELSE 0
+                    END
+                ) AS rejected",
+                $this->rejectedStatuses
+            );
+
+        } else {
+
+            $query->selectRaw('0 AS passed');
+            $query->selectRaw('0 AS rejected');
+
+        }
+
+        // HITUNG STAFF DAN MAGANG
+
+        if (
+            Schema::hasColumn(
+                'job_applications',
+                'job_type'
+            )
+        ) {
+
+            $query->selectRaw(
+                "SUM(
+                    CASE
+                        WHEN LOWER(TRIM(COALESCE(job_type, ''))) = ?
+                        THEN 1 ELSE 0
+                    END
+                ) AS staff",
+                ['staff']
+            );
+
+            $query->selectRaw(
+                "SUM(
+                    CASE
+                        WHEN LOWER(TRIM(COALESCE(job_type, ''))) = ?
+                        THEN 1 ELSE 0
+                    END
+                ) AS internship",
+                ['internship']
+            );
+
+        } else {
+
+            $query->selectRaw('0 AS staff');
+            $query->selectRaw('0 AS internship');
+
+        }
+
+        return $query
+
+            ->groupByRaw(
+                'YEAR(created_at), MONTH(created_at)'
+            )
+
+            ->orderByRaw(
+                'YEAR(created_at) ASC, MONTH(created_at) ASC'
+            )
+
+            ->get()
+
+            ->map(function ($row) {
+
+                $year = (int) $row->report_year;
+                $month = (int) $row->report_month;
+
+                return [
+
+                    'label' => Carbon::create(
+                        $year,
+                        $month,
+                        1
+                    )->locale('id')->translatedFormat('F Y'),
+
+                    'year' => $year,
+
+                    'month' => $month,
+
+                    'total' => (int) $row->total,
+
+                    'passed' => (int) $row->passed,
+
+                    'rejected' => (int) $row->rejected,
+
+                    'staff' => (int) $row->staff,
+
+                    'internship' => (int) $row->internship,
+
+                ];
+
+            })
+
+            ->values()
+
+            ->all();
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | KONVERSI STATUS UNTUK EKSPOR
+    |--------------------------------------------------------------------------
+    */
+
+    private function formatStatusLabel($status): string
+    {
+        $status = strtolower(
+            trim((string) $status)
+        );
+
+        if (
+            in_array(
+                $status,
+                $this->passedStatuses,
+                true
+            )
+        ) {
+            return 'Diterima';
+        }
+
+        if (
+            in_array(
+                $status,
+                $this->rejectedStatuses,
+                true
+            )
+        ) {
+            return 'Ditolak';
+        }
+
+        if (
+            in_array(
+                $status,
+                $this->pendingStatuses,
+                true
+            )
+        ) {
+            return 'Menunggu';
+        }
+
+        if (
+            in_array(
+                $status,
+                $this->inProcessStatuses,
+                true
+            )
+        ) {
+            return 'Dalam Proses';
+        }
+
+        return $status !== ''
+            ? ucwords(str_replace('_', ' ', $status))
+            : 'Belum ditinjau';
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | HALAMAN LAPORAN DATA PELAMAR
     |--------------------------------------------------------------------------
     */
 
@@ -308,13 +509,9 @@ class ReportController extends Controller
 
         $filters = $this->validateFilters($request);
 
-        $perPage = 20;
+        // Maksimal 100 data terbaru pada tabel detail.
 
-        /*
-        |--------------------------------------------------------------------------
-        | NILAI DEFAULT
-        |--------------------------------------------------------------------------
-        */
+        $perPage = 100;
 
         $reportSummary = [
 
@@ -375,6 +572,9 @@ class ReportController extends Controller
 
         ];
 
+        $chartMonths = [];
+        $chartMax = 1;
+
         $reportRows = new LengthAwarePaginator(
             collect(),
             0,
@@ -385,32 +585,18 @@ class ReportController extends Controller
             ]
         );
 
-        /*
-        |--------------------------------------------------------------------------
-        | AMBIL DATA DARI DATABASE
-        |--------------------------------------------------------------------------
-        */
-
         if ($hasApplications) {
 
             $reportQuery = $this->buildReportQuery(
                 $filters
             );
 
-            /*
-            |--------------------------------------------------------------------------
-            | TOTAL PELAMAR
-            |--------------------------------------------------------------------------
-            */
+            // TOTAL PENDAFTAR
 
             $reportSummary['total'] =
                 (clone $reportQuery)->count();
 
-            /*
-            |--------------------------------------------------------------------------
-            | TOTAL STAFF
-            |--------------------------------------------------------------------------
-            */
+            // TOTAL STAFF DAN MAGANG
 
             if (
                 Schema::hasColumn(
@@ -421,27 +607,23 @@ class ReportController extends Controller
 
                 $reportSummary['staff'] =
                     (clone $reportQuery)
-                    ->where('job_type', 'staff')
+                    ->whereRaw(
+                        "LOWER(TRIM(COALESCE(job_type, ''))) = ?",
+                        ['staff']
+                    )
                     ->count();
-
-                /*
-                |--------------------------------------------------------------------------
-                | TOTAL MAGANG
-                |--------------------------------------------------------------------------
-                */
 
                 $reportSummary['internship'] =
                     (clone $reportQuery)
-                    ->where('job_type', 'internship')
+                    ->whereRaw(
+                        "LOWER(TRIM(COALESCE(job_type, ''))) = ?",
+                        ['internship']
+                    )
                     ->count();
 
             }
 
-            /*
-            |--------------------------------------------------------------------------
-            | STATUS DITERIMA
-            |--------------------------------------------------------------------------
-            */
+            // HITUNG STATUS
 
             $reportSummary['passed'] =
                 $this->countByStatuses(
@@ -449,23 +631,11 @@ class ReportController extends Controller
                     $this->passedStatuses
                 );
 
-            /*
-            |--------------------------------------------------------------------------
-            | STATUS DITOLAK
-            |--------------------------------------------------------------------------
-            */
-
             $reportSummary['rejected'] =
                 $this->countByStatuses(
                     $reportQuery,
                     $this->rejectedStatuses
                 );
-
-            /*
-            |--------------------------------------------------------------------------
-            | STATUS MENUNGGU
-            |--------------------------------------------------------------------------
-            */
 
             $reportSummary['pending'] =
                 $this->countByStatuses(
@@ -473,23 +643,13 @@ class ReportController extends Controller
                     $this->pendingStatuses
                 );
 
-            /*
-            |--------------------------------------------------------------------------
-            | STATUS DALAM PROSES
-            |--------------------------------------------------------------------------
-            */
-
             $reportSummary['in_process'] =
                 $this->countByStatuses(
                     $reportQuery,
                     $this->inProcessStatuses
                 );
 
-            /*
-            |--------------------------------------------------------------------------
-            | STATUS LAINNYA
-            |--------------------------------------------------------------------------
-            */
+            // STATUS LAINNYA
 
             $reportSummary['other'] = max(
                 0,
@@ -500,11 +660,7 @@ class ReportController extends Controller
                     - $reportSummary['in_process']
             );
 
-            /*
-            |--------------------------------------------------------------------------
-            | DISTRIBUSI STATUS
-            |--------------------------------------------------------------------------
-            */
+            // DISTRIBUSI STATUS
 
             $statusTotals = [
 
@@ -520,7 +676,9 @@ class ReportController extends Controller
 
             ];
 
-            foreach ($statusDistribution as $index => $item) {
+            foreach (
+                $statusDistribution as $index => $item
+            ) {
 
                 $total = $statusTotals[$item['key']] ?? 0;
 
@@ -536,11 +694,18 @@ class ReportController extends Controller
 
             }
 
-            /*
-            |--------------------------------------------------------------------------
-            | DATA TABEL LAPORAN
-            |--------------------------------------------------------------------------
-            */
+            // DATA GRAFIK DAN REKAP BULANAN
+
+            $chartMonths = $this->buildMonthlySummary(
+                $reportQuery
+            );
+
+            $chartMax = max(
+                1,
+                (int) collect($chartMonths)->max('total')
+            );
+
+            // DATA DETAIL PELAMAR
 
             $columns = $this->getReportColumns();
 
@@ -572,6 +737,10 @@ class ReportController extends Controller
 
         }
 
+        $reportFrom = $filters['from'] ?? '';
+        $reportTo = $filters['to'] ?? '';
+        $reportType = $filters['job_type'] ?? '';
+
         return view(
             'hrd.reports.index',
             compact(
@@ -579,20 +748,27 @@ class ReportController extends Controller
                 'filters',
                 'reportSummary',
                 'statusDistribution',
-                'reportRows'
+                'reportRows',
+                'chartMonths',
+                'chartMax',
+                'reportFrom',
+                'reportTo',
+                'reportType'
             )
         );
     }
 
     /*
     |--------------------------------------------------------------------------
-    | 6. EKSPOR LAPORAN CSV
+    | EKSPOR DETAIL PELAMAR KE CSV
     |--------------------------------------------------------------------------
     */
 
     public function export(Request $request)
     {
-        if (!Schema::hasTable('job_applications')) {
+        if (
+            !Schema::hasTable('job_applications')
+        ) {
 
             return back()->with(
                 'error',
@@ -614,7 +790,9 @@ class ReportController extends Controller
 
         }
 
-        $query = $this->buildReportQuery($filters);
+        $query = $this->buildReportQuery(
+            $filters
+        );
 
         $headers = [
 
@@ -639,9 +817,7 @@ class ReportController extends Controller
         ];
 
         $csvHeaders = array_map(
-            function ($column) use ($headers) {
-                return $headers[$column] ?? $column;
-            },
+            fn ($column) => $headers[$column] ?? $column,
             $columns
         );
 
@@ -660,6 +836,7 @@ class ReportController extends Controller
                 $output = fopen('php://output', 'w');
 
                 // BOM agar Excel membaca UTF-8 dengan benar.
+
                 fwrite($output, "\xEF\xBB\xBF");
 
                 fputcsv(
@@ -685,7 +862,9 @@ class ReportController extends Controller
 
                 }
 
-                foreach ($query->select($columns)->cursor() as $row) {
+                foreach (
+                    $query->select($columns)->cursor() as $row
+                ) {
 
                     $values = [];
 
@@ -693,8 +872,34 @@ class ReportController extends Controller
 
                         $value = $row->{$column} ?? '';
 
-                        if ($value instanceof \DateTimeInterface) {
-                            $value = $value->format('Y-m-d H:i:s');
+                        if ($column === 'job_type') {
+
+                            $type = strtolower(
+                                trim((string) $value)
+                            );
+
+                            $value = $type === 'internship'
+                                ? 'Magang'
+                                : (
+                                    $type === 'staff'
+                                        ? 'Staff'
+                                        : $value
+                                );
+
+                        } elseif ($column === 'status') {
+
+                            $value = $this->formatStatusLabel(
+                                $value
+                            );
+
+                        } elseif (
+                            $value instanceof \DateTimeInterface
+                        ) {
+
+                            $value = $value->format(
+                                'Y-m-d H:i:s'
+                            );
+
                         }
 
                         $values[] = $value;

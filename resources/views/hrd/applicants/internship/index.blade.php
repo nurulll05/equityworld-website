@@ -205,27 +205,22 @@
                 <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a7 7 0 0 1 14 0v2M17 11l2 2 4-4"/></svg>
                 <span>Pelamar Kerja</span>
             </a>
+            
+            {{-- PROSES SELEKSI --}}
 
-            <div class="px-3 pb-2 pt-4 text-[9px] font-extrabold tracking-widest text-[#8296b2]">
+            <div class="px-[11px] pb-[9px] pt-[17px] text-[9px] font-extrabold tracking-[1px] text-[#8296b2]">
                 PROSES SELEKSI
             </div>
 
             <a
-                href="{{ $selectionScheduleUrl }}"
-                data-nav-link
-                class="mb-1 flex min-h-[42px] items-center gap-3 rounded-lg px-3 py-2.5 text-[11px] text-[#c2d0e2] transition hover:bg-white/10 hover:text-white"
+                href="{{ route('hrd.selection.schedule') }}"
+                class="mb-[5px] flex min-h-[43px] items-center gap-[11px] rounded-lg px-3 py-[10px] text-[11px] text-[#c2d0e2] transition-all duration-200 hover:bg-white/10 hover:text-white {{ request()->routeIs('hrd.selection.schedule*') ? 'bg-[#f7941d] font-extrabold text-white' : '' }}"
             >
-                <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h2M14 14h2M8 17h2"/></svg>
-                <span>Jadwal Seleksi</span>
-            </a>
+                <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center">
+                    ▦
+                </span>
 
-            <a
-                href="{{ $selectionResultsUrl }}"
-                data-nav-link
-                class="mb-1 flex min-h-[42px] items-center gap-3 rounded-lg px-3 py-2.5 text-[11px] text-[#c2d0e2] transition hover:bg-white/10 hover:text-white"
-            >
-                <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/><circle cx="12" cy="12" r="10"/></svg>
-                <span>Hasil Seleksi</span>
+                <span>Jadwal Seleksi</span>
             </a>
 
             <div class="px-3 pb-2 pt-4 text-[9px] font-extrabold tracking-widest text-[#8296b2]">

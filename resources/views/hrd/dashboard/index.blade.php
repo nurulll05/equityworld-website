@@ -112,60 +112,6 @@
 
     /*
     |--------------------------------------------------------------------------
-    | DATA GRAFIK
-    |--------------------------------------------------------------------------
-    */
-
-    $homeMonths = collect($chartMonths ?? [])->values();
-
-    $homeChartMax = max(
-        1,
-        (int) $homeMonths->max(function ($month) {
-            return (int) ($month['total'] ?? 0);
-        })
-    );
-
-    $homeMonthCount = max(1, $homeMonths->count() - 1);
-
-    $homeChartPoints = $homeMonths->map(
-        function ($month, $index) use (
-            $homeChartMax,
-            $homeMonthCount,
-            $homeMonths
-        ) {
-            $x = $homeMonths->count() <= 1
-                ? 300
-                : 42 + ($index * 516 / $homeMonthCount);
-
-            $total = max(0, (int) ($month['total'] ?? 0));
-
-            $passed = max(0, (int) ($month['passed'] ?? 0));
-
-            $totalY = 190 - (($total / $homeChartMax) * 140);
-
-            $passedY = 190 - (($passed / $homeChartMax) * 140);
-
-            return [
-                'x' => round($x, 1),
-                'totalY' => round($totalY, 1),
-                'passedY' => round($passedY, 1),
-                'label' => $month['label'] ?? '-',
-                'total' => $total,
-                'passed' => $passed,
-            ];
-        }
-    );
-
-    $homeTotalPoints = $homeChartPoints
-        ->map(fn ($point) => $point['x'] . ',' . $point['totalY'])
-        ->implode(' ');
-
-    $homePassedPoints = $homeChartPoints
-        ->map(fn ($point) => $point['x'] . ',' . $point['passedY'])
-        ->implode(' ');
-
-    /*
-    |--------------------------------------------------------------------------
     | PERBANDINGAN STAFF DAN MAGANG
     |--------------------------------------------------------------------------
     */
@@ -188,6 +134,118 @@
     $homeApplicants = collect($applicantRows ?? []);
 
     $homeInsights = collect($executiveInsights ?? []);
+
+/*
+|--------------------------------------------------------------------------
+| PERHITUNGAN GRAFIK DASHBOARD
+|--------------------------------------------------------------------------
+*/
+
+$homeMonths = collect($chartMonths ?? [])->values();
+
+// Cari nilai tertinggi dari seluruh data
+$homeMaxValue = (int) $homeMonths->max(function ($month) {
+    return max(
+        (int) ($month['total'] ?? 0),
+        (int) ($month['passed'] ?? 0)
+    );
+});
+
+// Skala grafik
+$homeChartScale = max(
+    4,
+    (int) (ceil($homeMaxValue / 4) * 4)
+);
+
+// Area grafik
+$plotLeft = 70;
+$plotRight = 720;
+$plotTop = 40;
+$plotBottom = 235;
+$plotHeight = $plotBottom - $plotTop;
+
+$homeMonthCount = max(
+    1,
+    $homeMonths->count() - 1
+);
+
+// Hitung posisi setiap titik
+$homeChartPoints = $homeMonths->map(
+    function ($month, $index) use (
+        $homeChartScale,
+        $homeMonthCount,
+        $homeMonths,
+        $plotLeft,
+        $plotRight,
+        $plotBottom,
+        $plotHeight
+    ) {
+
+        $x = $homeMonths->count() <= 1
+            ? ($plotLeft + $plotRight) / 2
+            : $plotLeft + (
+                $index * ($plotRight - $plotLeft)
+                / $homeMonthCount
+            );
+
+        $total = max(
+            0,
+            (int) ($month['total'] ?? 0)
+        );
+
+        $passed = max(
+            0,
+            (int) ($month['passed'] ?? 0)
+        );
+
+        $totalY = $plotBottom -
+            (($total / $homeChartScale) * $plotHeight);
+
+        $passedY = $plotBottom -
+            (($passed / $homeChartScale) * $plotHeight);
+
+        return [
+            'x' => round($x, 1),
+            'totalY' => round($totalY, 1),
+            'passedY' => round($passedY, 1),
+            'label' => $month['label'] ?? '-',
+            'total' => $total,
+            'passed' => $passed,
+        ];
+    }
+);
+
+// Garis total pendaftar
+$homeTotalPoints = $homeChartPoints
+    ->map(fn ($point) => $point['x'] . ',' . $point['totalY'])
+    ->implode(' ');
+
+// Garis pelamar diterima
+$homePassedPoints = $homeChartPoints
+    ->map(fn ($point) => $point['x'] . ',' . $point['passedY'])
+    ->implode(' ');
+
+// Angka pada sumbu vertikal
+$homeYAxisTicks = collect(range(0, 4))->map(
+    function ($step) use (
+        $homeChartScale,
+        $plotBottom,
+        $plotHeight
+    ) {
+
+        $ratio = $step / 4;
+
+        return [
+            'value' => (int) round(
+                $homeChartScale * $ratio
+            ),
+            'y' => round(
+                $plotBottom - ($ratio * $plotHeight),
+                1
+            ),
+        ];
+    }
+);
 
 @endphp
 
@@ -239,28 +297,126 @@
         }
         .welcome::after { width: 250px; height: 250px; right: 50px; top: -130px; }
         .welcome::before { width: 170px; height: 170px; right: 10px; bottom: -110px; }
-        .app-shell.sidebar-collapsed .sidebar { transform: translateX(-100%); }
-        .app-shell.sidebar-collapsed .main { width: 100%; margin-left: 0; }
-        .app-shell.sidebar-open .sidebar { transform: translateX(0); }
-        .app-shell.sidebar-open .sidebar-overlay { opacity: 1; visibility: visible; }
-        @media (max-width: 1350px) { .stats-grid { grid-template-columns: repeat(3,minmax(0,1fr)); } }
-        @media (max-width: 1100px) { .content-grid { grid-template-columns: 1fr; } }
-        @media (max-width: 760px) {
-            .app-shell.sidebar-collapsed .sidebar { transform: translateX(-100%); }
-            .app-shell.sidebar-collapsed .main { width: 100%; margin-left: 0; }
-            .app-shell.sidebar-open .sidebar { transform: translateX(0); }
-            .app-shell.sidebar-open .sidebar-overlay { opacity: 1; visibility: visible; }
-            .main { width: 100%; margin-left: 0; }
-            .topbar { min-height: 64px; padding-left: 15px; padding-right: 15px; }
-            .agenda-button, .profile-name, .profile-role, .welcome-date { display: none; }
-            .page-content { padding: 18px 14px 26px; }
-            .welcome { min-height: 150px; padding: 22px; }
-            .welcome h1 { font-size: 20px; }
-            .stats-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
-            .stat-card { min-height: 145px; padding: 14px; }
-            .stat-number { font-size: 24px; }
-            .footer { flex-direction: column; }
-        }
+        
+            /* =====================================================
+            SIDEBAR RESPONSIVE
+            ===================================================== */
+
+            /* DESKTOP: SIDEBAR TERBUKA SECARA DEFAULT */
+
+            .sidebar {
+                transform: translateX(0);
+            }
+
+            .app-shell.sidebar-collapsed .sidebar {
+                transform: translateX(-100%);
+            }
+
+            .app-shell.sidebar-collapsed .main {
+                width: 100%;
+                margin-left: 0;
+            }
+
+            /* OVERLAY */
+
+            .sidebar-overlay {
+                opacity: 0;
+                visibility: hidden;
+                pointer-events: none;
+            }
+
+            .app-shell.sidebar-open .sidebar {
+                transform: translateX(0);
+            }
+
+            .app-shell.sidebar-open .sidebar-overlay {
+                opacity: 1;
+                visibility: visible;
+                pointer-events: auto;
+            }
+
+            /* RESPONSIVE */
+
+            @media (max-width: 1350px) {
+                .stats-grid {
+                    grid-template-columns: repeat(3,minmax(0,1fr));
+                }
+            }
+
+            @media (max-width: 1100px) {
+                .content-grid {
+                    grid-template-columns: 1fr;
+                }
+            }
+
+            /* MOBILE */
+
+            @media (max-width: 760px) {
+
+                .sidebar {
+                    transform: translateX(-100%);
+                }
+
+                .app-shell.sidebar-open .sidebar {
+                    transform: translateX(0);
+                }
+
+                .app-shell.sidebar-open .sidebar-overlay {
+                    opacity: 1;
+                    visibility: visible;
+                    pointer-events: auto;
+                }
+
+                .main {
+                    width: 100%;
+                    margin-left: 0;
+                }
+
+                .topbar {
+                    min-height: 64px;
+                    padding-left: 15px;
+                    padding-right: 15px;
+                }
+
+                .agenda-button,
+                .profile-name,
+                .profile-role,
+                .welcome-date {
+                    display: none;
+                }
+
+                .page-content {
+                    padding: 18px 14px 26px;
+                }
+
+                .welcome {
+                    min-height: 150px;
+                    padding: 22px;
+                }
+
+                .welcome h1 {
+                    font-size: 20px;
+                }
+
+                .stats-grid {
+                    grid-template-columns: repeat(2,minmax(0,1fr));
+                    gap: 10px;
+                }
+
+                .stat-card {
+                    min-height: 145px;
+                    padding: 14px;
+                }
+
+                .stat-number {
+                    font-size: 24px;
+                }
+
+                .footer {
+                    flex-direction: column;
+                }
+
+            }
         @media (max-width: 420px) {
             .stats-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
             .stat-label { font-size: 9px; }
@@ -274,7 +430,7 @@
 
 <body class="min-h-screen overflow-x-hidden bg-[#f5f7fb] text-[#172b45] text-[13px]">
 
-<div class="app-shell relative min-h-screen w-full sidebar-collapsed" id="appShell">
+<div class="app-shell relative min-h-screen w-full" id="appShell">
 
     {{-- =====================================================
          SIDEBAR HRD
@@ -284,7 +440,7 @@
 
         {{-- BRAND PERUSAHAAN --}}
 
-        <div class="flex min-h-[88px] items-center gap-3 border-b border-[#e8edf4] bg-white px-5">
+        <div class="flex min-h-[88px] items-center gap-3 border-b border-white/10 bg-[#0b203c] px-5">
 
             <img
                 src="{{ asset('images/logo-ewf-transparent.png') }}"
@@ -294,11 +450,11 @@
 
             <div>
 
-                <div class="text-[13px] font-extrabold leading-[1.5] text-[#102b50]">
+                <div class="text-[13px] font-extrabold leading-[1.5] text-white">
                     PT. Equityworld Futures
                 </div>
 
-                <div class="mt-1 text-[9px] text-[#8793a5]">
+                <div class="mt-1 text-[9px] text-[#aabbd0]">
                     HRD & Recruitment Portal
                 </div>
 
@@ -385,49 +541,44 @@
                     </span>
                 @endif
             </a>
+            
+        {{-- PROSES SELEKSI --}}
 
+        <div class="px-[11px] pb-[9px] pt-[17px] text-[9px] font-extrabold tracking-[1px] text-[#8296b2]">
+            PROSES SELEKSI
+        </div>
 
-            {{-- PROSES SELEKSI --}}
+        <a
+            href="{{ route('hrd.selection.schedule') }}"
+            class="nav-link mb-[5px] flex min-h-[43px] items-center gap-[11px] rounded-lg px-3 py-[10px] text-[11px] text-[#c2d0e2] transition-all duration-200 hover:bg-white/10 hover:text-white {{ request()->routeIs('hrd.selection.schedule*') ? 'bg-[#f7941d] text-white font-extrabold shadow-[0_5px_15px_rgba(247,148,29,0.2)]' : '' }}"
+        >
+            <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center">
+                ▦
+            </span>
 
-            <div class="px-[11px] pb-[9px] pt-[17px] text-[9px] font-extrabold tracking-[1px] text-[#8296b2]">
-                PROSES SELEKSI
-            </div>
+            <span>Jadwal Seleksi</span>
+        </a>
 
-            {{-- Diaktifkan setelah SelectionController dan route tersedia. --}}
+        {{-- PELAPORAN --}}
 
-            <div
-                class="nav-disabled flex min-h-[43px] cursor-not-allowed items-center gap-[11px] rounded-lg px-3 py-[10px] text-[11px] text-[#71839d] opacity-55"
-                title="Modul seleksi sedang dalam tahap integrasi"
-                aria-disabled="true"
-            >
-                <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 9h18M8 13h3m-3 4h7"/></svg></span>
-                <span>Jadwal dan Hasil Seleksi</span>
-            </div>
+        <div class="px-[11px] pb-[9px] pt-[17px] text-[9px] font-extrabold tracking-[1px] text-[#8296b2]">
+            PELAPORAN
+        </div>
 
+        <a
+            href="{{ route('hrd.reports.index') }}"
+            class="nav-link mb-[5px] flex min-h-[43px] items-center gap-[11px] rounded-lg px-3 py-[10px] text-[11px] text-[#c2d0e2] transition-all duration-200 hover:bg-white/10 hover:text-white {{ request()->routeIs('hrd.reports.*') ? 'bg-[#f7941d] text-white font-extrabold shadow-[0_5px_15px_rgba(247,148,29,0.2)]' : '' }}"
+        >
+            <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center">
+                ▥
+            </span>
 
-            {{-- PELAPORAN --}}
-
-            <div class="px-[11px] pb-[9px] pt-[17px] text-[9px] font-extrabold tracking-[1px] text-[#8296b2]">
-                PELAPORAN
-            </div>
-
-            {{-- Diaktifkan setelah ReportController dan route tersedia. --}}
-
-            <div
-                class="nav-disabled flex min-h-[43px] cursor-not-allowed items-center gap-[11px] rounded-lg px-3 py-[10px] text-[11px] text-[#71839d] opacity-55"
-                title="Modul laporan sedang dalam tahap integrasi"
-                aria-disabled="true"
-            >
-                <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5"><path d="M4 19V5m0 14h17"/><rect x="7" y="11" width="3" height="5" rx=".5"/><rect x="13" y="7" width="3" height="9" rx=".5"/><rect x="19" y="3" width="2" height="13" rx=".5"/></svg></span>
-                <span>Laporan Data Pelamar</span>
-            </div>
-
-        </nav>
-
+            <span>Laporan Data Pelamar</span>
+        </a>
 
         {{-- PROFIL DAN LOGOUT --}}
 
-        <div class="shrink-0 border-t border-[#e8edf4] bg-white p-[15px]">
+        <div class="shrink-0 border-t border-white/10 bg-[#0b203c] p-[15px]">
 
             <details class="sidebar-profile-dropdown relative w-full">
 
@@ -549,18 +700,7 @@
 
 
             <div class="flex items-center gap-[10px]">
-
-                {{-- Agenda akan diaktifkan setelah modul seleksi tersedia. --}}
-
-                <button
-                    type="button"
-                    class="agenda-button inline-flex items-center justify-center gap-[7px] rounded-lg border border-[#f7941d] bg-[#f7941d] px-[14px] py-[10px] text-[10px] font-bold text-white disabled:cursor-not-allowed disabled:opacity-55"
-                    disabled
-                    title="Modul seleksi sedang dalam tahap integrasi"
-                >
-                    ▦ &nbsp; Agenda Seleksi
-                </button>
-
+                
                 <div class="ml-2 flex items-center gap-[9px] border-l border-[#e8edf4] pl-4">
 
                     <div class="grid h-9 w-9 place-items-center rounded-[9px] bg-[#102b50] font-extrabold text-white">
@@ -894,105 +1034,141 @@
 
                         <div class="w-full overflow-hidden">
 
+                            
                             <svg
-                                viewBox="0 0 600 240"
+                                viewBox="0 0 760 315"
+                                class="w-full"
                                 role="img"
-                                aria-label="Grafik tren pendaftaran dan penerimaan"
+                                aria-label="Grafik jumlah pendaftar dan pelamar diterima selama enam bulan"
                             >
 
-                                {{-- GRID --}}
+                                {{-- GARIS GRID DAN ANGKA SUMBU Y --}}
+
+                                @foreach($homeYAxisTicks as $tick)
+
+                                    <line
+                                        x1="70"
+                                        y1="{{ $tick['y'] }}"
+                                        x2="720"
+                                        y2="{{ $tick['y'] }}"
+                                        stroke="#e8edf4"
+                                        stroke-width="1"
+                                    />
+
+                                    <text
+                                        x="55"
+                                        y="{{ $tick['y'] + 4 }}"
+                                        text-anchor="end"
+                                        font-size="12"
+                                        fill="#64748b"
+                                    >
+                                        {{ $tick['value'] }}
+                                    </text>
+
+                                @endforeach
+
+                                {{-- GARIS DASAR --}}
 
                                 <line
-                                    x1="42"
-                                    y1="50"
-                                    x2="558"
-                                    y2="50"
-                                    stroke="#e8edf4"
-                                />
-
-                                <line
-                                    x1="42"
-                                    y1="95"
-                                    x2="558"
-                                    y2="95"
-                                    stroke="#e8edf4"
-                                />
-
-                                <line
-                                    x1="42"
-                                    y1="140"
-                                    x2="558"
-                                    y2="140"
-                                    stroke="#e8edf4"
-                                />
-
-                                <line
-                                    x1="42"
-                                    y1="190"
-                                    x2="558"
-                                    y2="190"
+                                    x1="70"
+                                    y1="235"
+                                    x2="720"
+                                    y2="235"
                                     stroke="#cbd5e1"
                                     stroke-width="1.5"
                                 />
 
+                                {{-- GARIS TOTAL PENDAFTAR --}}
 
-                                {{-- TOTAL PENDAFTAR --}}
+                                @if($homeChartPoints->isNotEmpty())
 
-                                <polyline
-                                    points="{{ $homeTotalPoints }}"
-                                    fill="none"
-                                    stroke="#f7941d"
-                                    stroke-width="4"
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                />
-
-
-                                {{-- PELAMAR DITERIMA --}}
-
-                                <polyline
-                                    points="{{ $homePassedPoints }}"
-                                    fill="none"
-                                    stroke="#102b50"
-                                    stroke-width="4"
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                />
-
-
-                                {{-- TITIK DAN LABEL --}}
-
-                                @foreach($homeChartPoints as $point)
-
-                                    <circle
-                                        cx="{{ $point['x'] }}"
-                                        cy="{{ $point['totalY'] }}"
-                                        r="5"
-                                        fill="#f7941d"
-                                        stroke="white"
-                                        stroke-width="2"
+                                    <polyline
+                                        points="{{ $homeTotalPoints }}"
+                                        fill="none"
+                                        stroke="#f7941d"
+                                        stroke-width="4"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
                                     />
 
-                                    <circle
-                                        cx="{{ $point['x'] }}"
-                                        cy="{{ $point['passedY'] }}"
-                                        r="5"
-                                        fill="#102b50"
-                                        stroke="white"
-                                        stroke-width="2"
+                                    {{-- GARIS PELAMAR DITERIMA --}}
+
+                                    <polyline
+                                        points="{{ $homePassedPoints }}"
+                                        fill="none"
+                                        stroke="#102b50"
+                                        stroke-width="4"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
                                     />
 
-                                    <text
-                                        x="{{ $point['x'] }}"
-                                        y="218"
-                                        text-anchor="middle"
-                                        font-size="10"
-                                        fill="#64748b"
-                                    >
-                                        {{ $point['label'] }}
-                                    </text>
+                                    {{-- TITIK DAN ANGKA SETIAP BULAN --}}
 
-                                @endforeach
+                                    @foreach($homeChartPoints as $point)
+
+                                        {{-- TITIK PENDAFTAR --}}
+
+                                        <circle
+                                            cx="{{ $point['x'] }}"
+                                            cy="{{ $point['totalY'] }}"
+                                            r="5"
+                                            fill="#f7941d"
+                                            stroke="white"
+                                            stroke-width="2"
+                                        />
+
+                                        {{-- ANGKA PENDAFTAR --}}
+
+                                        <text
+                                            x="{{ $point['x'] }}"
+                                            y="{{ max(18, $point['totalY'] - 13) }}"
+                                            text-anchor="middle"
+                                            font-size="12"
+                                            font-weight="bold"
+                                            fill="#e88918"
+                                        >
+                                            {{ $point['total'] }}
+                                        </text>
+
+                                        {{-- TITIK DITERIMA --}}
+
+                                        <circle
+                                            cx="{{ $point['x'] }}"
+                                            cy="{{ $point['passedY'] }}"
+                                            r="5"
+                                            fill="#102b50"
+                                            stroke="white"
+                                            stroke-width="2"
+                                        />
+
+                                        {{-- ANGKA DITERIMA --}}
+
+                                        <text
+                                            x="{{ $point['x'] }}"
+                                            y="{{ min(258, $point['passedY'] + 19) }}"
+                                            text-anchor="middle"
+                                            font-size="12"
+                                            font-weight="bold"
+                                            fill="#102b50"
+                                        >
+                                            {{ $point['passed'] }}
+                                        </text>
+
+                                        {{-- LABEL BULAN --}}
+
+                                        <text
+                                            x="{{ $point['x'] }}"
+                                            y="285"
+                                            text-anchor="middle"
+                                            font-size="10"
+                                            fill="#64748b"
+                                        >
+                                            {{ $point['label'] }}
+                                        </text>
+
+                                    @endforeach
+
+                                @endif
 
                             </svg>
 
@@ -1481,11 +1657,11 @@
 
                         <div>
 
-                            <div class="text-[13px] font-extrabold text-[#102b50]">
+                            <div class="text-[13px] font-extrabold text-white">
                                 Informasi dan Rekomendasi HRD
                             </div>
 
-                            <div class="mt-[6px] text-[10px] leading-[1.6] text-[#8793a5]">
+                            <div class="mt-[6px] text-[10px] leading-[1.6] text-[#aabbd0]">
                                 Ringkasan kondisi dan hal yang perlu diperhatikan.
                             </div>
 
@@ -1577,70 +1753,124 @@
 
 </div>
 
-
-{{-- =====================================================
-     JAVASCRIPT DASHBOARD
-====================================================== --}}
-
 <script>
 (function () {
+
     'use strict';
 
     const shell = document.getElementById('appShell');
     const toggle = document.getElementById('mobileToggle');
     const overlay = document.getElementById('sidebarOverlay');
+    const sidebar = document.getElementById('hrdSidebar');
+
     const mobileQuery = window.matchMedia('(max-width: 760px)');
 
+    if (!shell || !toggle || !sidebar) return;
+
     function updateAccessibility() {
-        if (!shell || !toggle) return;
+
         const expanded = mobileQuery.matches
             ? shell.classList.contains('sidebar-open')
             : !shell.classList.contains('sidebar-collapsed');
 
         toggle.setAttribute('aria-expanded', String(expanded));
-        toggle.setAttribute('aria-label', expanded ? 'Tutup navigasi' : 'Buka navigasi');
+
+        toggle.setAttribute(
+            'aria-label',
+            expanded ? 'Tutup navigasi' : 'Buka navigasi'
+        );
+
     }
 
-    function closeSidebar() {
-        if (!shell) return;
+    function closeMobileSidebar() {
+
         shell.classList.remove('sidebar-open');
-        if (!mobileQuery.matches) shell.classList.add('sidebar-collapsed');
+
         updateAccessibility();
+
     }
 
-    if (toggle && shell) {
-        toggle.addEventListener('click', function () {
+    // BURGER MENU
+
+    toggle.addEventListener('click', function () {
+
+        if (mobileQuery.matches) {
+
+            shell.classList.toggle('sidebar-open');
+
+        } else {
+
+            shell.classList.toggle('sidebar-collapsed');
+
+        }
+
+        updateAccessibility();
+
+    });
+
+    // OVERLAY MOBILE
+
+    overlay?.addEventListener('click', function () {
+
+        if (mobileQuery.matches) {
+            closeMobileSidebar();
+        }
+
+    });
+
+    // NAVIGASI
+
+    sidebar.querySelectorAll('.nav-link').forEach(function (link) {
+
+        link.addEventListener('click', function () {
+
+            // Desktop tidak perlu menyembunyikan sidebar.
             if (mobileQuery.matches) {
-                shell.classList.toggle('sidebar-open');
-            } else {
-                shell.classList.toggle('sidebar-collapsed');
+                closeMobileSidebar();
             }
-            updateAccessibility();
-        });
-    }
 
-    if (overlay) overlay.addEventListener('click', closeSidebar);
+        });
+
+    });
+
+    // TOMBOL ESCAPE
 
     document.addEventListener('keydown', function (event) {
-        if (event.key === 'Escape') closeSidebar();
+
+        if (event.key === 'Escape' && mobileQuery.matches) {
+            closeMobileSidebar();
+        }
+
     });
 
-    document.querySelectorAll('.sidebar .nav-link').forEach(function (link) {
-        link.addEventListener('click', closeSidebar);
-    });
+    // PERUBAHAN UKURAN LAYAR
 
     mobileQuery.addEventListener('change', function () {
-        shell.classList.remove('sidebar-open');
-        if (mobileQuery.matches) {
-            shell.classList.remove('sidebar-collapsed');
-        } else {
-            shell.classList.add('sidebar-collapsed');
-        }
+
+        shell.classList.remove(
+            'sidebar-open',
+            'sidebar-collapsed'
+        );
+
         updateAccessibility();
+
     });
 
-    window.addEventListener('pageshow', closeSidebar);
+    // KETIKA HALAMAN DIBUKA KEMBALI
+
+    window.addEventListener('pageshow', function () {
+
+        shell.classList.remove(
+            'sidebar-open',
+            'sidebar-collapsed'
+        );
+
+        updateAccessibility();
+
+    });
+
     updateAccessibility();
+
 })();
 </script>
 
