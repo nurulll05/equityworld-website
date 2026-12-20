@@ -1,0 +1,5 @@
+{
+    "The :attribute must contain at least one uppercase and one lowercase letter.": ":attribute harus memiliki minimal satu huruf besar dan satu huruf kecil.",
+    "The :attribute must contain at least one symbol.": ":attribute harus memiliki minimal satu simbol.",
+    "The :attribute must contain at least one number.": ":attribute harus memiliki minimal satu angka."
+}
