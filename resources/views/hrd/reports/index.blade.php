@@ -31,82 +31,6 @@
         ? ($reportRows->firstItem() ?? 1)
         : 1;
 
-    $menus = [
-        'MENU UTAMA' => [
-            ['hrd.dashboard', 'hrd.dashboard', '⌂', 'Dashboard'],
-        ],
-        'MANAJEMEN PROGRAM' => [
-            ['hrd.programs.internship.index', 'hrd.programs.internship.*', '▤', 'Program Magang'],
-            ['hrd.programs.vacancies.index', 'hrd.programs.vacancies.*', '▣', 'Lowongan Pekerjaan'],
-        ],
-        'DATA PENDAFTARAN' => [
-            ['hrd.applicants.internship.index', 'hrd.applicants.internship.*', '♙', 'Pendaftar Magang'],
-            ['hrd.applicants.staff.index', 'hrd.applicants.staff.*', '♧', 'Pelamar Kerja'],
-        ],
-        'PROSES SELEKSI' => [
-            ['hrd.selection.schedule', 'hrd.selection.schedule*', '▦', 'Jadwal Seleksi'],
-        ],
-        'PELAPORAN' => [
-            ['hrd.reports.index', 'hrd.reports.*', '▥', 'Laporan Data Pelamar'],
-        ],
-    ];
-
-    $statistics = [
-        [
-            'label' => 'Total Pendaftar',
-            'value' => $reportSummary['total'] ?? 0,
-            'description' => 'Seluruh pendaftaran sesuai filter.',
-            'color' => '#102b50',
-        ],
-        [
-            'label' => 'Pendaftar Staff',
-            'value' => $reportSummary['staff'] ?? 0,
-            'description' => 'Pendaftaran posisi pekerjaan.',
-            'color' => '#3975c6',
-        ],
-        [
-            'label' => 'Pendaftar Magang',
-            'value' => $reportSummary['internship'] ?? 0,
-            'description' => 'Pendaftaran program magang.',
-            'color' => '#7955be',
-        ],
-        [
-            'label' => 'Pelamar Diterima',
-            'value' => $reportSummary['passed'] ?? 0,
-            'description' => 'Pelamar dengan status diterima.',
-            'color' => '#16865b',
-        ],
-        [
-            'label' => 'Pelamar Ditolak',
-            'value' => $reportSummary['rejected'] ?? 0,
-            'description' => 'Pelamar dengan status ditolak.',
-            'color' => '#c84c4c',
-        ],
-        [
-            'label' => 'Menunggu / Dalam Proses',
-            'value' => $waitingTotal,
-            'description' => 'Pelamar yang belum memperoleh keputusan.',
-            'color' => '#e88918',
-        ],
-    ];
-
-    $statusGroups = [
-        'lolos' => [
-            'lolos', 'lulus', 'diterima',
-            'accepted', 'passed', 'qualified',
-        ],
-        'ditolak' => [
-            'ditolak', 'rejected', 'gagal', 'failed',
-        ],
-        'pending' => [
-            '', 'submitted', 'pending', 'menunggu',
-            'baru', 'belum_ditinjau',
-        ],
-        'proses' => [
-            'diproses', 'proses', 'review', 'screening',
-            'administrasi', 'tes', 'interview', 'wawancara',
-        ],
-    ];
 @endphp
 
 <!DOCTYPE html>
@@ -123,6 +47,8 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
     <title>Laporan Rekrutmen | Equityworld Futures</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
 
     <style>
         :root {
@@ -175,21 +101,14 @@
         }
 
         .sidebar {
-            width: 245px;
-            position: fixed;
-            inset: 0 auto 0 0;
-            z-index: 100;
-            display: flex;
-            flex-direction: column;
-            background: var(--navy-dark);
-            color: #dce6f4;
-            transition: transform .25s ease;
+            width: 280px;
         }
 
         .main {
             min-height: 100vh;
-            margin-left: 245px;
-            transition: margin-left .25s ease;
+            margin-left: 280px;
+            width: calc(100% - 280px);
+            transition: margin-left .3s ease, width .3s ease;
         }
 
         .app-shell.sidebar-collapsed .sidebar {
@@ -198,6 +117,7 @@
 
         .app-shell.sidebar-collapsed .main {
             margin-left: 0;
+            width: 100%;
         }
 
         .page-content {
@@ -882,12 +802,12 @@
 
         @media (max-width: 760px) {
             .sidebar {
-                transform: translateX(-100%);
-            }
+            transform: translateX(-100%);
+        }
 
-            .app-shell.sidebar-open .sidebar {
-                transform: translateX(0);
-            }
+        .app-shell.sidebar-open .sidebar {
+            transform: translateX(0);
+        }
 
             .sidebar-overlay {
                 display: block;
@@ -1048,121 +968,9 @@
 <div class="app-shell" id="appShell">
 
     {{-- SIDEBAR --}}
-
-    <aside class="sidebar" id="hrdSidebar">
-
-        <div class="brand">
-
-            <img
-                src="{{ asset('images/logo-ewf-transparent.png') }}"
-                alt="Logo Equityworld Futures"
-                class="brand-logo"
-            >
-
-            <div>
-                <div class="brand-name">
-                    PT. Equityworld Futures
-                </div>
-
-                <div class="brand-sub">
-                    HRD & Recruitment Portal
-                </div>
-            </div>
-
-        </div>
-
-        <nav class="sidebar-content">
-
-            @foreach($menus as $heading => $items)
-
-                <div class="menu-heading">
-                    {{ $heading }}
-                </div>
-
-                @foreach($items as $item)
-
-                    <a
-                        href="{{ route($item[0]) }}"
-                        class="nav-link {{ request()->routeIs($item[1]) ? 'active' : '' }}"
-                        @if(request()->routeIs($item[1]))
-                            aria-current="page"
-                        @endif
-                    >
-                        <span class="nav-icon">
-                            {{ $item[2] }}
-                        </span>
-
-                        <span>
-                            {{ $item[3] }}
-                        </span>
-                    </a>
-
-                @endforeach
-
-            @endforeach
-
-        </nav>
-
-        {{-- PROFIL HRD --}}
-
-        <div class="sidebar-footer">
-
-            <details class="sidebar-profile-dropdown">
-
-                <summary class="sidebar-profile-trigger">
-
-                    <div class="avatar">
-                        {{ $avatar }}
-                    </div>
-
-                    <div class="sidebar-user-info">
-
-                        <div class="sidebar-user-name">
-                            {{ $displayName }}
-                        </div>
-
-                        <div class="sidebar-user-role">
-                            Human Resource Department
-                        </div>
-
-                    </div>
-
-                    <span class="sidebar-profile-chevron">
-                        ▾
-                    </span>
-
-                </summary>
-
-                <div class="sidebar-profile-panel">
-
-                    <strong>Akun HRD</strong>
-
-                    <p style="margin:6px 0 12px;font-size:10px">
-                        {{ $displayName }}
-                    </p>
-
-                    <form
-                        action="{{ route('logout') }}"
-                        method="POST"
-                    >
-                        @csrf
-
-                        <button type="submit" class="logout-button">
-                            ↪ Keluar dari Dashboard
-                        </button>
-
-                    </form>
-
-                </div>
-
-            </details>
-
-        </div>
-
-    </aside>
+    @include('hrd.dashboard.sidebar')
 
     {{-- OVERLAY --}}
-
     <div
         class="sidebar-overlay"
         id="sidebarOverlay"

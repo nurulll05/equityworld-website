@@ -302,10 +302,16 @@ $homeYAxisTicks = collect(range(0, 4))->map(
             SIDEBAR RESPONSIVE
             ===================================================== */
 
-            /* DESKTOP: SIDEBAR TERBUKA SECARA DEFAULT */
+            /* DESKTOP: SIDEBAR 250PX, DAPAT DIBUKA/TUTUP */
 
             .sidebar {
+                width: 280px;
+                min-width: 280px;
                 transform: translateX(0);
+            }
+
+            .main {
+                transition: width 0.3s ease, margin-left 0.3s ease;
             }
 
             .app-shell.sidebar-collapsed .sidebar {
@@ -354,6 +360,8 @@ $homeYAxisTicks = collect(range(0, 4))->map(
             @media (max-width: 760px) {
 
                 .sidebar {
+                    width: min(100%, 375px);
+                    min-width: 0;
                     transform: translateX(-100%);
                 }
 
@@ -424,234 +432,83 @@ $homeYAxisTicks = collect(range(0, 4))->map(
             .section-heading { align-items: flex-start; }
             .breadcrumb { font-size: 10px; }
         }
+
+        /* NOTIFIKASI SELAMAT DATANG */
+
+        .hrd-welcome-toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+            width: min(360px, calc(100% - 30px));
+            padding: 15px 18px;
+            border: 1px solid #dceee3;
+            border-radius: 12px;
+            background: #ffffff;
+            box-shadow: 0 10px 30px rgba(16, 43, 80, 0.14);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-12px);
+            transition: all 0.3s ease;
+        }
+
+        .hrd-welcome-toast.show {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+
+        .hrd-welcome-icon {
+            width: 38px;
+            height: 38px;
+            flex-shrink: 0;
+            display: grid;
+            place-items: center;
+            border-radius: 50%;
+            background: #e5f6ee;
+            color: #16865b;
+            font-size: 19px;
+            font-weight: bold;
+        }
     </style>
 
 </head>
 
 <body class="min-h-screen overflow-x-hidden bg-[#f5f7fb] text-[#172b45] text-[13px]">
 
-<div class="app-shell relative min-h-screen w-full" id="appShell">
+<div class="app-shell sidebar-collapsed relative min-h-screen w-full" id="appShell">
 
-    {{-- =====================================================
-         SIDEBAR HRD
-    ====================================================== --}}
+    {{-- POPUP SELAMAT DATANG --}}
 
-    <aside class="sidebar fixed inset-y-0 left-0 z-[100] flex h-screen w-[250px] min-w-[250px] flex-col bg-[#0b203c] text-[#dce6f4] shadow-[4px_0_18px_rgba(11,32,60,0.08)] transition-transform duration-300 ease-in-out" id="hrdSidebar">
+    @if(session('welcome'))
+        <div id="welcomeToast"
+             class="hrd-welcome-toast"
+             role="status"
+             aria-live="polite">
 
-        {{-- BRAND PERUSAHAAN --}}
-
-        <div class="flex min-h-[88px] items-center gap-3 border-b border-white/10 bg-[#0b203c] px-5">
-
-            <img
-                src="{{ asset('images/logo-ewf-transparent.png') }}"
-                alt="Logo Equityworld Futures"
-                class="block h-12 w-12 shrink-0 object-contain"
-            >
+            <div class="hrd-welcome-icon">
+                ✓
+            </div>
 
             <div>
-
-                <div class="text-[13px] font-extrabold leading-[1.5] text-white">
-                    PT. Equityworld Futures
+                <div class="text-[12px] font-extrabold text-[#102b50]">
+                    Selamat Datang!
                 </div>
 
-                <div class="mt-1 text-[9px] text-[#aabbd0]">
-                    HRD & Recruitment Portal
-                </div>
-
+                <p class="mt-1 text-[10px] leading-relaxed text-[#78879a]">
+                    Halo, {{ $displayName }}. Selamat bekerja di Dashboard HRD Equityworld Futures.
+                </p>
             </div>
 
         </div>
+    @endif
 
+    {{-- SIDEBAR HRD --}}
 
-        {{-- MENU NAVIGASI --}}
-
-        <nav class="sidebar-content min-h-0 flex-1 overflow-y-auto px-3 py-[19px]" aria-label="Navigasi HRD">
-
-            {{-- MENU UTAMA --}}
-
-            <div class="px-[11px] pb-[9px] pt-[17px] text-[9px] font-extrabold tracking-[1px] text-[#8296b2]">
-                MENU UTAMA
-            </div>
-
-            <a
-                href="{{ route('hrd.dashboard') }}"
-                class="nav-link mb-[5px] flex min-h-[43px] items-center gap-[11px] rounded-lg px-3 py-[10px] text-[11px] text-[#c2d0e2] transition-all duration-200 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400 {{ request()->routeIs('hrd.dashboard') ? 'bg-[#f7941d] text-white font-extrabold shadow-[0_5px_15px_rgba(247,148,29,0.2)]' : '' }}"
-                @if(request()->routeIs('hrd.dashboard'))
-                    aria-current="page"
-                @endif
-            >
-                <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/></svg></span>
-                <span>Dashboard</span>
-            </a>
-
-
-            {{-- MANAJEMEN PROGRAM --}}
-
-            <div class="px-[11px] pb-[9px] pt-[17px] text-[9px] font-extrabold tracking-[1px] text-[#8296b2]">
-                MANAJEMEN PROGRAM
-            </div>
-
-            <a
-                href="{{ route('hrd.programs.internship.index') }}"
-                class="nav-link mb-[5px] flex min-h-[43px] items-center gap-[11px] rounded-lg px-3 py-[10px] text-[11px] text-[#c2d0e2] transition-all duration-200 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400 {{ request()->routeIs('hrd.programs.internship.*') ? 'bg-[#f7941d] text-white font-extrabold shadow-[0_5px_15px_rgba(247,148,29,0.2)]' : '' }}"
-            >
-                <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 1 4 17.5z"/><path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H20M8 7h8M8 10h8"/></svg></span>
-                <span>Program Magang</span>
-            </a>
-
-            <a
-                href="{{ route('hrd.programs.vacancies.index') }}"
-                class="nav-link mb-[5px] flex min-h-[43px] items-center gap-[11px] rounded-lg px-3 py-[10px] text-[11px] text-[#c2d0e2] transition-all duration-200 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400 {{ request()->routeIs('hrd.programs.vacancies.*') ? 'bg-[#f7941d] text-white font-extrabold shadow-[0_5px_15px_rgba(247,148,29,0.2)]' : '' }}"
-            >
-                <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 4V2m8 2V2M3 9h18M7 13h4m-4 3h7"/></svg></span>
-                <span>Lowongan Pekerjaan</span>
-            </a>
-
-
-            {{-- DATA PENDAFTARAN --}}
-
-            <div class="px-[11px] pb-[9px] pt-[17px] text-[9px] font-extrabold tracking-[1px] text-[#8296b2]">
-                DATA PENDAFTARAN
-            </div>
-
-            <a
-                href="{{ route('hrd.applicants.internship.index') }}"
-                class="nav-link mb-[5px] flex min-h-[43px] items-center gap-[11px] rounded-lg px-3 py-[10px] text-[11px] text-[#c2d0e2] transition-all duration-200 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400 {{ request()->routeIs('hrd.applicants.internship.*') ? 'bg-[#f7941d] text-white font-extrabold shadow-[0_5px_15px_rgba(247,148,29,0.2)]' : '' }}"
-            >
-                <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5"><circle cx="9" cy="7" r="3"/><path d="M3.5 20v-1.5A5.5 5.5 0 0 1 9 13h1a5.5 5.5 0 0 1 5.5 5.5V20z"/><path d="M16 4.5a3 3 0 0 1 0 5.8M17 13a5 5 0 0 1 3.5 4.8V20"/></svg></span>
-                <span>Pendaftar Magang</span>
-
-                @if($internshipCount !== null)
-                    <span class="ml-auto rounded-[5px] bg-[#f7941d]/20 px-[7px] py-1 text-[9px] font-bold text-[#ffc77d]">
-                        {{ number_format($internshipCount, 0, ',', '.') }}
-                    </span>
-                @endif
-            </a>
-
-            <a
-                href="{{ route('hrd.applicants.staff.index') }}"
-                class="nav-link mb-[5px] flex min-h-[43px] items-center gap-[11px] rounded-lg px-3 py-[10px] text-[11px] text-[#c2d0e2] transition-all duration-200 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400 {{ request()->routeIs('hrd.applicants.staff.*') ? 'bg-[#f7941d] text-white font-extrabold shadow-[0_5px_15px_rgba(247,148,29,0.2)]' : '' }}"
-            >
-                <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5"><circle cx="9" cy="7" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1z"/><path d="m16 11 2 2 4-4"/></svg></span>
-                <span>Pelamar Kerja</span>
-
-                @if($staffCount !== null)
-                    <span class="ml-auto rounded-[5px] bg-[#f7941d]/20 px-[7px] py-1 text-[9px] font-bold text-[#ffc77d]">
-                        {{ number_format($staffCount, 0, ',', '.') }}
-                    </span>
-                @endif
-            </a>
-            
-        {{-- PROSES SELEKSI --}}
-
-        <div class="px-[11px] pb-[9px] pt-[17px] text-[9px] font-extrabold tracking-[1px] text-[#8296b2]">
-            PROSES SELEKSI
-        </div>
-
-        <a
-            href="{{ route('hrd.selection.schedule') }}"
-            class="nav-link mb-[5px] flex min-h-[43px] items-center gap-[11px] rounded-lg px-3 py-[10px] text-[11px] text-[#c2d0e2] transition-all duration-200 hover:bg-white/10 hover:text-white {{ request()->routeIs('hrd.selection.schedule*') ? 'bg-[#f7941d] text-white font-extrabold shadow-[0_5px_15px_rgba(247,148,29,0.2)]' : '' }}"
-        >
-            <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center">
-                ▦
-            </span>
-
-            <span>Jadwal Seleksi</span>
-        </a>
-
-        {{-- PELAPORAN --}}
-
-        <div class="px-[11px] pb-[9px] pt-[17px] text-[9px] font-extrabold tracking-[1px] text-[#8296b2]">
-            PELAPORAN
-        </div>
-
-        <a
-            href="{{ route('hrd.reports.index') }}"
-            class="nav-link mb-[5px] flex min-h-[43px] items-center gap-[11px] rounded-lg px-3 py-[10px] text-[11px] text-[#c2d0e2] transition-all duration-200 hover:bg-white/10 hover:text-white {{ request()->routeIs('hrd.reports.*') ? 'bg-[#f7941d] text-white font-extrabold shadow-[0_5px_15px_rgba(247,148,29,0.2)]' : '' }}"
-        >
-            <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center">
-                ▥
-            </span>
-
-            <span>Laporan Data Pelamar</span>
-        </a>
-
-        {{-- PROFIL DAN LOGOUT --}}
-
-        <div class="shrink-0 border-t border-white/10 bg-[#0b203c] p-[15px]">
-
-            <details class="sidebar-profile-dropdown relative w-full">
-
-                <summary class="sidebar-profile-trigger flex w-full cursor-pointer list-none items-center gap-[9px]">
-
-                    <div class="grid h-[35px] w-[35px] shrink-0 place-items-center rounded-full bg-[#f7941d] font-extrabold text-white">
-                        {{ $avatar }}
-                    </div>
-
-                    <div class="min-w-0 flex-1">
-
-                        <div class="profile-name overflow-hidden text-ellipsis whitespace-nowrap text-[11px] font-bold text-[#102b50]">
-                            {{ $displayName }}
-                        </div>
-
-                        <div class="profile-role mt-1 text-[9px] text-[#8793a5]">
-                            Human Resource Department
-                        </div>
-
-                    </div>
-
-                    <span class="sidebar-profile-chevron ml-auto flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-orange-50 text-orange-600 transition-colors duration-200 hover:bg-orange-100">
-                    <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        class="h-5 w-5"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2.2"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        aria-hidden="true"
-                    >
-                        <path d="m6 9 6 6 6-6"/>
-                    </svg>
-                </span>
-
-                </summary>
-
-                <div class="absolute bottom-[calc(100%+10px)] left-0 right-0 z-[110] rounded-xl border border-slate-200 bg-white p-3 shadow-[0_12px_30px_rgba(15,23,42,0.16)]">
-                    <form
-                        action="{{ route('logout') }}"
-                        method="POST"
-                        class="m-0"
-                    >
-                        @csrf
-
-                        <button type="submit" class="flex w-full items-center justify-center gap-2 rounded-lg border-0 bg-[#fff1f0] p-[10px] text-[11px] font-bold text-[#c0392b] transition-colors hover:bg-red-100">
-                            <svg
-                                xmlns="http://www.w3.org/2000/svg"
-                                width="18"
-                                height="18"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                stroke-width="2"
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                            >
-                                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
-                                <path d="M16 17l5-5-5-5"/>
-                                <path d="M21 12H9"/>
-                            </svg>
-                            <span>Keluar</span>
-                        </button>
-                    </form>
-                </div>
-            </details>
-
-        </div>
-
-    </aside>
-
+    @include('hrd.dashboard.sidebar')
 
     {{-- OVERLAY MOBILE --}}
 
@@ -666,7 +523,10 @@ $homeYAxisTicks = collect(range(0, 4))->map(
          MAIN CONTENT
     ====================================================== --}}
 
-    <main class="main ml-[250px] min-w-0 w-[calc(100%-250px)]" id="mainContent">
+    <main
+        class="main ml-[280px] min-w-0 w-[calc(100%-280px)] transition-all duration-300"
+        id="mainContent"
+    >
 
 
         {{-- TOPBAR --}}
@@ -750,36 +610,6 @@ $homeYAxisTicks = collect(range(0, 4))->map(
                 </div>
 
             @endif
-
-
-            {{-- WELCOME --}}
-
-            <section class="welcome relative mb-[27px] flex min-h-[145px] items-center justify-between gap-5 overflow-hidden rounded-[13px] bg-gradient-to-r from-[#102b50] to-[#183c68] px-[30px] py-[27px] text-white">
-
-                <div class="relative z-[1]">
-
-                    <div class="mb-3 text-[10px] font-extrabold uppercase tracking-[1px] text-[#ffbd70]">
-                        HUMAN RESOURCE & RECRUITMENT MANAGEMENT
-                    </div>
-
-                    <h1 class="welcome-title">
-                        Selamat Datang, {{ $displayName }}.
-                    </h1>
-
-                    <p class="welcome-description">
-                        Pantau program magang, lowongan pekerjaan,
-                        pendaftaran, dan proses seleksi melalui
-                        Dashboard HRD Equityworld Futures.
-                    </p>
-
-                </div>
-
-                <div class="welcome-date relative z-[1] whitespace-nowrap rounded-[9px] border border-white/15 bg-white/10 px-[17px] py-[13px] text-[10px] text-white">
-                    📅 &nbsp; {{ $today }}
-                </div>
-
-            </section>
-
 
             {{-- =================================================
                  A. RINGKASAN KPI
@@ -1847,10 +1677,13 @@ $homeYAxisTicks = collect(range(0, 4))->map(
 
     mobileQuery.addEventListener('change', function () {
 
-        shell.classList.remove(
-            'sidebar-open',
-            'sidebar-collapsed'
-        );
+        shell.classList.remove('sidebar-open');
+
+        if (mobileQuery.matches) {
+            shell.classList.remove('sidebar-collapsed');
+        } else {
+            shell.classList.add('sidebar-collapsed');
+        }
 
         updateAccessibility();
 
@@ -1860,16 +1693,39 @@ $homeYAxisTicks = collect(range(0, 4))->map(
 
     window.addEventListener('pageshow', function () {
 
-        shell.classList.remove(
-            'sidebar-open',
-            'sidebar-collapsed'
-        );
+        shell.classList.remove('sidebar-open');
+
+        // Desktop tetap tertutup saat halaman dimuat ulang.
+        if (!mobileQuery.matches) {
+            shell.classList.add('sidebar-collapsed');
+        }
 
         updateAccessibility();
 
     });
 
     updateAccessibility();
+
+    // POPUP SELAMAT DATANG
+
+    const welcomeToast = document.getElementById('welcomeToast');
+
+    if (welcomeToast) {
+
+        requestAnimationFrame(() => {
+            welcomeToast.classList.add('show');
+        });
+
+        setTimeout(() => {
+            welcomeToast.classList.remove('show');
+
+            setTimeout(() => {
+                welcomeToast.remove();
+            }, 300);
+
+        }, 3000);
+
+    }
 
 })();
 </script>

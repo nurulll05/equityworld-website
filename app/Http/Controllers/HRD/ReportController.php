@@ -124,10 +124,10 @@ class ReportController extends Controller
             Schema::hasColumn('job_applications', 'created_at')
         ) {
 
-            $query->whereDate(
+            $query->where(
                 'created_at',
                 '>=',
-                Carbon::parse($filters['from'])->toDateString()
+                Carbon::parse($filters['from'])->startOfDay()
             );
 
         }
@@ -139,10 +139,10 @@ class ReportController extends Controller
             Schema::hasColumn('job_applications', 'created_at')
         ) {
 
-            $query->whereDate(
+            $query->where(
                 'created_at',
-                '<=',
-                Carbon::parse($filters['to'])->toDateString()
+                '<',
+                Carbon::parse($filters['to'])->addDay()->startOfDay()
             );
 
         }
@@ -591,63 +591,55 @@ class ReportController extends Controller
                 $filters
             );
 
-            // TOTAL PENDAFTAR
+            // HITUNG STATISTIK PENDAFTAR DALAM SATU QUERY
 
-            $reportSummary['total'] =
-                (clone $reportQuery)->count();
+            $summaryQuery = (clone $reportQuery)
+                ->selectRaw("
+                    COUNT(*) AS total,
 
-            // TOTAL STAFF DAN MAGANG
+                    SUM(CASE
+                        WHEN LOWER(TRIM(COALESCE(job_type, ''))) = 'staff'
+                        THEN 1 ELSE 0
+                    END) AS staff,
 
-            if (
-                Schema::hasColumn(
-                    'job_applications',
-                    'job_type'
-                )
-            ) {
+                    SUM(CASE
+                        WHEN LOWER(TRIM(COALESCE(job_type, ''))) = 'internship'
+                        THEN 1 ELSE 0
+                    END) AS internship,
 
-                $reportSummary['staff'] =
-                    (clone $reportQuery)
-                    ->whereRaw(
-                        "LOWER(TRIM(COALESCE(job_type, ''))) = ?",
-                        ['staff']
-                    )
-                    ->count();
+                    SUM(CASE
+                        WHEN LOWER(TRIM(COALESCE(status, '')))
+                        IN ('lolos', 'lulus', 'diterima', 'accepted', 'passed', 'qualified')
+                        THEN 1 ELSE 0
+                    END) AS passed,
 
-                $reportSummary['internship'] =
-                    (clone $reportQuery)
-                    ->whereRaw(
-                        "LOWER(TRIM(COALESCE(job_type, ''))) = ?",
-                        ['internship']
-                    )
-                    ->count();
+                    SUM(CASE
+                        WHEN LOWER(TRIM(COALESCE(status, '')))
+                        IN ('ditolak', 'rejected', 'gagal', 'failed')
+                        THEN 1 ELSE 0
+                    END) AS rejected,
 
-            }
+                    SUM(CASE
+                        WHEN LOWER(TRIM(COALESCE(status, '')))
+                        IN ('submitted', 'pending', 'menunggu', 'baru', 'belum_ditinjau')
+                        THEN 1 ELSE 0
+                    END) AS pending,
 
-            // HITUNG STATUS
+                    SUM(CASE
+                        WHEN LOWER(TRIM(COALESCE(status, '')))
+                        IN ('diproses', 'proses', 'review', 'screening', 'administrasi', 'tes', 'interview', 'wawancara')
+                        THEN 1 ELSE 0
+                    END) AS in_process
+                ")
+                ->first();
 
-            $reportSummary['passed'] =
-                $this->countByStatuses(
-                    $reportQuery,
-                    $this->passedStatuses
-                );
-
-            $reportSummary['rejected'] =
-                $this->countByStatuses(
-                    $reportQuery,
-                    $this->rejectedStatuses
-                );
-
-            $reportSummary['pending'] =
-                $this->countByStatuses(
-                    $reportQuery,
-                    $this->pendingStatuses
-                );
-
-            $reportSummary['in_process'] =
-                $this->countByStatuses(
-                    $reportQuery,
-                    $this->inProcessStatuses
-                );
+            $reportSummary['total'] = (int) $summaryQuery->total;
+            $reportSummary['staff'] = (int) $summaryQuery->staff;
+            $reportSummary['internship'] = (int) $summaryQuery->internship;
+            $reportSummary['passed'] = (int) $summaryQuery->passed;
+            $reportSummary['rejected'] = (int) $summaryQuery->rejected;
+            $reportSummary['pending'] = (int) $summaryQuery->pending;
+            $reportSummary['in_process'] = (int) $summaryQuery->in_process;
 
             // STATUS LAINNYA
 
@@ -741,6 +733,56 @@ class ReportController extends Controller
         $reportTo = $filters['to'] ?? '';
         $reportType = $filters['job_type'] ?? '';
 
+        // DATA STATISTIK UNTUK TAMPILAN KARTU
+
+        $statistics = [
+            [
+                'label' => 'Total Pendaftar',
+                'value' => $reportSummary['total'],
+                'color' => '#102b50',
+                'description' => 'Seluruh data pendaftaran',
+            ],
+            [
+                'label' => 'Pendaftar Staff',
+                'value' => $reportSummary['staff'],
+                'color' => '#3975c6',
+                'description' => 'Total pendaftar posisi staff',
+            ],
+            [
+                'label' => 'Pendaftar Magang',
+                'value' => $reportSummary['internship'],
+                'color' => '#f7941d',
+                'description' => 'Total pendaftar posisi magang',
+            ],
+            [
+                'label' => 'Diterima',
+                'value' => $reportSummary['passed'],
+                'color' => '#16865b',
+                'description' => 'Pelamar yang diterima',
+            ],
+            [
+                'label' => 'Ditolak',
+                'value' => $reportSummary['rejected'],
+                'color' => '#c84c4c',
+                'description' => 'Pelamar yang ditolak',
+            ],
+            [
+                'label' => 'Menunggu',
+                'value' => $reportSummary['pending'],
+                'color' => '#c47b16',
+                'description' => 'Pendaftaran yang menunggu',
+            ],
+        ];
+
+        // KELOMPOK STATUS UNTUK TAMPILAN DETAIL PELAMAR
+
+        $statusGroups = [
+            'lolos' => $this->passedStatuses,
+            'ditolak' => $this->rejectedStatuses,
+            'pending' => $this->pendingStatuses,
+            'proses' => $this->inProcessStatuses,
+        ];
+
         return view(
             'hrd.reports.index',
             compact(
@@ -753,7 +795,9 @@ class ReportController extends Controller
                 'chartMax',
                 'reportFrom',
                 'reportTo',
-                'reportType'
+                'reportType',
+                'statistics',
+                'statusGroups'
             )
         );
     }

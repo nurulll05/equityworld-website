@@ -114,6 +114,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Pelamar Kerja | Equityworld Futures</title>
+    <script src="https://cdn.tailwindcss.com"></script>
 
     <style>
         :root {
@@ -173,8 +174,8 @@
         }
 
         .sidebar {
-            width: 245px;
-            min-width: 245px;
+            width: 280px;
+            min-width: 280px;
             height: 100vh;
             position: fixed;
             inset: 0 auto 0 0;
@@ -184,13 +185,24 @@
             background: var(--navy-dark);
             color: #dce6f4;
             box-shadow: 4px 0 18px rgba(11,32,60,.08);
+            transition: transform .3s ease;
         }
 
         .main {
-            width: calc(100% - 245px);
+            width: calc(100% - 280px);
             min-height: 100vh;
-            margin-left: 245px;
+            margin-left: 280px;
             min-width: 0;
+            transition: width .3s ease, margin-left .3s ease;
+        }
+
+        .app-shell.sidebar-collapsed .sidebar {
+            transform: translateX(-100%);
+        }
+
+        .app-shell.sidebar-collapsed .main {
+            width: 100%;
+            margin-left: 0;
         }
 
         .page-content {
@@ -233,9 +245,21 @@
             min-height: 0;
             padding: 19px 12px;
             overflow-y: auto;
+            overflow-x: hidden;
+
+            scrollbar-width: none;
+            -ms-overflow-style: none;
         }
 
-                .menu-heading {
+        .sidebar-content::-webkit-scrollbar {
+            display: none;
+        }
+
+        .sidebar {
+            overflow: hidden;
+        }
+
+        .menu-heading {
             padding: 16px 11px 9px;
             color: #8296b2;
             font-size: 9px;
@@ -471,11 +495,12 @@
         }
 
         .mobile-toggle {
-            display: none;
+            display: block;
             border: 0;
             background: transparent;
             color: var(--navy);
             font-size: 23px;
+            cursor: pointer;
         }
 
         .sidebar-overlay {
@@ -604,11 +629,24 @@
 
         .stat-card {
             min-width: 0;
-            padding: 17px;
+            padding: 15px 13px;
             border: 1px solid var(--border);
             border-radius: 10px;
             background: white;
             box-shadow: 0 3px 12px rgba(16,43,80,.025);
+        }
+
+        .stat-label {
+            font-size: 10px;
+            line-height: 1.5;
+            min-height: 30px;
+        }
+
+        .stat-number {
+            margin: 10px 0 7px;
+            color: var(--navy);
+            font-size: 25px;
+            font-weight: 800;
         }
 
         .stat-label {
@@ -1032,16 +1070,12 @@
             color: var(--navy);
         }
 
-        @media (max-width: 1300px) {
-            .stats-grid {
-                grid-template-columns: repeat(3,minmax(0,1fr));
-            }
-        }
-
-        @media (max-width: 1050px) {
-            .stats-grid {
-                grid-template-columns: repeat(2,minmax(0,1fr));
-            }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 13px;
+            margin-bottom: 23px;
+            width: 100%;
         }
 
         @media (max-width: 760px) {
@@ -1138,163 +1172,12 @@
 </head>
 
 <body>
+
 <div class="app-shell" id="appShell">
-    <aside class="sidebar" id="hrdSidebar">
 
-        <div class="brand">
-            <img
-                src="{{ asset('images/logo-ewf-transparent.png') }}"
-                alt="Logo Equityworld Futures"
-                class="brand-logo"
-            >
-
-            <div>
-                <div class="brand-name">
-                    PT. Equityworld Futures
-                </div>
-
-                <div class="brand-sub">
-                    HRD & Recruitment Portal
-                </div>
-            </div>
-        </div>
-
-                <nav class="sidebar-content" aria-label="Navigasi HRD">
-
-            <div class="menu-heading">
-                MENU UTAMA
-            </div>
-
-            <a
-                href="{{ route('hrd.dashboard') }}"
-                class="nav-link {{ request()->routeIs('hrd.dashboard') ? 'active' : '' }}"
-            >
-                <span class="nav-icon">⌂</span>
-                <span>Dashboard</span>
-            </a>
-
-            <div class="menu-heading">
-                MANAJEMEN PROGRAM
-            </div>
-
-            <a
-                href="{{ route('hrd.programs.internship.index') }}"
-                class="nav-link {{ request()->routeIs('hrd.programs.internship.*') ? 'active' : '' }}"
-            >
-                <span class="nav-icon">▤</span>
-                <span>Program Magang</span>
-            </a>
-
-            <a
-                href="{{ route('hrd.programs.vacancies.index') }}"
-                class="nav-link {{ request()->routeIs('hrd.programs.vacancies.*') ? 'active' : '' }}"
-            >
-                <span class="nav-icon">▣</span>
-                <span>Lowongan Pekerjaan</span>
-            </a>
-
-            <div class="menu-heading">
-                DATA PENDAFTARAN
-            </div>
-
-            <a
-                href="{{ route('hrd.applicants.internship.index') }}"
-                class="nav-link {{ request()->routeIs('hrd.applicants.internship.*') ? 'active' : '' }}"
-            >
-                <span class="nav-icon">♙</span>
-                <span>Pendaftar Magang</span>
-            </a>
-
-            <a
-                href="{{ route('hrd.applicants.staff.index') }}"
-                class="nav-link active"
-                aria-current="page"
-            >
-                <span class="nav-icon">♧</span>
-                <span>Pelamar Kerja</span>
-
-                <span class="nav-badge">
-                    {{ number_format($totalStaff, 0, ',', '.') }}
-                </span>
-            </a>
-
-            <div class="menu-heading">
-                PROSES SELEKSI
-            </div>
-
-            <a
-                href="{{ route('hrd.selection.schedule') }}"
-                class="nav-link {{ request()->routeIs('hrd.selection.schedule*') ? 'active' : '' }}"
-            >
-                <span class="nav-icon">▦</span>
-                <span>Jadwal Seleksi</span>
-            </a>
-
-            {{-- Hasil Seleksi tidak digunakan lagi --}}
-
-            <div class="menu-heading">
-                PELAPORAN
-            </div>
-
-            <a
-                href="{{ route('hrd.reports.index') }}"
-                class="nav-link {{ request()->routeIs('hrd.reports.*') ? 'active' : '' }}"
-            >
-                <span class="nav-icon">▥</span>
-                <span>Laporan Data Pelamar</span>
-            </a>
-
-        </nav>
-
-        <div class="sidebar-footer">
-            <details class="sidebar-profile-dropdown">
-                <summary class="sidebar-profile-trigger">
-
-                    <div class="avatar">
-                        {{ $avatar }}
-                    </div>
-
-                    <div class="sidebar-user-info">
-                        <div class="sidebar-user-name">
-                            {{ $displayName }}
-                        </div>
-
-                        <div class="sidebar-user-role">
-                            Human Resource Department
-                        </div>
-                    </div>
-
-                    <span class="sidebar-profile-chevron">
-                        ▾
-                    </span>
-
-                </summary>
-
-                <div class="sidebar-profile-panel">
-                    <div class="sidebar-profile-heading">
-                        <strong>Akun HRD</strong>
-                        <span>{{ $displayName }}</span>
-                    </div>
-
-                    <form
-                        action="{{ route('logout') }}"
-                        method="POST"
-                    >
-                        @csrf
-
-                        <button
-                            type="submit"
-                            class="logout-button"
-                        >
-                            ↪ Keluar dari Dashboard
-                        </button>
-                    </form>
-                </div>
-            </details>
-        </div>
-
-    </aside>
-
+    {{-- SIDEBAR --}}
+    @include('hrd.dashboard.sidebar')
+    
     <div
         class="sidebar-overlay"
         id="sidebarOverlay"
@@ -2307,34 +2190,42 @@
     const toggle = element('mobileToggle');
     const mobileQuery = window.matchMedia('(max-width: 760px)');
 
+    function updateToggleState(isOpen) {
+        toggle?.setAttribute('aria-expanded', String(isOpen));
+        toggle?.setAttribute(
+            'aria-label',
+            isOpen ? 'Tutup navigasi' : 'Buka navigasi'
+        );
+    }
+
     function openSidebar() {
-        if (!shell || !mobileQuery.matches) {
-            return;
+        if (mobileQuery.matches) {
+            shell?.classList.add('sidebar-open');
+            updateToggleState(true);
+        } else {
+            shell?.classList.remove('sidebar-collapsed');
+            updateToggleState(true);
         }
-
-        shell.classList.add('sidebar-open');
-
-        toggle?.setAttribute('aria-expanded', 'true');
-        toggle?.setAttribute('aria-label', 'Tutup navigasi');
     }
 
     function closeSidebar() {
-        if (!shell) {
-            return;
+        if (mobileQuery.matches) {
+            shell?.classList.remove('sidebar-open');
+            updateToggleState(false);
+        } else {
+            shell?.classList.add('sidebar-collapsed');
+            updateToggleState(false);
         }
-
-        shell.classList.remove('sidebar-open');
-
-        toggle?.setAttribute('aria-expanded', 'false');
-        toggle?.setAttribute('aria-label', 'Buka navigasi');
     }
 
     toggle?.addEventListener('click', function () {
-        if (shell.classList.contains('sidebar-open')) {
-            closeSidebar();
-        } else {
-            openSidebar();
-        }
+        if (!shell) return;
+
+        const isOpen = mobileQuery.matches
+            ? shell.classList.contains('sidebar-open')
+            : !shell.classList.contains('sidebar-collapsed');
+
+        isOpen ? closeSidebar() : openSidebar();
     });
 
     overlay?.addEventListener('click', closeSidebar);
@@ -2347,7 +2238,19 @@
         });
     });
 
-    mobileQuery.addEventListener('change', closeSidebar);
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && mobileQuery.matches) {
+            closeSidebar();
+        }
+    });
+
+    mobileQuery.addEventListener('change', function () {
+        shell?.classList.remove('sidebar-open', 'sidebar-collapsed');
+        updateToggleState(!mobileQuery.matches);
+    });
+
+    // Kondisi awal: sidebar terbuka di desktop dan tertutup di layar mobile.
+    updateToggleState(!mobileQuery.matches);
 
     async function fetchApplicant(id) {
         const response = await fetch(

@@ -39,6 +39,8 @@
 
     <title>Jadwal Seleksi | Equityworld Futures</title>
 
+    <script src="https://cdn.tailwindcss.com"></script>
+
     <style>
 
         :root {
@@ -52,6 +54,7 @@
             --green: #16865b;
             --red: #c84c4c;
             --blue: #3975c6;
+            --sidebar-width: 280px;
         }
 
         * {
@@ -97,16 +100,20 @@
             z-index: 100;
             display: flex;
             flex-direction: column;
-            width: 245px;
+            width: var(--sidebar-width);
+            min-width: var(--sidebar-width);
+            height: 100vh;
             background: var(--navy-dark);
             color: white;
             transition: transform .25s ease;
         }
 
         .main {
+            width: calc(100% - var(--sidebar-width));
+            min-width: 0;
             min-height: 100vh;
-            margin-left: 245px;
-            transition: margin-left .25s ease;
+            margin-left: var(--sidebar-width);
+            transition: margin-left .25s ease, width .25s ease;
         }
 
         .app-shell.sidebar-collapsed .sidebar {
@@ -114,6 +121,7 @@
         }
 
         .app-shell.sidebar-collapsed .main {
+            width: 100%;
             margin-left: 0;
         }
 
@@ -993,180 +1001,8 @@
 
 <div class="app-shell" id="appShell">
 
-    {{-- =================================================
-         SIDEBAR
-    ================================================== --}}
-
-    <aside class="sidebar" id="hrdSidebar">
-
-        {{-- BRAND --}}
-
-        <div class="brand">
-
-            <img
-                src="{{ asset('images/logo-ewf-transparent.png') }}"
-                alt="Logo Equityworld Futures"
-                class="brand-logo"
-            >
-
-            <div>
-
-                <div class="brand-name">
-                    PT. Equityworld Futures
-                </div>
-
-                <div class="brand-sub">
-                    HRD & Recruitment Portal
-                </div>
-
-            </div>
-
-        </div>
-
-        {{-- NAVIGATION --}}
-
-        <nav class="sidebar-content">
-
-            <div class="menu-heading">
-                MENU UTAMA
-            </div>
-
-            <a
-                href="{{ route('hrd.dashboard') }}"
-                class="nav-link {{ request()->routeIs('hrd.dashboard') ? 'active' : '' }}"
-            >
-                <span class="nav-icon">⌂</span>
-                Dashboard
-            </a>
-
-            <div class="menu-heading">
-                MANAJEMEN PROGRAM
-            </div>
-
-            <a
-                href="{{ route('hrd.programs.internship.index') }}"
-                class="nav-link {{ request()->routeIs('hrd.programs.internship.*') ? 'active' : '' }}"
-            >
-                <span class="nav-icon">▤</span>
-                Program Magang
-            </a>
-
-            <a
-                href="{{ route('hrd.programs.vacancies.index') }}"
-                class="nav-link {{ request()->routeIs('hrd.programs.vacancies.*') ? 'active' : '' }}"
-            >
-                <span class="nav-icon">▣</span>
-                Lowongan Pekerjaan
-            </a>
-
-            <div class="menu-heading">
-                DATA PENDAFTARAN
-            </div>
-
-            <a
-                href="{{ route('hrd.applicants.internship.index') }}"
-                class="nav-link {{ request()->routeIs('hrd.applicants.internship.*') ? 'active' : '' }}"
-            >
-                <span class="nav-icon">♙</span>
-                Pendaftar Magang
-            </a>
-
-            <a
-                href="{{ route('hrd.applicants.staff.index') }}"
-                class="nav-link {{ request()->routeIs('hrd.applicants.staff.*') ? 'active' : '' }}"
-            >
-                <span class="nav-icon">♧</span>
-                Pelamar Kerja
-            </a>
-
-            <div class="menu-heading">
-                PROSES SELEKSI
-            </div>
-
-            <a
-                href="{{ route('hrd.selection.schedule') }}"
-                class="nav-link active"
-                aria-current="page"
-            >
-                <span class="nav-icon">▦</span>
-                Jadwal Seleksi
-            </a>
-
-            <div class="menu-heading">
-                PELAPORAN
-            </div>
-
-            <a
-                href="{{ route('hrd.reports.index') }}"
-                class="nav-link {{ request()->routeIs('hrd.reports.*') ? 'active' : '' }}"
-            >
-                <span class="nav-icon">▥</span>
-                Laporan Data Pelamar
-            </a>
-
-        </nav>
-
-        {{-- PROFIL HRD --}}
-
-        <div class="sidebar-footer">
-
-            <details class="sidebar-profile-dropdown">
-
-                <summary class="sidebar-profile-trigger">
-
-                    <div class="avatar">
-                        {{ $avatar }}
-                    </div>
-
-                    <div class="sidebar-user-info">
-
-                        <div class="sidebar-user-name">
-                            {{ $displayName }}
-                        </div>
-
-                        <div class="sidebar-user-role">
-                            Human Resource Department
-                        </div>
-
-                    </div>
-
-                    <span class="sidebar-profile-chevron">
-                        ▾
-                    </span>
-
-                </summary>
-
-                <div class="sidebar-profile-panel">
-
-                    <strong>Akun HRD</strong>
-
-                    <p style="margin:6px 0 12px;font-size:10px">
-                        {{ $displayName }}
-                    </p>
-
-                    <form
-                        action="{{ route('logout') }}"
-                        method="POST"
-                    >
-
-                        @csrf
-
-                        <button
-                            type="submit"
-                            class="logout-button"
-                        >
-                            ↪ Keluar dari Dashboard
-                        </button>
-
-                    </form>
-
-                </div>
-
-            </details>
-
-        </div>
-
-    </aside>
+    {{-- SIDEBAR --}}
+    @include('hrd.dashboard.sidebar')
 
     {{-- OVERLAY --}}
 
